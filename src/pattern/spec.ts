@@ -117,11 +117,13 @@ export function fillPattern(raw: Partial<PatternSpec> | null | undefined): Patte
 }
 
 /** The ground a pattern is made on, in the Patterns tab: the post grounds, a light gray, or none. */
-export type PatternGround = Ground | 'gray' | 'none';
+export type PatternGround = Ground | 'night' | 'mint' | 'gray' | 'none';
 
 export const GROUND_COLOR: Record<PatternGround, string | null> = {
   dark: '#0C0C0C',
+  night: '#04211A',
   light: '#F9F9F9',
+  mint: '#EBFBF2',
   gray: '#E8E8E9',
   green: '#10B981',
   none: null,
@@ -132,8 +134,12 @@ export function quietColor(ground: PatternGround): { color: string; opacity: num
   switch (ground) {
     case 'dark':
       return { color: '#2A2A2A', opacity: 1 };
+    case 'night':
+      return { color: '#0E3A2E', opacity: 1 };
     case 'light':
       return { color: '#E8E8E9', opacity: 1 };
+    case 'mint':
+      return { color: '#CDEFDD', opacity: 1 };
     case 'gray':
       return { color: '#FFFFFF', opacity: 1 };
     case 'green':

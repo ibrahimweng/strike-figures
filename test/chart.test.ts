@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { adviseFor } from '../src/social/advice';
-import { chartIssues, DEFAULT_CHART, exampleChart, fillChart, formatValue, highlightOf, parseRows, parseValue } from '../src/social/chart';
+import { CHART_KINDS, chartIssues, DEFAULT_CHART, exampleChart, fillChart, formatValue, highlightOf, parseRows, parseValue } from '../src/social/chart';
 import { layoutCard, type Measure } from '../src/social/layout';
 import { fillList, newPost } from '../src/social/store';
 import { TEMPLATES } from '../src/social/templates';
@@ -46,7 +46,7 @@ describe('charts', () => {
     const dup = fillChart({ kind: 'bars', rows: [{ label: 'AMD', value: 1 }, { label: 'amd', value: 2 }], source: 'x' });
     expect(chartIssues(dup).join(' ')).toMatch(/AMD appears twice/);
     expect(chartIssues(fillChart({ kind: 'bars', rows: [{ label: 'a', value: 1 }, { label: 'b', value: 2 }] })).join(' ')).toMatch(/source/);
-    for (const k of ['number', 'bars', 'histogram', 'line', 'area', 'ring', 'wheel', 'rays'] as const) {
+    for (const k of CHART_KINDS.map(x => x.value)) {
       const c = fillChart({ ...DEFAULT_CHART, ...exampleChart(k), kind: k });
       expect(chartIssues(c), k).toEqual([]);
     }
@@ -61,7 +61,7 @@ describe('templates', () => {
       const filled = fillList(thread, 'posts')!;
       const p = filled.posts[0]!;
       expect(p.layout, t.id).toBe(t.post.layout);
-      const L = layoutCard({ size: p.size ?? 'landscape', ground: p.ground ?? 'dark', side: p.side, visual: p.visual, aspect: 1.6, logo: p.logo, eyebrow: p.eyebrow, headline: p.headline, sub: p.sub, number: null, risk: true, layout: p.layout, pixel: p.chart.pixel }, fake);
+      const L = layoutCard({ size: p.size ?? 'landscape', ground: p.ground ?? 'dark', side: p.side, visual: p.visual, aspect: 1.6, logo: p.logo, eyebrow: p.eyebrow, headline: p.headline, sub: p.sub, number: null, risk: true, layout: p.layout, pixel: p.chart.pixel, details: p.details }, fake);
       expect(L.overflow, t.id).toBe(false);
       const fixes = adviseFor(filled, p, 0, { layout: null }).filter(a => a.level === 'fix' && a.action !== 'upload');
       expect(fixes.map(f => f.text), t.id).toEqual([]);
@@ -84,5 +84,29 @@ describe('pattern and layout suggestions', () => {
     expect(adviseFor(thread(p), p, 0, { layout: null }).some(a => a.id === 'hero:number')).toBe(true);
     const ok = newPost({ layout: 'hero', headline: 'Closed *81%* of the week.' });
     expect(adviseFor(thread(ok), ok, 0, { layout: null }).some(a => a.id === 'hero:number')).toBe(false);
+  });
+});
+
+describe('diagrams', () => {
+  it('keeps notes when filling a saved chart, and checks week hours', () => {
+    const c = fillChart({ kind: 'timeline', rows: [{ label: 'Asia', value: 20, note: 'Open' }, { label: 'US', value: 200 }] });
+    expect(c.rows[0]!.note).toBe('Open');
+    expect(c.rows[1]!.note).toBeUndefined();
+    expect(chartIssues(c).join(' ')).toMatch(/0 \(Monday 00:00 ET\) to 168/);
+    const many = fillChart({ kind: 'layers', rows: Array.from({ length: 7 }, (_, i) => ({ label: `L${i}`, value: i })) });
+    expect(chartIssues(many).join(' ')).toMatch(/first 5 rows/);
+  });
+});
+
+describe('another look', () => {
+  it('offers many looks that suit the picture, each different, with no repeats', async () => {
+    const { looksFor } = await import('../src/social/Simple');
+    for (const visual of ['none', 'chart', 'panel', 'photo'] as const) {
+      const looks = looksFor(newPost({ visual }));
+      expect(looks.length, visual).toBeGreaterThan(4);
+      const keys = looks.map(l => `${l.layout}|${l.ground}|${l.pattern ? l.pattern.kind : '-'}`);
+      expect(new Set(keys).size, visual).toBe(keys.length);
+      if (visual === 'photo') expect(looks.every(l => l.ground === 'dark')).toBe(true);
+    }
   });
 });

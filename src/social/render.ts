@@ -5,15 +5,14 @@ import { FPS } from '../anim/motion';
 import { drawDots } from '../pattern/draw';
 import type { ToneMap } from '../pattern/field';
 import { patternDots } from '../pattern/halftone';
-import { inkOf, patternMoves } from '../pattern/spec';
-import { toneFor } from '../pattern/sources';
+import { DEFAULT_PATTERN, inkOf, patternMoves } from '../pattern/spec';
+import { figureTone, figureToneBox, toneFor } from '../pattern/sources';
 import { countUp, drawChart, growth } from './chartDraw';
 import { canvasPng, encodeGif, encodeVideo, type FrameSource, svgImage } from '../anim/encode';
-import type { Ground } from '../model/ground';
 import type { Scene } from '../model/types';
-import { cardScene, contentBox, facesOf, figureSvg, hasFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure } from './figure';
+import { cardScene, contentBox, facesOf, figureInLines, figureSvg, hasFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure } from './figure';
 import { coverRect, imageOf } from './images';
-import { CARD_SIZES, CAP, type CardLayout, type CardSpec, fitFigure, type FontSpec, GRID, layoutCard, type Measure, PALETTES, type Rect, type TextBlock } from './layout';
+import { CARD_SIZES, CAP, type CardLayout, type CardSpec, fitFigure, type FontSpec, GRID, layoutCard, type Measure, PALETTES, type Rect, type TextBlock, type PostGround } from './layout';
 import { logoImage } from './logos';
 import { groundOfPost, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
 
@@ -84,6 +83,7 @@ export function specOf(thread: Thread, post: Post, index: number): CardSpec {
     risk: riskOfPost(thread, post, index),
     layout: post.layout,
     pixel: post.chart.pixel,
+    details: post.details,
   };
 }
 
@@ -123,6 +123,8 @@ function roundRect(ctx: CanvasRenderingContext2D, r: Rect, radius: number) {
 export interface CardAssets {
   logo: HTMLImageElement | null;
   picture: HTMLImageElement | null;
+  /** the illustration as tone, when it is drawn in dots */
+  figTone: ToneMap | null;
   /** the pattern's picture, read as tone */
   tone: ToneMap | null;
 }
@@ -134,7 +136,8 @@ export async function cardAssets(L: CardLayout, post: Post, px: number): Promise
     (L.visual === 'screenshot' || L.visual === 'photo') && post.image ? imageOf(post.image.id) : Promise.resolve(null),
     post.pattern ? toneFor(post.pattern).catch(() => null) : Promise.resolve(null),
   ]);
-  return { logo, picture, tone };
+  const figTone = hasFigure(post) && post.figureStyle === 'dots' ? await figureTone(post.figure).catch(() => null) : null;
+  return { logo, picture, tone, figTone };
 }
 
 /** What a pattern keeps clear of: the words, the number, the risk line and the logo with its clear space. */
@@ -163,7 +166,7 @@ export function drawPostPattern(ctx: CanvasRenderingContext2D, L: CardLayout, po
 }
 
 /** Whether the card itself moves (a moving pattern, a chart growing in), apart from its figure. */
-export const baseMoves = (post: Post) => post.animated && (post.visual === 'chart' || post.layout === 'hero' || (!!post.pattern && patternMoves(post.pattern)));
+export const baseMoves = (post: Post) => post.animated && ((hasFigure(post) && post.figureStyle === 'dots') || post.visual === 'chart' || post.layout === 'hero' || (post.layout === 'quiet' && (post.visual === 'none' || post.visual === 'photo')) || (!!post.pattern && patternMoves(post.pattern)));
 
 /** Everything on the card but the figure, in card pixels (scale the context first for other sizes). `t`: the moment in a moving card's loop; null for the still card. */
 export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post, assets: CardAssets, t: number | null = null) {
@@ -238,6 +241,9 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
   /* a chart with no panel: behind the hero's number, or the split layout's rays */
   if (L.visual === 'chart' && L.chartArea) drawChart(ctx, post.chart, L.chartArea, gp, t, false, { ghost: L.chartGhost, hub: L.hub, bare: true, hubGap: L.logo.h / 2 + L.logo.clear });
 
+  /* an illustration in dots */
+  if (assets.figTone) drawFigureDots(ctx, L, post, assets.figTone, t);
+
   /* a screenshot, at true colors, in a frame that hugs it */
   if (L.frame) {
     const f = L.frame;
@@ -275,8 +281,36 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
   drawBlock(ctx, L.sub);
 
   if (assets.logo) ctx.drawImage(assets.logo, L.logo.x, L.logo.y, L.logo.w, L.logo.h);
+  drawBlock(ctx, L.details);
+  if (L.focal) drawFocal(ctx, L, t);
   drawBlock(ctx, L.number);
   drawBlock(ctx, L.risk);
+}
+
+/** A quiet poster's one mark: a ring round a dot, in the highlight; it pulses when the card moves. */
+function drawFocal(ctx: CanvasRenderingContext2D, L: CardLayout, t: number | null) {
+  const f = L.focal!;
+  const col = L.palette.hl === '#0C0C0C' ? '#FFFFFF' : L.palette.hl;
+  ctx.save();
+  ctx.strokeStyle = col;
+  ctx.fillStyle = col;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(f.x, f.y, 15, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(f.x, f.y, 6, 0, Math.PI * 2);
+  ctx.fill();
+  if (t !== null) {
+    /* a ring that leaves the mark and fades, twice a loop */
+    const k = (t * 2) % 1;
+    ctx.globalAlpha = 0.55 * (1 - k);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(f.x, f.y, 15 + 70 * k, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** Where a picture will go, until one is added. */
@@ -298,6 +332,24 @@ function drawMissing(ctx: CanvasRenderingContext2D, r: Rect, pal: CardLayout['pa
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+}
+
+/** The illustration redrawn as halftone dots, in the place the line drawing would take: dark parts as large dots. */
+export function drawFigureDots(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post, tone: ToneMap, t: number | null) {
+  const src = resolveFigure(post.figure);
+  const r = src ? figureRect(L, post) : null;
+  const clip = L.figureClip;
+  if (!src || !r || !clip) return;
+  const b = figureToneBox(src);
+  const kx = r.w / src.artboard.width;
+  const ky = r.h / src.artboard.height;
+  const place = { x: r.x + b.x * kx, y: r.y + b.y * ky, w: b.w * kx, h: b.h * ky };
+  const spacing = Math.max(8, Math.round(Math.min(L.width, L.height) / 105));
+  const spec = { ...DEFAULT_PATTERN, kind: 'figure' as const, screen: 'grid' as const, spacing, dot: 1.05, contrast: 0.35, density: 0.1, motion: { drift: 0, glitch: post.animated && t !== null ? 0.35 : 0, seconds: loopOfPost(post, L.ground) } };
+  const light = L.palette.text === '#0C0C0C';
+  const ink = { color: L.palette.gradient ? '#FFFFFF' : light ? '#16171A' : '#D0D6E0', opacity: L.figureOpacity };
+  const dots = patternDots(spec, L.width, L.height, t ?? 0, { map: tone, place, within: clip });
+  drawDots(ctx, dots, spec, ink);
 }
 
 /** Where a post's figure is drawn on its card (its whole artboard; the clip trims it). */
@@ -347,11 +399,11 @@ const remember = <T,>(m: Map<string, T>, key: string, make: () => T, max: number
 };
 
 /** The still SVG of a figure as it sits on a card of this ground. */
-export const stillSvg = (src: Scene, ground: Ground, faces: 'panel' | 'ground' = 'panel') =>
+export const stillSvg = (src: Scene, ground: PostGround, faces: 'panel' | 'ground' = 'panel') =>
   remember(stills, `${sceneId(src)}|${ground}|${faces}`, () => figureSvg(cardScene(src, ground, { animated: false, duration: null }, faces), 0, 'ts'), 24);
 
 /** The still figure as an image w×h px. */
-export function stillImage(src: Scene, ground: Ground, w: number, h: number, faces: 'panel' | 'ground' = 'panel'): Promise<HTMLImageElement> {
+export function stillImage(src: Scene, ground: PostGround, w: number, h: number, faces: 'panel' | 'ground' = 'panel'): Promise<HTMLImageElement> {
   const W = Math.max(1, Math.round(w));
   const H = Math.max(1, Math.round(h));
   const key = `${sceneId(src)}|${ground}|${faces}|${W}x${H}`;
@@ -361,9 +413,9 @@ export function stillImage(src: Scene, ground: Ground, w: number, h: number, fac
 }
 
 /** Draw a whole still card onto ctx (already scaled to card pixels), `px` device pixels per card pixel. */
-export async function paintCard(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post, ground: Ground, px: number, opts: { figure?: boolean; isLive?: () => boolean } = {}) {
+export async function paintCard(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post, ground: PostGround, px: number, opts: { figure?: boolean; isLive?: () => boolean } = {}) {
   const assets = await cardAssets(L, post, px);
-  const src = hasFigure(post) ? resolveFigure(post.figure) : null;
+  const src = figureInLines(post) ? resolveFigure(post.figure) : null;
   const r = src ? figureRect(L, post) : null;
   const fig = opts.figure !== false && src && r ? await stillImage(src, ground, r.w * px, r.h * px, facesOf(post)).catch(() => null) : null;
   if (opts.isLive && !opts.isLive()) return;
@@ -390,12 +442,12 @@ export async function cardPng(thread: Thread, post: Post, index: number): Promis
 }
 
 /** Whether a post moves at all when it's set to Animated. */
-export const canMove = (post: Post) => hasFigure(post) || post.visual === 'chart' || post.layout === 'hero' || (!!post.pattern && patternMoves(post.pattern));
+export const canMove = (post: Post) => hasFigure(post) || post.visual === 'chart' || post.layout === 'hero' || post.layout === 'quiet' || (!!post.pattern && patternMoves(post.pattern));
 /** Whether a post downloads as video. */
 export const isMoving = (post: Post) => post.animated && canMove(post);
 
 /** Seconds in one loop of a moving card: the figure's loop when it has one, else the post's, the pattern's or six. */
-export function loopOfPost(post: Post, ground: Ground): number {
+export function loopOfPost(post: Post, ground: PostGround): number {
   const sc = post.animated && hasFigure(post) ? postScene(post, ground, true) : null;
   if (sc) return motionSeconds(sc);
   return post.duration ?? (post.pattern && patternMoves(post.pattern) ? post.pattern.motion.seconds : 6);

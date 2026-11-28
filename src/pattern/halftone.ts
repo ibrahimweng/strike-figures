@@ -30,6 +30,10 @@ export interface DotOptions {
   map?: ToneMap | null;
   /** keep these clear: dots shrink inside them and fade back in over `pad` px */
   clear?: { rects: Rect[]; amount: number; pad: number } | null;
+  /** an image or figure drawn into this rectangle instead of the pattern's own placing */
+  place?: Rect | null;
+  /** only dots inside this rectangle */
+  within?: Rect | null;
 }
 
 const TAU = Math.PI * 2;
@@ -103,7 +107,9 @@ export function patternDots(spec: PatternSpec, W: number, H: number, t = 0, opts
     return out;
   }
 
-  const field: Field = fieldOf(spec, W, H, t, opts.map ?? null);
+  const inner: Field = fieldOf(spec, W, H, t, opts.map ?? null, opts.place ?? null);
+  const w = opts.within;
+  const field: Field = w ? (x, y) => (x < w.x || y < w.y || x > w.x + w.w || y > w.y + w.h ? -1 : inner(x, y)) : inner;
   /* pictures hold still, so their screen drifts instead: one cell per loop, which lands back on the same grid */
   const shift = (spec.kind === 'image' || spec.kind === 'figure') && spec.motion.drift > 0.001 ? t * s : 0;
 

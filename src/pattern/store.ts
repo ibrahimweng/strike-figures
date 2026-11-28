@@ -19,7 +19,9 @@ export const SIZE_LIST: PatternSize[] = ['landscape', 'square', 'portrait', 'sto
 
 export const PATTERN_GROUNDS: { value: PatternGround; label: string; swatch: string }[] = [
   { value: 'dark', label: 'Black', swatch: '#0C0C0C' },
+  { value: 'night', label: 'Night', swatch: '#04211A' },
   { value: 'light', label: 'White', swatch: '#F9F9F9' },
+  { value: 'mint', label: 'Mint', swatch: '#EBFBF2' },
   { value: 'gray', label: 'Gray', swatch: '#E8E8E9' },
   { value: 'green', label: 'Green', swatch: 'linear-gradient(#60E9A1, #10B981, #017857)' },
   { value: 'none', label: 'None', swatch: 'repeating-conic-gradient(#3a3a3a 0 25%, #222 0 50%) 0 0 / 8px 8px' },

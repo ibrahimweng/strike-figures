@@ -54,7 +54,7 @@ Strike is dark: about 80% of a screen is the darkest background; the lighter one
 - **The main title is never more than 2 lines.** Shorten the words before you shrink the type. Headings Geist Medium; body Geist Regular.
 - Line height and tracking by size: up to 14 px 135%, +1% · 15–24 px 130%, 0 · 25–44 px 120%, −1% · 45–79 px 100%, −2% · 80 px+ 90%, −3%. Slides and posters at 1920: H1 120, H2 72, H3 42, body 18.
 - Body lines 45–75 characters. Tabular figures for numbers in tables and prices. Round bullets (•).
-- Geist Mono: code, wallet addresses, order books. Geist Pixel Circle: large display type and numbers on posters only. Ciburial: the wordmark, in the logo files only. Fallback: Arial.
+- Geist Mono: code, wallet addresses, order books; small capitals for poster details. Geist Pixel Circle: large display type and numbers on posters only. Ciburial: the wordmark, in the logo files only. Fallback: Arial.
 
 ## Logo
 - **3D on screens** (app, web, social, slides): 3D green mark with white STRIKE on dark; 3D black on light and on mint. **Flat for print and merch**, and on screen under 32 px. On photos always white: flat on busy images, 3D on soft ones.
@@ -101,6 +101,8 @@ Tailwind classes use the same names (`bg-ground`, `text-ink-2`); see In code bel
 | profit | `--strike-profit` | #3FD4AB | same | Profit: market moves up (gains, buys, bids) |
 | loss | `--strike-loss` | #EE5E74 | same | Loss: market moves down (losses, sells, asks). Red means loss and nothing else |
 | mint | `--strike-mint` | #50EBA0 | same | Poster grounds and the light end of the poster gradient |
+| tint-night | `--strike-tint-night` | #04211A | same | Night: black tinted with Strike green, a poster and post ground. White text, Strike Green highlight, the 3D green logo |
+| tint-mint | `--strike-tint-mint` | #EBFBF2 | same | Pale mint: white tinted with Strike green, a poster and post ground. Ground-black text, Mark Deep highlight, the 3D black logo |
 | data-yellow | `--strike-data-yellow` | #FFEF3C | same | Chart data series only |
 | data-sky | `--strike-data-sky` | #0788F7 | same | Chart data series only |
 | data-purple | `--strike-data-purple` | #976FE6 | same | Chart data series only |
@@ -162,6 +164,8 @@ Generated code uses Tailwind v4. Put this in the global stylesheet after `@impor
   --color-profit: #3FD4AB;
   --color-loss: #EE5E74;
   --color-mint: #50EBA0;
+  --color-tint-night: #04211A;
+  --color-tint-mint: #EBFBF2;
   --color-data-yellow: #FFEF3C;
   --color-data-sky: #0788F7;
   --color-data-purple: #976FE6;

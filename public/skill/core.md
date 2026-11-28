@@ -52,7 +52,7 @@ Strike is dark: about 80% of a screen is the darkest background; the lighter one
 - **The main title is never more than 2 lines.** Shorten the words before you shrink the type. Headings Geist Medium; body Geist Regular.
 - Line height and tracking by size: up to 14 px 135%, +1% · 15–24 px 130%, 0 · 25–44 px 120%, −1% · 45–79 px 100%, −2% · 80 px+ 90%, −3%. Slides and posters at 1920: H1 120, H2 72, H3 42, body 18.
 - Body lines 45–75 characters. Tabular figures for numbers in tables and prices. Round bullets (•).
-- Geist Mono: code, wallet addresses, order books. Geist Pixel Circle: large display type and numbers on posters only. Ciburial: the wordmark, in the logo files only. Fallback: Arial.
+- Geist Mono: code, wallet addresses, order books; small capitals for poster details. Geist Pixel Circle: large display type and numbers on posters only. Ciburial: the wordmark, in the logo files only. Fallback: Arial.
 
 ## Logo
 - **3D on screens** (app, web, social, slides): 3D green mark with white STRIKE on dark; 3D black on light and on mint. **Flat for print and merch**, and on screen under 32 px. On photos always white: flat on busy images, 3D on soft ones.

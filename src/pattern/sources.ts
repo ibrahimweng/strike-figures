@@ -89,6 +89,16 @@ export function toneScene(src: Scene): Scene {
 
 const figures = new Map<string, Promise<ToneMap | null>>();
 
+/** The part of a figure's artboard its tone map covers: the drawing, with a little air round it (artboard units). */
+export function figureToneBox(src: Scene) {
+  const { width, height } = src.artboard;
+  const b = contentBox(src);
+  const pad = 0.06 * Math.max(b.maxX - b.minX, b.maxY - b.minY);
+  const x = Math.max(0, b.minX - pad);
+  const y = Math.max(0, b.minY - pad);
+  return { x, y, w: Math.min(width, b.maxX + pad) - x, h: Math.min(height, b.maxY + pad) - y };
+}
+
 /** A figure as tone. */
 export function figureTone(ref: FigureRef): Promise<ToneMap | null> {
   const src = resolveFigure(ref);
@@ -100,11 +110,8 @@ export function figureTone(ref: FigureRef): Promise<ToneMap | null> {
     const { width, height } = sc.artboard;
     const k = Math.min(2, (MAX * 2) / Math.max(width, height));
     /* only the drawing, with a little air round it */
-    const b = contentBox(src);
-    const pad = 0.06 * Math.max(b.maxX - b.minX, b.maxY - b.minY);
-    const x0 = Math.max(0, b.minX - pad);
-    const y0 = Math.max(0, b.minY - pad);
-    const crop = { x: x0 * k, y: y0 * k, w: (Math.min(width, b.maxX + pad) - x0) * k, h: (Math.min(height, b.maxY + pad) - y0) * k };
+    const b = figureToneBox(src);
+    const crop = { x: b.x * k, y: b.y * k, w: b.w * k, h: b.h * k };
     p = svgImage(frameSvg(sc, 0, { background: true, idPrefix: 'tn' }), Math.round(width * k), Math.round(height * k))
       .then(img => toneOf(img, width * k, height * k, crop))
       .catch(() => null);

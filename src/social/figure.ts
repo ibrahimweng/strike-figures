@@ -3,11 +3,10 @@
 import { frameCount, frameSvg, motionOf, playingKind, sceneAt } from '../anim/motion';
 import { renderScene } from '../engine/render';
 import { LIBRARY, libraryScene } from '../library';
-import type { Ground } from '../model/ground';
+import { figureGround, PALETTES, type PostGround } from './layout';
 import { onGround } from '../model/ground';
 import { useStore } from '../model/store';
 import type { Scene } from '../model/types';
-import { PALETTES } from './layout';
 import type { FigureRef, Post } from './types';
 
 /* Cards are seen small on X (a 1600 px card shows about 500 px wide), so lines are drawn heavier than in the editor. */
@@ -29,11 +28,13 @@ export function figureName(ref: FigureRef): string {
 const HEX = /^#[0-9a-f]{6}$/i;
 
 /** The figure as it sits on a card: redrawn for the ground, faces filled in the panel's color (so the panel's grid stays behind them) or, drawn from a corner, the ground's own, lines heavier, and moving or still. */
-export function cardScene(sc: Scene, ground: Ground, motion: { animated: boolean; duration: number | null }, faces: 'panel' | 'ground' = 'panel'): Scene {
+export function cardScene(sc: Scene, ground: PostGround, motion: { animated: boolean; duration: number | null }, faces: 'panel' | 'ground' = 'panel'): Scene {
   const pal = PALETTES[ground];
-  const from = pal.ground.toUpperCase();
+  const fg = figureGround(ground);
+  /* the figure's own ground color, swapped for the card's panel or ground */
+  const from = PALETTES[fg].ground.toUpperCase();
   const fill = faces === 'ground' && !pal.gradient ? pal.ground : pal.panel;
-  const json = JSON.stringify(onGround(sc, ground), (_k, v) => (typeof v === 'string' && HEX.test(v) && v.toUpperCase() === from ? fill : v));
+  const json = JSON.stringify(onGround(sc, fg), (_k, v) => (typeof v === 'string' && HEX.test(v) && v.toUpperCase() === from ? fill : v));
   const out = JSON.parse(json) as Scene;
   /* a figure drawn large from a corner sits back: its labels would compete with the headline */
   if (faces === 'ground') out.labels = [];
@@ -47,11 +48,14 @@ export function cardScene(sc: Scene, ground: Ground, motion: { animated: boolean
 }
 
 /** A post's figure, ready for its card, or null if it can't be found or the post has no illustration. */
-export function postScene(post: Post, ground: Ground, animated = post.animated): Scene | null {
-  if (!hasFigure(post)) return null;
+export function postScene(post: Post, ground: PostGround, animated = post.animated): Scene | null {
+  if (!hasFigure(post) || post.figureStyle === 'dots') return null;
   const sc = resolveFigure(post.figure);
   return sc ? cardScene(sc, ground, { animated, duration: post.duration }, facesOf(post)) : null;
 }
+
+/** Whether a post's illustration is drawn in lines (not dots). */
+export const figureInLines = (post: Post) => hasFigure(post) && post.figureStyle !== 'dots';
 
 /** Whether a post's picture is an illustration. */
 export const hasFigure = (post: Post) => post.visual === 'panel' || post.visual === 'corner';

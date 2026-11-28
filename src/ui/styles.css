@@ -1353,7 +1353,7 @@ select.select:focus {
 /* the card on stage */
 .tp-stage {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   min-width: 0;
   min-height: 0;
   border-radius: var(--r);
@@ -3338,4 +3338,312 @@ details.sk-group[open] > .sk-swatches {
 }
 .tp-template-name {
   font-weight: 500;
+}
+
+.tp-chart-row.has-note {
+  grid-template-columns: 16px minmax(0, 1fr) minmax(0, 1fr) 72px 26px;
+}
+.tp-chart-cols {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 84px 26px;
+  gap: 6px;
+  font-size: 11px;
+}
+.tp-chart-cols:has(span:nth-child(4)) {
+  grid-template-columns: 16px minmax(0, 1fr) minmax(0, 1fr) 72px 26px;
+}
+
+/* ---------- the simple way in (src/social/Simple.tsx) ---------- */
+.tp-start {
+  width: min(1180px, 100%);
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+}
+.tp-start-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 4px;
+}
+.tp-start-top h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+}
+.tp-start-ask {
+  display: grid;
+  gap: 8px;
+  padding: 8px 18px 10px;
+  font-size: 13px;
+}
+.tp-start-ask > span:first-child {
+  font-size: 14px;
+  color: var(--text);
+}
+.tp-start-input {
+  font-size: 20px !important;
+  height: 48px;
+  padding: 0 14px !important;
+}
+.tp-start-sizes {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 0 18px 10px;
+  font-size: 12px;
+}
+.tp-start-sizes .chip {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+.tp-start-grid {
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+.tp-start-grid .tp-template-pic {
+  aspect-ratio: auto;
+}
+
+/* the style bar */
+.tp-style {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.tp-style-group {
+  display: grid;
+  gap: 5px;
+}
+.tp-style-label {
+  font-size: 10.5px;
+  color: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.tp-swatches {
+  display: flex;
+  gap: 6px;
+  height: 30px;
+  align-items: center;
+}
+.tp-swatch {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  padding: 0;
+  cursor: pointer;
+}
+.tp-swatch.on {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.tp-seg-mini {
+  display: flex;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field);
+  padding: 2px;
+  gap: 2px;
+  height: 30px;
+}
+.tp-seg-mini button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.tp-seg-mini button:hover {
+  color: var(--text);
+}
+.tp-seg-mini button.on {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.tp-seg-mini.wide button {
+  flex: 1;
+  justify-content: center;
+}
+.tp-another {
+  height: 30px;
+  align-self: flex-end;
+}
+.tp-more {
+  padding-top: 0;
+}
+
+/* click on the card */
+.tp-hot {
+  position: absolute;
+  border: 1px dashed transparent;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0;
+  cursor: text;
+  line-height: 1.2;
+  z-index: 2;
+}
+.tp-hot:hover,
+.tp-hot.on {
+  border-color: rgba(16, 185, 129, 0.9);
+  background: rgba(16, 185, 129, 0.06);
+}
+.tp-hot-tag,
+.tp-hot-chip {
+  position: absolute;
+  left: -1px;
+  top: -24px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--t-fast) var(--ease-ui);
+}
+.tp-hot:hover .tp-hot-tag,
+.tp-hot.on .tp-hot-tag {
+  opacity: 1;
+}
+.tp-hot.pic {
+  border-color: transparent;
+  background: transparent;
+}
+.tp-hot-chip {
+  top: 8px;
+  left: auto;
+  right: 8px;
+  opacity: 0.92;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.tp-shadow:hover .tp-hot.pic {
+  border-color: rgba(16, 185, 129, 0.5);
+}
+.tp-pop {
+  position: absolute;
+  z-index: 5;
+  width: 320px;
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  background: var(--panel);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  line-height: 1.4;
+  font-size: 12px;
+  color: var(--muted);
+}
+.tp-pop label {
+  display: grid;
+  gap: 4px;
+  color: var(--text);
+  font-size: 12px;
+}
+
+/* tips badge */
+.tp-tipsbadge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 4;
+  line-height: 1.4;
+}
+.tp-badge-btn {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+.tp-badge-btn .dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.tp-badge-btn.fix .dot {
+  background: #fbbf24;
+}
+.tp-tips-pop {
+  right: 0;
+  top: 36px;
+  width: 340px;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+/* the tour */
+.tp-tour-ring {
+  position: fixed;
+  z-index: 30;
+  border: 2px solid var(--accent);
+  border-radius: 10px;
+  pointer-events: none;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
+  animation: tp-pulse 1.6s var(--ease-ui) infinite;
+}
+@keyframes tp-pulse {
+  50% {
+    box-shadow: 0 0 0 10px rgba(16, 185, 129, 0.06);
+  }
+}
+.tp-tour {
+  position: fixed;
+  z-index: 31;
+  width: 280px;
+  padding: 14px;
+  border-radius: var(--r);
+  background: #f9f9f9;
+  color: #0c0c0c;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.tp-tour p {
+  margin: 6px 0 12px;
+}
+.tp-tour-step {
+  font-size: 11px;
+  color: #4a4d52;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.tp-tour-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.tp-tour .tp-link {
+  color: #4a4d52;
+}
+.tp-flash {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: var(--r-sm);
+}
+.tp-area.mono {
+  font-family: var(--mono);
+  font-size: 12px;
+  text-transform: uppercase;
 }

@@ -2,10 +2,9 @@
    X thread. Each is a list of posts with its own look. */
 import { create } from 'zustand';
 import { uid } from '../model/defaults';
-import type { Ground } from '../model/ground';
 import { fillPattern } from '../pattern/spec';
-import { DEFAULT_CHART, fillChart } from './chart';
-import { type CardSize, LAYOUTS } from './layout';
+import { DEFAULT_CHART, exampleChart, fillChart } from './chart';
+import { type CardSize, LAYOUTS, type PostGround } from './layout';
 import { plainOf, postText } from './text';
 import type { Post, Thread } from './types';
 
@@ -28,13 +27,15 @@ export function newPost(p: Partial<Post> = {}): Post {
     headline: '',
     eyebrow: '',
     sub: '',
+    details: '',
     visual: 'panel',
     figure: { kind: 'library', id: 'every-market' },
+    figureStyle: 'lines',
     image: null,
     chart: { ...DEFAULT_CHART },
     pattern: null,
     patternClear: true,
-    layout: 'standard',
+    layout: 'poster',
     animated: false,
     duration: null,
     side: 'left',
@@ -89,30 +90,33 @@ export function examplePosts(): Thread {
   return {
     kind: 'posts',
     ground: 'dark',
-    size: 'landscape',
+    size: 'portrait',
     numberText: false,
     numberCards: false,
     posts: [
       newPost({
+        headline: 'Options on every market, *every hour.*',
+        text: 'Options on every market, every hour.\n\nOptions involve risk. Closed beta, invite required.',
+        visual: 'chart',
+        chart: { ...DEFAULT_CHART, kind: 'wheel', ...exampleChart('wheel') },
+        details: 'Implied volatility\nOct 2026',
+      }),
+      newPost({
+        headline: 'Every market, *one account.*',
+        text: 'Stocks, indices, crypto and compute, all from one margin account.',
+        visual: 'chart',
+        ground: 'night',
+        chart: { ...DEFAULT_CHART, kind: 'network', ...exampleChart('network') },
+        details: 'Stocks, crypto, compute\nOne margin account',
+      }),
+      newPost({
         headline: 'Listed options are closed *81%* of the week.',
-        text: 'Listed options are closed 81% of the week. Strike is open 168 hours.\n\nOptions involve risk. Closed beta, invite required.',
-        visual: 'corner',
-        figure: { kind: 'library', id: 'drawn-mark' },
-      }),
-      newPost({
-        headline: 'Volume, *every hour* of the week.',
-        sub: 'Drop or paste your screenshot here.',
-        text: '',
-        visual: 'screenshot',
-        size: 'portrait',
-        side: 'right',
-      }),
-      newPost({
-        headline: 'About 80 underlyings. *One margin account.*',
-        text: '',
+        text: 'Listed options are closed 81% of the week. Strike is open 168 hours.',
         visual: 'panel',
-        figure: { kind: 'library', id: 'unified-margin' },
-        size: 'square',
+        figure: { kind: 'library', id: 'drawn-mark' },
+        figureStyle: 'dots',
+        size: 'landscape',
+        details: 'Strike\nClosed beta',
       }),
     ],
   };
@@ -133,6 +137,7 @@ export function fillList(t: Partial<Thread>, kind: Category): Thread | null {
       if (!Array.isArray(post.dismissed)) post.dismissed = [];
       if (!['panel', 'corner', 'screenshot', 'photo', 'chart', 'none'].includes(post.visual)) post.visual = 'panel';
       post.chart = fillChart(post.chart);
+      if (post.figureStyle !== 'dots') post.figureStyle = 'lines';
       post.pattern = post.pattern ? fillPattern(post.pattern) : null;
       if (!LAYOUTS.includes(post.layout)) post.layout = 'standard';
       if (!['auto', 'lockup', 'mark'].includes(post.logo)) post.logo = 'auto';
@@ -160,10 +165,12 @@ interface Prefs {
   /** the first-time guide has been seen */
   guideSeen: boolean;
   category: Category;
+  /** the tour's step: 0–3 showing, 4 done */
+  tour: number;
 }
 
 function loadPrefs(): Prefs {
-  const base: Prefs = { tips: true, guideSeen: false, category: 'posts' };
+  const base: Prefs = { tips: true, guideSeen: false, category: 'posts', tour: 0 };
   try {
     const raw = localStorage.getItem(STORAGE_PREFS);
     if (raw) return { ...base, ...(JSON.parse(raw) as Partial<Prefs>) };
@@ -198,6 +205,8 @@ interface ThreadState {
   setCategory: (c: Category) => void;
   setTips: (on: boolean) => void;
   setGuideSeen: (seen: boolean) => void;
+  tour: number;
+  setTour: (step: number) => void;
   select: (id: string) => void;
   updatePost: (id: string, patch: Partial<Post>) => void;
   setDefaults: (patch: Partial<Pick<Thread, 'ground' | 'size' | 'numberText' | 'numberCards'>>) => void;
@@ -230,6 +239,7 @@ export const useThread = create<ThreadState>((set, get) => {
     selected: initialSelected,
     tips: prefs.tips,
     guideSeen: prefs.guideSeen,
+    tour: prefs.tour,
     setMode: mode => {
       try {
         if (mode !== get().mode) history.pushState(null, '', mode === 'skill' ? location.pathname + location.search : `#${mode}`);
@@ -242,6 +252,7 @@ export const useThread = create<ThreadState>((set, get) => {
       set(st => (st.category === category ? {} : { category, thread: st.lists[category], selectedId: st.selected[category] })),
     setTips: tips => set({ tips }),
     setGuideSeen: guideSeen => set({ guideSeen }),
+    setTour: tour => set({ tour }),
     select: id => set(st => ({ selectedId: id, selected: { ...st.selected, [st.category]: id } })),
     updatePost: (id, patch) => setList({ ...get().thread, posts: get().thread.posts.map(p => (p.id === id ? { ...p, ...patch } : p)) }),
     setDefaults: patch => setList({ ...get().thread, ...patch }),
@@ -306,9 +317,11 @@ export function threadText(thread: Thread): string {
   return thread.posts.map((p, i) => postText(p.text, i, n, thread.kind === 'thread' && thread.numberText)).join('\n\n\n');
 }
 
-export const GROUND_OPTIONS: { value: Ground; label: string; swatch: string }[] = [
+export const GROUND_OPTIONS: { value: PostGround; label: string; swatch: string }[] = [
   { value: 'dark', label: 'Black', swatch: '#0C0C0C' },
+  { value: 'night', label: 'Night', swatch: '#04211A' },
   { value: 'light', label: 'White', swatch: '#F9F9F9' },
+  { value: 'mint', label: 'Mint', swatch: '#EBFBF2' },
   { value: 'green', label: 'Green', swatch: 'linear-gradient(#60E9A1, #10B981 55%, #017857)' },
 ];
 
@@ -321,13 +334,13 @@ export const SIZE_OPTIONS: { value: CardSize; label: string; short: string }[] =
 /* Save as you go. */
 let timer: ReturnType<typeof setTimeout> | null = null;
 useThread.subscribe((st, prev) => {
-  if (st.lists === prev.lists && st.tips === prev.tips && st.guideSeen === prev.guideSeen && st.category === prev.category) return;
+  if (st.lists === prev.lists && st.tips === prev.tips && st.guideSeen === prev.guideSeen && st.tour === prev.tour && st.category === prev.category) return;
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => {
     try {
       localStorage.setItem(STORAGE, JSON.stringify(st.lists.thread));
       localStorage.setItem(STORAGE_POSTS, JSON.stringify(st.lists.posts));
-      localStorage.setItem(STORAGE_PREFS, JSON.stringify({ tips: st.tips, guideSeen: st.guideSeen, category: st.category } satisfies Prefs));
+      localStorage.setItem(STORAGE_PREFS, JSON.stringify({ tips: st.tips, guideSeen: st.guideSeen, category: st.category, tour: st.tour } satisfies Prefs));
     } catch {
       /* storage full or blocked: the work still lives in this tab */
     }

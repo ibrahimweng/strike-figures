@@ -40,7 +40,7 @@ const RULE_INFO = {
   'layout-ui': 'Grid, margins, spacing, surfaces and component specs (buttons, inputs, cards, tables, modals, states, icons). Read for any UI or layout.',
   'illustration-motion': 'Line illustration rules (isometric or flat, line grays, 1 px lines, fills, dashes, labels), halftone dot patterns (quiet colors, clear of words, drift and glitch), and motion timing. Read for illustrations, patterns and animation.',
   data: 'Charts and infographics: number first, chart types, colors, labels, axes, sources, charts in posts and how they move. Read for any chart or data graphic.',
-  formats: 'Sizes and layouts for posts and threads (16:9, 1:1, 4:5), the poster layouts for posts (tagline, big number, split, card, cover), how to review a post, posters, slides, documents, merch and email. Read when making or checking one of these.',
+  formats: 'Sizes and layouts for posts and threads (16:9, 1:1, 4:5), the poster system for posts (header, hero, headline, foot; data, quiet and product posters), the brand book layouts, how to review a post, posters, slides, documents, merch and email. Read when making or checking one of these.',
   words: 'The verbal brand: tagline, mission, positioning, personality, tone, writing examples, words to use and avoid, mechanics, the facts you may use, custody wording, the risk line and legal limits. Read for any headline, copy or claim.',
   checklist: 'The checks to run before handing work over.',
 };

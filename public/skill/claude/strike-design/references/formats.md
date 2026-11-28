@@ -12,6 +12,13 @@
 | Email | 600 px wide |
 
 ## Posts and threads (X, Instagram, LinkedIn)
+- **The poster system (the default for posts):** four zones, always in the same places.
+  - *Header:* the lockup top left; small details top right in Geist Mono capitals ("ABOUT 80 UNDERLYINGS / OPEN 168 H A WEEK"), one item per line.
+  - *Hero:* a chart, diagram, dotted or line illustration, or screenshot in the middle, straight on the ground (no box), clear of the header.
+  - *Headline:* two or three lines at the foot, bottom left, in Geist Regular, large; one phrase highlighted.
+  - *Foot:* the risk line, small.
+  - Variants: *Data poster* (the four zones); *Quiet* (lockup and a short headline centered at the top, open space, one small mark in the highlight); *Product* (a row of mono capitals across the top, the headline under it, the product drawn below as line art: a table card, a flow, a timeline; the lockup at the foot).
+  - Grounds: black, night (#04211A), white, pale mint (#EBFBF2) or the green gradient. One accent per poster, on the path or number that matters; everything else faint.
 - **Size from the picture:** a wide screenshot or chart → 16:9; a tall one → 4:5; an illustration or words alone → any, 1:1 by default. Never A4.
 - **Hierarchy:** the headline is the largest, highest-contrast thing on the card. Then the picture, then the sub; the logo, post number and risk line stay quiet. An illustration never outweighs the headline: draw it quieter or crop it off an edge.
 - **Words:** an optional eyebrow (a few words); the headline (required, about 8 words, sentence case); an optional sub (one sentence). One phrase in the headline is highlighted, usually the number or the claim: green on black, deep on light, ground black on the green gradient.

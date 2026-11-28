@@ -34,6 +34,8 @@ Secondary colors have fixed jobs. Keep them to 5% or less of a layout.
 | ink-2 | #B3B3B3 | Secondary text on dark |
 | ink-3 | #8A8F98 | Muted text, icons |
 | mint | #50EBA0 | Poster grounds and the light end of the poster gradient |
+| tint.night | #04211A | Night: black tinted green, a ground for posters and posts (white text, Strike Green highlight, 3D green logo) |
+| tint.mint | #EBFBF2 | Pale mint: white tinted green, a ground for posters and posts (black text, Mark Deep highlight, 3D black logo) |
 
 Light mode (only when asked) swaps tier for tier: ground #F9F9F9, surfaces #FFFFFF / #F1F1F1 / #E8E8E9, ink #0C0C0C, ink-2 #4A4D52, ink-3 #6B6F76, lines in ground at 8% / 14%.
 
@@ -44,7 +46,7 @@ Strike is dark. About 80% of any screen is the darkest background; the lighter o
 |---|---|---|---|
 | Websites, marketing | #090B0A page | #0F1110 alternate sections, cards | — |
 | Apps, tools | #0C0C0C modules | #2E2E2E frame, seen only in the thin gaps between modules | #161616 controls, #202020 hover |
-| Posters, social cards, illustrations | #0C0C0C | — | — (posters may also use light gray, mint or the green gradient) |
+| Posters, social cards, illustrations | #0C0C0C | — | — (posters and posts may also use night #04211A, white, pale mint #EBFBF2, light gray, mint or the green gradient) |
 
 - In apps, the lighter frame sits *behind* darker modules: panels of #0C0C0C with 2–4 px gaps and rounded corners, so the frame reads as thin lines. The screen stays dark.
 - On websites, alternate a #0F1110 section between #090B0A ones to separate topics; never more lighter than darker.

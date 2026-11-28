@@ -54,7 +54,7 @@ Strike is dark: about 80% of a screen is the darkest background; the lighter one
 - **The main title is never more than 2 lines.** Shorten the words before you shrink the type. Headings Geist Medium; body Geist Regular.
 - Line height and tracking by size: up to 14 px 135%, +1% · 15–24 px 130%, 0 · 25–44 px 120%, −1% · 45–79 px 100%, −2% · 80 px+ 90%, −3%. Slides and posters at 1920: H1 120, H2 72, H3 42, body 18.
 - Body lines 45–75 characters. Tabular figures for numbers in tables and prices. Round bullets (•).
-- Geist Mono: code, wallet addresses, order books. Geist Pixel Circle: large display type and numbers on posters only. Ciburial: the wordmark, in the logo files only. Fallback: Arial.
+- Geist Mono: code, wallet addresses, order books; small capitals for poster details. Geist Pixel Circle: large display type and numbers on posters only. Ciburial: the wordmark, in the logo files only. Fallback: Arial.
 
 ## Logo
 - **3D on screens** (app, web, social, slides): 3D green mark with white STRIKE on dark; 3D black on light and on mint. **Flat for print and merch**, and on screen under 32 px. On photos always white: flat on busy images, 3D on soft ones.
@@ -120,6 +120,8 @@ Secondary colors have fixed jobs. Keep them to 5% or less of a layout.
 | ink-2 | #B3B3B3 | Secondary text on dark |
 | ink-3 | #8A8F98 | Muted text, icons |
 | mint | #50EBA0 | Poster grounds and the light end of the poster gradient |
+| tint.night | #04211A | Night: black tinted green, a ground for posters and posts (white text, Strike Green highlight, 3D green logo) |
+| tint.mint | #EBFBF2 | Pale mint: white tinted green, a ground for posters and posts (black text, Mark Deep highlight, 3D black logo) |
 
 Light mode (only when asked) swaps tier for tier: ground #F9F9F9, surfaces #FFFFFF / #F1F1F1 / #E8E8E9, ink #0C0C0C, ink-2 #4A4D52, ink-3 #6B6F76, lines in ground at 8% / 14%.
 
@@ -130,7 +132,7 @@ Strike is dark. About 80% of any screen is the darkest background; the lighter o
 |---|---|---|---|
 | Websites, marketing | #090B0A page | #0F1110 alternate sections, cards | — |
 | Apps, tools | #0C0C0C modules | #2E2E2E frame, seen only in the thin gaps between modules | #161616 controls, #202020 hover |
-| Posters, social cards, illustrations | #0C0C0C | — | — (posters may also use light gray, mint or the green gradient) |
+| Posters, social cards, illustrations | #0C0C0C | — | — (posters and posts may also use night #04211A, white, pale mint #EBFBF2, light gray, mint or the green gradient) |
 
 - In apps, the lighter frame sits *behind* darker modules: panels of #0C0C0C with 2–4 px gaps and rounded corners, so the frame reads as thin lines. The screen stays dark.
 - On websites, alternate a #0F1110 section between #090B0A ones to separate topics; never more lighter than darker.
@@ -172,7 +174,7 @@ Geist for words. Use as few styles as possible: two weights per layout is usuall
 | Family | Use |
 |---|---|
 | Geist (Light, Regular, Medium, SemiBold) | All headlines and text |
-| Geist Mono | Code, wallet addresses, order books |
+| Geist Mono | Code, wallet addresses, order books; and small capitals for technical details on posters and posts (header details, counters, chips, axis labels), Medium, +4% tracking, 16–20 px on a 1200 px card |
 | Geist Pixel Circle | Large display type and big numbers on posters ("24%"), where contrast is high. Never body text or company documents |
 | Ciburial | The STRIKE wordmark's typeface. Never set text in it; use the logo files |
 | Arial (Regular, Bold) | The system fallback when web fonts are unavailable (blocked, email newsletters) |
@@ -363,6 +365,9 @@ Strike's visual language is precise and plain: strong type, line-art illustratio
 - **On cards and hover:** rest still; on hover make one move on the motion curves (gather, release), revealing detail (color as dots, the green focus) only then.
 - **Making them:** use the Strike Figures tool (66 ready illustrations, exports SVG, PNG, MP4, GIF, animated SVG and Lottie) when it's available. Otherwise draw with these rules.
 
+### Dotted illustrations
+Any line illustration can be redrawn as halftone dots: the dark parts (lines and the sides away from the light) become large dots, the light tops small ones. Use it on posters and posts for a softer, printed look; one style per layout (all lines or all dots). The dots are the illustration's own color for the ground (light gray on black, near-black on white), and may flicker slightly in motion.
+
 ### Halftone dot patterns
 A field of dots that grow and shrink to draw a shape: a wave or band, a twisted ribbon, discs shaded from one side, concentric rings swelling into blobs, a dotted isometric cube (or stack, steps, cylinder, sphere), any line figure redrawn in dots, or a photo turned into dots. They fill posts, posters, slides and headers that look empty; they are texture, never the message.
 - **Quiet by default:** on black, dark gray dots (#2A2A2A, about 1.3:1 against #0C0C0C); on white, very light gray (#E8E8E9); on light gray (#E8E8E9), white; on the green gradient, white at about 16%. Another brand color only when asked, and then quiet enough that the headline stays first (under about 1.9:1 against the ground behind words).
@@ -414,6 +419,8 @@ Every move has a meeting point: the moment shapes come together (or pass through
 - **In posts and posters:** one chart per card, in the picture's place: a big number (with what it counts), bars, a histogram, a line or area, concentric rings (shares of a whole), a wheel (segments sized by value, tickers inside) or rays (labeled points joined to one hub). Up to about 14 bars, 5 rings or 8 segments; more, group them.
 - **One in green:** the bar, point, ring or segment that matters; the rest gray. On the green gradient the marks are white and the one that matters solid.
 - **Motion:** marks grow in (bars rise, the line draws, rings sweep, the number counts up), hold, and start again; never bounce.
+- **Diagrams in posts** (the poster language: 1 px lines, small nodes, mono capitals, one accent): a *network* (a hub branching to each row, its children around it, a counter such as "ABOUT 80 UNDERLYINGS" with a thin bar); a *ray burst* (rays fanning from one point, each row a labeled dot); *isometric layers* (stacked planes, a side label and a chip each); a *table card* (mono rows, the one that matters marked); a *flow* (the inputs feed into Strike, which gives one result); a *week* (lanes across the 168 hours, each row an event chip). They are drawn from rows of data, so typing or pasting rows redraws them.
+- **Wheels:** every segment holds its ticker and value (give small values a minimum size rather than shrinking them to a sliver), the same gap between all segments, values at 4.5:1 or more against their segment, and the wheel filling most of its space, centered.
 
 ## Formats
 
@@ -429,6 +436,13 @@ Every move has a meeting point: the moment shapes come together (or pass through
 | Email | 600 px wide |
 
 ### Posts and threads (X, Instagram, LinkedIn)
+- **The poster system (the default for posts):** four zones, always in the same places.
+  - *Header:* the lockup top left; small details top right in Geist Mono capitals ("ABOUT 80 UNDERLYINGS / OPEN 168 H A WEEK"), one item per line.
+  - *Hero:* a chart, diagram, dotted or line illustration, or screenshot in the middle, straight on the ground (no box), clear of the header.
+  - *Headline:* two or three lines at the foot, bottom left, in Geist Regular, large; one phrase highlighted.
+  - *Foot:* the risk line, small.
+  - Variants: *Data poster* (the four zones); *Quiet* (lockup and a short headline centered at the top, open space, one small mark in the highlight); *Product* (a row of mono capitals across the top, the headline under it, the product drawn below as line art: a table card, a flow, a timeline; the lockup at the foot).
+  - Grounds: black, night (#04211A), white, pale mint (#EBFBF2) or the green gradient. One accent per poster, on the path or number that matters; everything else faint.
 - **Size from the picture:** a wide screenshot or chart → 16:9; a tall one → 4:5; an illustration or words alone → any, 1:1 by default. Never A4.
 - **Hierarchy:** the headline is the largest, highest-contrast thing on the card. Then the picture, then the sub; the logo, post number and risk line stay quiet. An illustration never outweighs the headline: draw it quieter or crop it off an edge.
 - **Words:** an optional eyebrow (a few words); the headline (required, about 8 words, sentence case); an optional sub (one sentence). One phrase in the headline is highlighted, usually the number or the claim: green on black, deep on light, ground black on the green gradient.
@@ -589,6 +603,7 @@ Write like the left column, never like the right.
 - [ ] Nothing invented; "about 80 underlyings" is the only count; USDC unless told otherwise
 - [ ] Risk line where required
 - [ ] Posts: the size fits the picture; the headline is the biggest thing; one picture at most; the logo has clear space (the mark alone when tight)
+- [ ] Posts in the poster system: lockup top left, mono details top right, the picture in the middle, the headline at the foot; one accent
 - [ ] Dot patterns quiet (dark gray on black, very light gray on white) and clear of the words and the logo; charts with one mark in green and a source line
 - [ ] Illustrations are line art (flat or 2:1), 1 px lines, never the logo or a solid block, and quieter than their titles; nothing tiny (no text under 12 px)
 - [ ] Nothing repeats: each action, label and message appears once; nothing contradicts
@@ -616,6 +631,8 @@ CSS variables come from tokens.css; Tailwind uses the same names (`bg-ground`, `
 | profit | `--strike-profit` | #3FD4AB | same | Profit: market moves up (gains, buys, bids) |
 | loss | `--strike-loss` | #EE5E74 | same | Loss: market moves down (losses, sells, asks). Red means loss and nothing else |
 | mint | `--strike-mint` | #50EBA0 | same | Poster grounds and the light end of the poster gradient |
+| tint-night | `--strike-tint-night` | #04211A | same | Night: black tinted with Strike green, a poster and post ground. White text, Strike Green highlight, the 3D green logo |
+| tint-mint | `--strike-tint-mint` | #EBFBF2 | same | Pale mint: white tinted with Strike green, a poster and post ground. Ground-black text, Mark Deep highlight, the 3D black logo |
 | data-yellow | `--strike-data-yellow` | #FFEF3C | same | Chart data series only |
 | data-sky | `--strike-data-sky` | #0788F7 | same | Chart data series only |
 | data-purple | `--strike-data-purple` | #976FE6 | same | Chart data series only |

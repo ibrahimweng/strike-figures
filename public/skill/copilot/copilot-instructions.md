@@ -52,7 +52,7 @@ Strike is dark: about 80% of a screen is the darkest background; the lighter one
 - **The main title is never more than 2 lines.** Shorten the words before you shrink the type. Headings Geist Medium; body Geist Regular.
 - Line height and tracking by size: up to 14 px 135%, +1% · 15–24 px 130%, 0 · 25–44 px 120%, −1% · 45–79 px 100%, −2% · 80 px+ 90%, −3%. Slides and posters at 1920: H1 120, H2 72, H3 42, body 18.
 - Body lines 45–75 characters. Tabular figures for numbers in tables and prices. Round bullets (•).
-- Geist Mono: code, wallet addresses, order books. Geist Pixel Circle: large display type and numbers on posters only. Ciburial: the wordmark, in the logo files only. Fallback: Arial.
+- Geist Mono: code, wallet addresses, order books; small capitals for poster details. Geist Pixel Circle: large display type and numbers on posters only. Ciburial: the wordmark, in the logo files only. Fallback: Arial.
 
 ## Logo
 - **3D on screens** (app, web, social, slides): 3D green mark with white STRIKE on dark; 3D black on light and on mint. **Flat for print and merch**, and on screen under 32 px. On photos always white: flat on busy images, 3D on soft ones.
@@ -87,7 +87,7 @@ Paths are relative to the project's root. Open the rule file for the work in han
 - `strike-design/rules/layout-ui.md`: Grid, margins, spacing, surfaces and component specs (buttons, inputs, cards, tables, modals, states, icons). Read for any UI or layout.
 - `strike-design/rules/illustration-motion.md`: Line illustration rules (isometric or flat, line grays, 1 px lines, fills, dashes, labels), halftone dot patterns (quiet colors, clear of words, drift and glitch), and motion timing. Read for illustrations, patterns and animation.
 - `strike-design/rules/data.md`: Charts and infographics: number first, chart types, colors, labels, axes, sources, charts in posts and how they move. Read for any chart or data graphic.
-- `strike-design/rules/formats.md`: Sizes and layouts for posts and threads (16:9, 1:1, 4:5), the poster layouts for posts (tagline, big number, split, card, cover), how to review a post, posters, slides, documents, merch and email. Read when making or checking one of these.
+- `strike-design/rules/formats.md`: Sizes and layouts for posts and threads (16:9, 1:1, 4:5), the poster system for posts (header, hero, headline, foot; data, quiet and product posters), the brand book layouts, how to review a post, posters, slides, documents, merch and email. Read when making or checking one of these.
 - `strike-design/rules/words.md`: The verbal brand: tagline, mission, positioning, personality, tone, writing examples, words to use and avoid, mechanics, the facts you may use, custody wording, the risk line and legal limits. Read for any headline, copy or claim.
 - `strike-design/rules/checklist.md`: The checks to run before handing work over.
 - `strike-design/tokens/tokens.css`: CSS variables (dark on `:root`, light under `[data-theme="light"]`) and type classes (`.strike-h1` and the rest). The same values are in `strike-design/tokens/tokens.json`, `strike-design/tokens/tailwind.preset.cjs` (Tailwind v3) and `strike-design/tokens/theme.css` (Tailwind v4).

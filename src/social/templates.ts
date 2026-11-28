@@ -2,13 +2,15 @@
    campaign posters 4.10, the photo cover 1.5), set up as posts. Each fills
    a post's look and words; the words are examples to replace. */
 import { presetSpec } from '../pattern/spec';
-import { DEFAULT_CHART, exampleChart } from './chart';
+import { type ChartKind, DEFAULT_CHART, exampleChart } from './chart';
 import type { PostLayout } from './layout';
 import type { Post } from './types';
 import { TAGLINE } from './voice';
 
 export interface Template {
   id: string;
+  /** the poster system from the reference reel, or a poster from the brand book */
+  group: 'poster' | 'book';
   /** where it comes from in the brand book */
   ref: string;
   label: string;
@@ -17,9 +19,10 @@ export interface Template {
   post: Partial<Post>;
 }
 
-const chart = (p: Partial<typeof DEFAULT_CHART>) => ({ ...DEFAULT_CHART, ...p });
-
 export const LAYOUT_OPTIONS: { value: PostLayout; label: string; title: string }[] = [
+  { value: 'poster', label: 'Data poster', title: 'The logo and details at the top, your chart or picture in the middle, the headline at the foot' },
+  { value: 'quiet', label: 'Quiet', title: 'The logo and a short headline centered at the top, open space, one small mark' },
+  { value: 'product', label: 'Product', title: 'A row of details across the top, the headline, then the product drawn below' },
   { value: 'standard', label: 'Standard', title: 'Words and picture side by side or stacked, logo at the foot' },
   { value: 'tagline', label: 'Tagline', title: 'The picture fills the top; the logo above the words at the foot (brand book 4.9)' },
   { value: 'hero', label: 'Big number', title: 'One huge number, with the words before and after it (brand book 4.10)' },
@@ -28,71 +31,138 @@ export const LAYOUT_OPTIONS: { value: PostLayout; label: string; title: string }
   { value: 'cover', label: 'Cover', title: 'The logo large in the middle, the words small at the foot (brand book 1.5)' },
 ];
 
+const chart = (p: Partial<typeof DEFAULT_CHART>) => ({ ...DEFAULT_CHART, ...p });
+const diagram = (kind: ChartKind, extra: Partial<typeof DEFAULT_CHART> = {}) => chart({ kind, ...exampleChart(kind), ...extra });
+
 export const TEMPLATES: Template[] = [
   {
-    id: 'tagline-blocks',
-    ref: '4.9',
-    label: 'Tagline, blocks',
-    note: 'A line drawing above, the logo and the words at the foot.',
-    post: { layout: 'tagline', ground: 'dark', size: 'portrait', visual: 'corner', figure: { kind: 'library', id: 'drawn-mark' }, headline: TAGLINE, sub: '', eyebrow: '', pattern: null },
+    id: 'poster-wheel',
+    group: 'poster',
+    ref: '',
+    label: 'Data poster, wheel',
+    note: 'Numbers by ticker, the one that matters in green.',
+    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('wheel'), headline: 'Options on every market, *every hour.*', sub: '', eyebrow: '', details: 'Implied volatility\nOct 2026', pattern: null },
   },
   {
-    id: 'tagline-wheel',
-    ref: '4.9',
-    label: 'Tagline, wheel',
-    note: 'The headline over a chart panel: implied volatility by ticker.',
-    post: { layout: 'standard', ground: 'dark', size: 'portrait', side: 'right', visual: 'chart', chart: chart({ kind: 'wheel', ...exampleChart('wheel') }), headline: 'Options on every market, *every hour.*', sub: '', eyebrow: '', pattern: null },
+    id: 'poster-network',
+    group: 'poster',
+    ref: '',
+    label: 'Data poster, network',
+    note: 'Everything branching from one place.',
+    post: { layout: 'poster', ground: 'night', visual: 'chart', chart: diagram('network'), headline: 'Every market, *one account.*', sub: '', eyebrow: '', details: 'Stocks, crypto, compute\nOne margin account', pattern: null },
   },
   {
-    id: 'tagline-number',
-    ref: '4.9',
-    label: 'Tagline, pixel number',
-    note: 'Light ground, a green panel, one number in Geist Pixel Circle.',
-    post: { layout: 'standard', ground: 'light', size: 'portrait', side: 'right', visual: 'chart', chart: chart({ kind: 'number', big: '24%', caption: '', pixel: true, panel: 'green' }), headline: TAGLINE, sub: '', eyebrow: '', pattern: null },
+    id: 'poster-burst',
+    group: 'poster',
+    ref: '',
+    label: 'Data poster, burst',
+    note: 'Moments fanning out from one point.',
+    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('burst'), headline: 'Markets move when *others are closed.*', sub: '', eyebrow: '', details: 'Week of Oct 20\nET', pattern: null },
+  },
+  {
+    id: 'poster-dots',
+    group: 'poster',
+    ref: '',
+    label: 'Data poster, dotted drawing',
+    note: 'Any illustration, redrawn in dots.',
+    post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'drawn-mark' }, figureStyle: 'dots', headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: 'Strike\nClosed beta', pattern: null },
+  },
+  {
+    id: 'quiet',
+    group: 'poster',
+    ref: '',
+    label: 'Quiet',
+    note: 'A short line, open space, one mark.',
+    post: { layout: 'quiet', ground: 'night', visual: 'none', headline: 'From signup to trade in minutes', sub: '', eyebrow: '', details: '', pattern: presetSpec('rings') },
+  },
+  {
+    id: 'product-flow',
+    group: 'poster',
+    ref: '',
+    label: 'Product, flow',
+    note: 'What goes in, and what Strike gives back.',
+    post: { layout: 'product', ground: 'light', visual: 'chart', chart: diagram('flow'), headline: 'Every market into *one margin account.*', sub: '', eyebrow: '', details: 'Strike\nOptions\nMargin\nSettlement', pattern: null },
+  },
+  {
+    id: 'product-table',
+    group: 'poster',
+    ref: '',
+    label: 'Product, table',
+    note: 'A few rows from the product, in mono.',
+    post: { layout: 'product', ground: 'night', visual: 'chart', chart: diagram('table'), headline: 'Every chain, *one screen.*', sub: '', eyebrow: '', details: 'Strike\nOptions\nMargin\nSettlement', pattern: null },
+  },
+  {
+    id: 'poster-layers',
+    group: 'poster',
+    ref: '',
+    label: 'Data poster, layers',
+    note: 'How the parts stack up.',
+    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('layers'), headline: 'Collateral, margin and settlement *in one place.*', sub: '', eyebrow: '', details: 'Built for options\nUSDC', pattern: null },
+  },
+  {
+    id: 'poster-week',
+    group: 'poster',
+    ref: '',
+    label: 'Data poster, week',
+    note: 'Events across the 168 hours of a week.',
+    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('timeline'), headline: 'Open all *168 hours* of the week.', sub: '', eyebrow: '', details: 'Trading hours\nET', pattern: null },
+  },
+  {
+    id: 'poster-screenshot',
+    group: 'poster',
+    ref: '',
+    label: 'Data poster, screenshot',
+    note: 'Your analytics, framed as they are.',
+    post: { layout: 'poster', ground: 'mint', visual: 'screenshot', headline: 'Volume, *every hour* of the week.', sub: '', eyebrow: '', details: 'Volume by hour\nET', pattern: null },
   },
   {
     id: 'campaign-number',
+    group: 'book',
     ref: '4.10',
-    label: 'Campaign, big number',
+    label: 'Big number',
     note: 'One fact, its number huge, hairline bars behind it.',
     post: {
       layout: 'hero',
       ground: 'green',
-      size: 'portrait',
       visual: 'chart',
       chart: chart({ kind: 'bars', rows: ['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'].map((label, i) => ({ label, value: 30 + ((i * 37) % 50) })), highlight: -1, source: '', pixel: false }),
       headline: 'Listed options are closed *81%* of the week.',
       sub: '',
       eyebrow: '',
+      details: '',
       pattern: null,
     },
   },
   {
+    id: 'tagline-number',
+    group: 'book',
+    ref: '4.9',
+    label: 'Tagline, pixel number',
+    note: 'Light ground, a green panel, one number in Geist Pixel Circle.',
+    post: { layout: 'standard', ground: 'light', side: 'right', visual: 'chart', chart: chart({ kind: 'number', big: '24%', caption: '', pixel: true, panel: 'green' }), headline: TAGLINE, sub: '', eyebrow: '', details: '', pattern: null },
+  },
+  {
     id: 'campaign-card',
+    group: 'book',
     ref: '4.10',
-    label: 'Campaign, card',
+    label: 'Card',
     note: 'A product line on a white card over your screenshot.',
-    post: { layout: 'card', ground: 'dark', size: 'portrait', visual: 'screenshot', headline: 'The terminal,', sub: 'rebuilt for options.', eyebrow: '', pattern: presetSpec('discs') },
+    post: { layout: 'card', ground: 'dark', visual: 'screenshot', headline: 'The terminal,', sub: 'rebuilt for options.', eyebrow: '', details: '', pattern: presetSpec('discs') },
   },
   {
     id: 'campaign-rays',
+    group: 'book',
     ref: '4.10',
-    label: 'Campaign, rays',
+    label: 'Split, rays',
     note: 'The tagline split in two, rays from the mark to each ticker.',
-    post: { layout: 'split', ground: 'green', size: 'portrait', visual: 'chart', chart: chart({ kind: 'rays', ...exampleChart('rays') }), headline: 'Options on every market, every hour.', sub: '', eyebrow: '', pattern: presetSpec('rings') },
+    post: { layout: 'split', ground: 'green', visual: 'chart', chart: chart({ kind: 'rays', ...exampleChart('rays') }), headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: '', pattern: presetSpec('rings') },
   },
   {
     id: 'cover-photo',
+    group: 'book',
     ref: '1.5',
     label: 'Cover, photo',
     note: 'A photo, the logo large, the tagline small at the foot.',
-    post: { layout: 'cover', size: 'landscape', visual: 'photo', headline: TAGLINE, sub: '', eyebrow: '', pattern: null },
-  },
-  {
-    id: 'cover-pattern',
-    ref: '1.5',
-    label: 'Cover, dots',
-    note: 'The logo large on black, a quiet wave of dots behind.',
-    post: { layout: 'cover', ground: 'dark', size: 'landscape', visual: 'none', headline: TAGLINE, sub: '', eyebrow: '', pattern: presetSpec('soft-wave') },
+    post: { layout: 'cover', visual: 'photo', headline: TAGLINE, sub: '', eyebrow: '', details: '', pattern: null },
   },
 ];

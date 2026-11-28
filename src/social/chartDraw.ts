@@ -3,6 +3,7 @@
    hold, and fall away at the very end so the loop starts clean. Still cards
    draw t = null: everything in place. */
 import { type ChartSpec, formatValue, highlightOf } from './chart';
+import { drawDiagram, isDiagram, type DiagramInk } from './diagrams';
 import type { Palette, Rect } from './layout';
 
 const SANS = '"Geist Variable", ui-sans-serif, system-ui, sans-serif';
@@ -28,6 +29,13 @@ export interface ChartInk {
   hlText: string;
   axis: string;
   panel: string;
+}
+
+/** The colors a diagram draws in on this ground. */
+export function diagramInk(pal: Palette, greenPanel: boolean): DiagramInk {
+  if (greenPanel || pal.gradient) return { text: '#FFFFFF', muted: 'rgba(255,255,255,0.82)', line: 'rgba(255,255,255,0.4)', hl: '#0C0C0C', onHl: '#FFFFFF', card: 'rgba(255,255,255,0.12)', ground: greenPanel ? '#10B981' : '#10B981' };
+  if (pal.text === '#0C0C0C') return { text: '#0C0C0C', muted: '#4A4D52', line: '#B8BBC2', hl: '#047857', onHl: '#FFFFFF', card: '#FFFFFF', ground: pal.ground };
+  return { text: '#F9F9F9', muted: '#B3B3B3', line: pal.ground === '#04211A' ? '#2D5A4B' : '#45484F', hl: '#10B981', onHl: '#0C0C0C', card: pal.ground === '#04211A' ? '#082A21' : '#141416', ground: pal.ground };
 }
 
 export function chartInk(pal: Palette, greenPanel: boolean): ChartInk {
@@ -68,6 +76,37 @@ function dotRect(ctx: CanvasRenderingContext2D, r: Rect, step: number) {
       ctx.arc(x, y, rad, 0, TAU);
     }
   ctx.fill();
+}
+
+/** An annular sector with the same gap on every side and rounded corners. */
+function sector(ctx: CanvasRenderingContext2D, cx: number, cy: number, r0: number, r1: number, a0: number, a1: number, gap: number, k: number) {
+  /* half the gap, as an angle at each radius, so the gap is as wide at the hub as at the rim */
+  const g1 = gap / 2 / r1;
+  const g0 = gap / 2 / Math.max(r0, 1);
+  const b0 = a0 + g1;
+  const b1 = a1 - g1;
+  const c0 = a0 + g0;
+  const c1 = a1 - g0;
+  if (b1 - b0 <= 0.01 || c1 - c0 <= 0.005) return;
+  const kk = Math.min(k, (r1 - r0) / 3, (r1 * (b1 - b0)) / 3);
+  const at = (r: number, a: number) => [cx + Math.cos(a) * r, cy + Math.sin(a) * r] as const;
+  ctx.beginPath();
+  /* outer arc, the corners rounded with arcTo */
+  const [p0x, p0y] = at(r1, b0);
+  const [q0x, q0y] = at(r0, c0);
+  const [p1x, p1y] = at(r1, b1);
+  const [q1x, q1y] = at(r0, c1);
+  const kt = kk / r1;
+  ctx.moveTo(...at(r1 - kk, b0 + 0));
+  ctx.arcTo(p0x, p0y, ...at(r1, b0 + kt), kk);
+  ctx.arc(cx, cy, r1, b0 + kt, b1 - kt);
+  ctx.arcTo(p1x, p1y, ...at(r1 - kk, b1), kk);
+  const ki = Math.min(kk, (r0 * (c1 - c0)) / 3);
+  ctx.lineTo(...at(r0 + ki, c1));
+  ctx.arcTo(q1x, q1y, ...at(r0, c1 - ki / r0), ki);
+  ctx.arc(cx, cy, r0, c1 - ki / r0, c0 + ki / r0, true);
+  ctx.arcTo(q0x, q0y, ...at(r0 + ki, c0), ki);
+  ctx.closePath();
 }
 
 /** The big number's parts, so it can count up: "$4.2M" → "$", 4.2, "M". */
@@ -141,6 +180,18 @@ export function drawChart(ctx: CanvasRenderingContext2D, c: ChartSpec, P: Rect, 
   }
   const hl = highlightOf(c);
   const label = Math.round(Math.max(24, Math.min(32, P.w / 26)));
+
+  if (isDiagram(c.kind)) {
+    drawDiagram(ctx, c, inner, diagramInk(pal, greenPanel), k, label);
+    if (hasSource) {
+      font(ctx, 400, srcSize, SANS, 0);
+      ctx.fillStyle = ink.muted;
+      text(ctx, c.source.trim(), P.x + pad, P.y + P.h - pad + 4, 'left');
+    }
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    ctx.restore();
+    return;
+  }
 
   switch (c.kind) {
     case 'number': {
@@ -313,54 +364,63 @@ export function drawChart(ctx: CanvasRenderingContext2D, c: ChartSpec, P: Rect, 
     case 'wheel': {
       const n = c.rows.length;
       if (!n) break;
-      const R = Math.min(inner.w, inner.h) / 2;
+      /* as large as the area allows, centred in it */
+      const R = (Math.min(inner.w, inner.h) / 2) * 0.96;
       const cx = inner.x + inner.w / 2;
       const cy = inner.y + inner.h / 2;
-      const r0 = R * 0.24;
+      const r0 = R * 0.2;
       const max = Math.max(1e-9, ...c.rows.map(r => r.value));
-      const gapA = Math.min(0.08, 0.6 / n);
+      const gap = Math.max(8, R * 0.02);
       const step = TAU / n;
-      const corner = Math.max(6, R * 0.04);
+      const corner = Math.max(8, R * 0.035);
+      const light = ink.text === '#0C0C0C';
+      const green = ink.hl === '#FFFFFF';
+      const fill = green ? 'rgba(255,255,255,0.16)' : light ? '#E6E7EA' : '#232528';
+      const edge = green ? 'rgba(255,255,255,0.55)' : light ? '#B8BBC2' : '#4A4D52';
       c.rows.forEach((row, i) => {
-        const a0 = -Math.PI / 2 + i * step + gapA / 2;
-        const a1 = a0 + step - gapA;
+        const on = i === hl;
         const grow = Math.max(0, Math.min(1, k * 1.3 - (i / n) * 0.3));
-        /* area-true: the radius grows with the square root of the value */
-        const r1 = r0 + 6 + (R - r0 - 6) * Math.sqrt(Math.max(0, row.value) / max) * grow;
-        if (r1 <= r0 + 2) return;
-        ctx.beginPath();
-        ctx.arc(cx, cy, r1 - corner, a0, a1);
-        ctx.arc(cx, cy, r0 + 4, a1, a0, true);
-        ctx.closePath();
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = corner * 2;
-        const fill = i === hl ? ink.hl : ink.mark;
-        ctx.strokeStyle = fill;
-        ctx.fillStyle = fill;
-        if (c.dots && i !== hl) {
-          ctx.save();
-          ctx.globalAlpha = 0.55;
+        /* every segment holds its label: the radius runs from a floor up to the edge, area-true above it */
+        const share = Math.sqrt(Math.max(0, row.value) / max);
+        const r1 = r0 + (R - r0) * (0.46 + 0.54 * share) * (0.35 + 0.65 * grow);
+        const a0 = -Math.PI / 2 + i * step;
+        const a1 = a0 + step;
+        sector(ctx, cx, cy, r0, r1, a0, a1, gap, corner);
+        ctx.fillStyle = on ? (green ? '#FFFFFF' : ink.hl) : fill;
+        ctx.globalAlpha = grow > 0 ? 1 : 0;
+        ctx.fill();
+        if (!on) {
+          ctx.strokeStyle = edge;
+          ctx.lineWidth = 1.25;
           ctx.stroke();
-          ctx.fill();
-          ctx.restore();
-        } else {
-          ctx.stroke();
-          ctx.fill();
+          if (c.dots) {
+            ctx.save();
+            ctx.clip();
+            ctx.fillStyle = edge;
+            const sp = Math.max(9, R * 0.022);
+            for (let y = cy - r1; y <= cy + r1; y += sp)
+              for (let x = cx - r1; x <= cx + r1; x += sp) {
+                ctx.beginPath();
+                ctx.arc(x, y, sp * 0.16, 0, TAU);
+                ctx.fill();
+              }
+            ctx.restore();
+          }
         }
-        if (grow > 0.7) {
-          const am = (a0 + a1) / 2;
-          const rl = Math.max(r0 + label * 2.2, r1 - label * 2.6);
-          const x = cx + Math.cos(am) * rl;
-          const y = cy + Math.sin(am) * rl - label * 0.5;
-          const on = i === hl;
-          const col = on ? (ink.hl === '#FFFFFF' ? '#0C0C0C' : '#0C0C0C') : ink.text;
-          font(ctx, 500, label);
-          ctx.fillStyle = col;
-          text(ctx, row.label, x, y, 'center');
-          font(ctx, 400, Math.round(label * 0.9));
-          ctx.fillStyle = on ? col : ink.muted;
-          text(ctx, formatValue(c, row.value), x, y + label * 1.12, 'center');
-        }
+        ctx.globalAlpha = 1;
+        if (grow < 0.7) return;
+        /* the ticker over its value, in the middle of the segment */
+        const am = (a0 + a1) / 2;
+        const rl = (r0 + r1) / 2 + label * 0.2;
+        const x = cx + Math.cos(am) * rl;
+        const y = cy + Math.sin(am) * rl - label * 0.45;
+        const onText = green ? '#047857' : '#0C0C0C';
+        font(ctx, 500, label);
+        ctx.fillStyle = on ? onText : ink.text;
+        text(ctx, row.label, x, y, 'center');
+        font(ctx, 400, Math.round(label * 0.9));
+        ctx.fillStyle = on ? onText : green ? 'rgba(255,255,255,0.86)' : light ? '#4A4D52' : '#B3B3B3';
+        text(ctx, formatValue(c, row.value), x, y + label * 1.12, 'center');
       });
       break;
     }

@@ -1,12 +1,11 @@
 /* Posts: what goes into X (the text) and the card that goes with it (words,
    picture, look). Single posts and threads are both lists of posts; a
    thread numbers them and signs off with the risk line on its last card. */
-import type { Ground } from '../model/ground';
 import type { Scene } from '../model/types';
 import type { PatternSpec } from '../pattern/spec';
 import type { ChartSpec } from './chart';
 import type { PostImage } from './images';
-import type { CardSize, LogoChoice, PostLayout, Side, Visual } from './layout';
+import type { CardSize, LogoChoice, PostLayout, Side, Visual, PostGround } from './layout';
 
 export type FigureRef =
   | { kind: 'library'; id: string }
@@ -21,9 +20,13 @@ export interface Post {
   headline: string;
   eyebrow: string;
   sub: string;
+  /** small technical details in mono capitals, one item per line: top right on a data poster, the row across a product poster */
+  details: string;
   /** the kind of picture: an illustration (in a panel or from a corner), a screenshot, a photo, or none */
   visual: Visual;
   figure: FigureRef;
+  /** the illustration in lines, or redrawn as halftone dots */
+  figureStyle: 'lines' | 'dots';
   /** the screenshot or photo, when the picture is one */
   image: PostImage | null;
   /** the chart, when the picture is one */
@@ -43,7 +46,7 @@ export interface Post {
   /** the risk line; null: on for single posts and a thread's last card */
   risk: boolean | null;
   /** null follows the list */
-  ground: Ground | null;
+  ground: PostGround | null;
   size: CardSize | null;
   /** suggestions this post has been told to ignore */
   dismissed: string[];
@@ -53,7 +56,7 @@ export interface Thread {
   /** 'posts': separate single posts; 'thread': one X thread, numbered */
   kind: 'posts' | 'thread';
   posts: Post[];
-  ground: Ground;
+  ground: PostGround;
   size: CardSize;
   /** add "1/5" to each post's text */
   numberText: boolean;
@@ -61,7 +64,7 @@ export interface Thread {
   numberCards: boolean;
 }
 
-export const groundOfPost = (t: Thread, p: Post): Ground => p.ground ?? t.ground;
+export const groundOfPost = (t: Thread, p: Post): PostGround => p.ground ?? t.ground;
 export const sizeOfPost = (t: Thread, p: Post): CardSize => p.size ?? t.size;
 /** single posts stand alone: no numbers, and each carries the risk line */
 export const isSingle = (t: Thread) => t.kind === 'posts' || t.posts.length < 2;

@@ -14,7 +14,7 @@ import { useThread } from '../social/store';
 import type { ToneMap } from './field';
 import { drawDots, paintGround, patternSvgFile, GREEN_GRADIENT } from './draw';
 import { patternDots } from './halftone';
-import { patternMoves, type DiscLayout, type DotShape, inkOf, KINDS, LOUD, type PatternGround, type PatternKind, patternContrast, type PatternSpec, PRESETS, presetSpec, type Screen, type ShapeKind } from './spec';
+import { GROUND_COLOR, patternMoves, type DiscLayout, type DotShape, inkOf, KINDS, LOUD, type PatternGround, type PatternKind, patternContrast, type PatternSpec, PRESETS, presetSpec, type Screen, type ShapeKind } from './spec';
 import { PATTERN_GROUNDS, PATTERN_SIZES, type PatternSize, SIZE_LIST, usePattern } from './store';
 import { toneFor, toneKey } from './sources';
 
@@ -35,7 +35,7 @@ export function useToneMap(spec: PatternSpec): ToneMap | null {
 }
 
 /** A stronger ink for thumbnails of quiet patterns, so their shape shows at a small size. */
-const previewInk = (ground: PatternGround) => (ground === 'dark' || ground === 'none' ? { color: '#4A4D52', opacity: 1 } : ground === 'green' ? { color: '#FFFFFF', opacity: 0.45 } : { color: '#B3B3B3', opacity: 1 });
+const previewInk = (ground: PatternGround) => (ground === 'night' ? { color: '#2F6B57', opacity: 1 } : ground === 'mint' ? { color: '#8FD0B0', opacity: 1 } : ground === 'dark' || ground === 'none' ? { color: '#4A4D52', opacity: 1 } : ground === 'green' ? { color: '#FFFFFF', opacity: 0.45 } : { color: '#B3B3B3', opacity: 1 });
 
 /** A pattern drawn on its ground, playing when asked. */
 export function PatternCanvas({ spec, ground, W, H, width, playing = false, map, className, preview = false }: { spec: PatternSpec; ground: PatternGround; W: number; H: number; width: number; playing?: boolean; map: ToneMap | null; className?: string; /** draw a quiet pattern stronger, so a thumbnail shows its shape */ preview?: boolean }) {
@@ -357,7 +357,7 @@ export function PatternTool() {
     try {
       const image = await addImage(f);
       /* on dark grounds the dots are light, so they draw the light parts */
-      set({ kind: 'image', image, invert: ground === 'dark' || ground === 'green' || ground === 'none', x: 0.5, y: 0.5, scale: 1, rotate: 0, screen: spec.screen === 'rings' ? 'grid' : spec.screen });
+      set({ kind: 'image', image, invert: ground === 'dark' || ground === 'night' || ground === 'green' || ground === 'none', x: 0.5, y: 0.5, scale: 1, rotate: 0, screen: spec.screen === 'rings' ? 'grid' : spec.screen });
       setStatus({ text: `Made dots from ${f.name || 'the image'}.`, tone: 'ok' });
     } catch (e) {
       setStatus({ text: e instanceof Error ? e.message : String(e), tone: 'warn' });
@@ -389,7 +389,7 @@ export function PatternTool() {
   const saveSvg = () =>
     run('Making the SVG…', async () => {
       const dots = patternDots(spec, W, H, 0, { map });
-      const svg = patternSvgFile(dots, spec, inkOf(spec, ground), W, H, ground === 'green' ? { color: null, gradient: GREEN_GRADIENT } : { color: ground === 'none' ? null : ({ dark: '#0C0C0C', light: '#F9F9F9', gray: '#E8E8E9' } as Record<string, string>)[ground] ?? null });
+      const svg = patternSvgFile(dots, spec, inkOf(spec, ground), W, H, ground === 'green' ? { color: null, gradient: GREEN_GRADIENT } : { color: ground === 'none' ? null : GROUND_COLOR[ground] });
       download(new Blob([svg], { type: 'image/svg+xml' }), `${name}.svg`);
       return { text: `Downloaded ${name}.svg: ${dots.length.toLocaleString('en-US')} dots, editable in Figma or Illustrator.`, tone: 'ok' };
     });

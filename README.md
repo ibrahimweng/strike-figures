@@ -66,17 +66,16 @@ The **Advanced** switch in the top bar shows every setting:
 
 ## Making posts and threads
 
-Switch the top bar to **Thread**. Pick **Posts** (single posts) or **Thread** (one numbered X thread). Each post is two things: the text you paste into X, and a card.
+Switch the top bar to **Thread**. Pick **Posts** (single posts) or **Thread** (one numbered X thread).
 
-1. **Start** from a blank post (**Add**) or from a poster in the brand book (**Templates**: tagline posters 4.9, campaign posters 4.10, the photo cover 1.5).
-2. **Write the card:** a headline (put \*stars\* round the phrase to highlight), an optional line below and an optional small line above. The type sizes itself by the brand's type chart.
-3. **Pick a picture:** an illustration (in a panel or from a corner), a **chart** from your numbers (big number, bars, histogram, line, area, rings, wheel, rays; type or paste the rows), your screenshot, a photo, or none.
-4. **Backdrop:** a quiet dot pattern behind the card, for cards that look empty. It keeps clear of the words and the logo.
-5. **Layout:** Standard, Tagline, Big number, Split, Card or Cover; 16:9, 1:1 or 4:5; Black, White or Green. The logo is the full lockup when it fits, the mark when it doesn't, always with clear space.
-6. **Suggestions** point out what could read better or break a brand rule. Apply them, dismiss them, or turn them off.
-7. **Copy or download:** Copy text, Copy image, PNG, and MP4 or GIF when the post is **Animated** (figures move, charts grow in, patterns drift).
+1. **New post:** type your headline and pick one of the finished looks; each shows your own words. (The first visit starts here, then a four-step tour points at the controls.)
+2. **Change it on the card:** click the headline to change the words; click **Change the picture** to pick another drawing, switch it between lines and dots, pick a chart, or add a screenshot.
+3. **The bar under the card:** background (black, night, white, mint, green), size (16:9, 1:1, 4:5), picture (drawing, dots, data, screenshot, photo, words), a background pattern, still or animated, and **Try another look**.
+4. **Data:** charts and diagrams (wheel, bars, line, rings, network, burst, layers, table, flow, week) redraw from rows you type or paste; the panel on the right holds the numbers.
+5. **Tips** sit in a badge on the card: what could read better or breaks a brand rule. Apply them, dismiss them, or turn them off.
+6. **Download** gives a PNG, or an MP4 when the post moves; **More** has the other formats.
 
-Everything saves as you go, in your browser.
+Posts follow a poster system: the logo top left, small details top right in mono capitals, the picture in the middle, the headline at the foot. The brand book's layouts (big number, tagline, split, card, cover) are under **More**. Everything saves as you go, in your browser.
 
 ## Making dot patterns
 

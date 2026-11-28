@@ -4,13 +4,18 @@
 
    Kinds: a big number, bars, a histogram, a line, an area, rings (one ring
    per row, concentric), a wheel (segmented radial: petals sized by value)
-   and rays (labelled points joined to one hub). */
+   and rays (labelled points joined to one hub).
 
-export type ChartKind = 'number' | 'bars' | 'histogram' | 'line' | 'area' | 'ring' | 'wheel' | 'rays';
+   Diagrams, in the poster language (diagrams.ts): a network, a ray burst,
+   isometric layers, a table card, a flow and a week timeline. */
+
+export type ChartKind = 'number' | 'bars' | 'histogram' | 'line' | 'area' | 'ring' | 'wheel' | 'rays' | 'network' | 'burst' | 'layers' | 'table' | 'flow' | 'timeline';
 
 export interface ChartRow {
   label: string;
   value: number;
+  /** a second word or two: a chip on a diagram, a column in a table */
+  note?: string;
 }
 
 export interface ChartSpec {
@@ -36,6 +41,8 @@ export interface ChartSpec {
   total: number;
   /** the panel behind the chart: the card's own, or the green gradient */
   panel: 'ground' | 'green';
+  /** a counter or a heading in mono capitals: "About 80 underlyings", "Option chain" */
+  stat: string;
 }
 
 export const CHART_KINDS: { value: ChartKind; label: string; title: string }[] = [
@@ -47,7 +54,22 @@ export const CHART_KINDS: { value: ChartKind; label: string; title: string }[] =
   { value: 'ring', label: 'Rings', title: 'Shares of a whole, as concentric rings' },
   { value: 'wheel', label: 'Wheel', title: 'Segments around a center, sized by value' },
   { value: 'rays', label: 'Rays', title: 'Labeled points joined to one hub' },
+  { value: 'network', label: 'Network', title: 'A hub branching out to each row, lit along the one that matters' },
+  { value: 'burst', label: 'Burst', title: 'Rays fanning out from one point, each row a labeled dot' },
+  { value: 'layers', label: 'Layers', title: 'Stacked isometric planes, one per row, with chips' },
+  { value: 'table', label: 'Table', title: 'A card of rows in mono, the one that matters marked' },
+  { value: 'flow', label: 'Flow', title: 'The rows feed into Strike, which gives one result' },
+  { value: 'timeline', label: 'Week', title: 'Lanes across the 168 hours of a week, each row an event' },
 ];
+
+/** Which kinds use the note column, and what it is called there. */
+export const NOTE_NAME: Partial<Record<ChartKind, string>> = { network: 'Note', burst: 'Note', layers: 'Chip', table: 'Middle', flow: 'Note', timeline: 'Chip' };
+/** What the value means in each diagram, for the editor. */
+export const VALUE_NAME: Partial<Record<ChartKind, string>> = { network: 'Size', burst: 'Order', layers: 'Value', flow: 'Value', timeline: 'Hour (0–168)' };
+/** Diagrams that use the stat line. */
+export const USES_STAT: ChartKind[] = ['network', 'table'];
+/** Diagrams that use the caption (the result of a flow). */
+export const USES_CAPTION: ChartKind[] = ['number', 'flow'];
 
 const IV_ROWS: ChartRow[] = [
   { label: 'DELL', value: 551.9 },
@@ -82,6 +104,90 @@ export function exampleChart(kind: ChartKind): Partial<ChartSpec> {
     case 'wheel':
     case 'rays':
       return { rows: IV_ROWS, prefix: 'IV ', suffix: '%', source: '' };
+    case 'network':
+      return {
+        rows: [
+          { label: 'Stocks', value: 32 },
+          { label: 'Indices', value: 8 },
+          { label: 'ETFs', value: 14 },
+          { label: 'Crypto', value: 12 },
+          { label: 'Compute', value: 6 },
+          { label: 'Pre-IPO', value: 4 },
+        ],
+        prefix: '',
+        suffix: '',
+        stat: 'About 80 underlyings',
+        source: '',
+      };
+    case 'burst':
+      return {
+        rows: [
+          { label: 'Asia open', value: 1, note: 'Sun 20:00 ET' },
+          { label: 'Europe open', value: 2, note: 'Mon 03:00 ET' },
+          { label: 'US open', value: 3, note: 'Mon 09:30 ET' },
+          { label: 'Earnings', value: 4, note: 'Thu 16:05 ET' },
+          { label: 'Weekend', value: 5, note: 'Sat 00:00 ET' },
+        ],
+        prefix: '',
+        suffix: '',
+        highlight: 4,
+        source: '',
+      };
+    case 'layers':
+      return {
+        rows: [
+          { label: 'Collateral', value: 1, note: 'USDC' },
+          { label: 'Margin', value: 2, note: 'One account' },
+          { label: 'Settlement', value: 3, note: 'Cash, in USDC' },
+        ],
+        prefix: '',
+        suffix: '',
+        highlight: 1,
+        source: '',
+      };
+    case 'table':
+      return {
+        rows: [
+          { label: 'AAPL', value: 4.12, note: 'Call 230' },
+          { label: 'NVDA', value: 6.8, note: 'Put 180' },
+          { label: 'BTC', value: 3.4, note: 'Call 120K' },
+          { label: 'SPY', value: 2.15, note: 'Put 640' },
+          { label: 'ETH', value: 1.95, note: 'Call 5K' },
+        ],
+        prefix: '$',
+        suffix: '',
+        decimals: 2,
+        stat: 'Option chain',
+        highlight: 1,
+        source: '',
+      };
+    case 'flow':
+      return {
+        rows: [
+          { label: 'Stocks', value: 1, note: 'AAPL NVDA TSLA' },
+          { label: 'Crypto', value: 2, note: 'BTC ETH SOL' },
+          { label: 'Indices', value: 3, note: 'SPX NDX' },
+          { label: 'Compute', value: 4, note: 'H100 B200' },
+        ],
+        prefix: '',
+        suffix: '',
+        caption: 'One margin account',
+        highlight: -1,
+        source: '',
+      };
+    case 'timeline':
+      return {
+        rows: [
+          { label: 'Asia', value: 20, note: 'Open' },
+          { label: 'Europe', value: 51, note: 'Open' },
+          { label: 'US', value: 81.5, note: 'Earnings' },
+          { label: 'Weekend', value: 124, note: 'Strike open' },
+        ],
+        prefix: '',
+        suffix: '',
+        highlight: 3,
+        source: '',
+      };
   }
 }
 
@@ -99,11 +205,12 @@ export const DEFAULT_CHART: ChartSpec = {
   source: '',
   total: 100,
   panel: 'ground',
+  stat: '',
 };
 
 export function fillChart(raw: Partial<ChartSpec> | null | undefined): ChartSpec {
   const c = { ...DEFAULT_CHART, ...(raw ?? {}) };
-  c.rows = Array.isArray(c.rows) ? c.rows.filter(r => r && typeof r.label === 'string').map(r => ({ label: r.label, value: Number.isFinite(r.value) ? r.value : 0 })) : [];
+  c.rows = Array.isArray(c.rows) ? c.rows.filter(r => r && typeof r.label === 'string').map(r => ({ label: r.label, value: Number.isFinite(r.value) ? r.value : 0, ...(typeof r.note === 'string' && r.note ? { note: r.note } : {}) })) : [];
   return c;
 }
 
@@ -176,6 +283,10 @@ export function chartIssues(c: ChartSpec): string[] {
   if ((c.kind === 'bars' || c.kind === 'histogram') && rows.length > 14) out.push('More than 14 bars get hard to read on a post: group them.');
   if ((c.kind === 'wheel' || c.kind === 'rays') && rows.length > 8) out.push('More than eight segments crowd the wheel.');
   if ((c.kind === 'wheel' || c.kind === 'rays' || c.kind === 'ring' || c.kind === 'bars') && rows.some(r => r.value < 0)) out.push('Negative values can’t be drawn here: use a line.');
-  if (rows.length && !c.source.trim() && c.kind !== 'wheel' && c.kind !== 'rays') out.push('Add a source line: where the numbers come from, and when.');
+  const max = { network: 8, burst: 8, layers: 5, table: 9, flow: 6, timeline: 6 }[c.kind as string];
+  if (max && rows.length > max) out.push(`Only the first ${max} rows fit this diagram.`);
+  if (c.kind === 'timeline' && rows.some(r => r.value < 0 || r.value > 168)) out.push('Week hours run from 0 (Monday 00:00 ET) to 168.');
+  const diagram = ['network', 'burst', 'layers', 'table', 'flow', 'timeline', 'wheel', 'rays'].includes(c.kind);
+  if (rows.length && !c.source.trim() && !diagram) out.push('Add a source line: where the numbers come from, and when.');
   return out;
 }

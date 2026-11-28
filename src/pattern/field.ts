@@ -348,9 +348,9 @@ export function toneRect(spec: PatternSpec, map: ToneMap, W: number, H: number) 
   return { x: spec.x * W - w / 2, y: spec.y * H - h / 2, w, h };
 }
 
-function toneField(spec: PatternSpec, map: ToneMap | null, W: number, H: number): Field {
+function toneField(spec: PatternSpec, map: ToneMap | null, W: number, H: number, place: { x: number; y: number; w: number; h: number } | null = null): Field {
   if (!map) return () => -1;
-  const r = toneRect(spec, map, W, H);
+  const r = place ?? toneRect(spec, map, W, H);
   const at = (i: number, j: number) => map.data[Math.min(map.h - 1, Math.max(0, j)) * map.w + Math.min(map.w - 1, Math.max(0, i))]!;
   return (x, y) => {
     const fx = ((x - r.x) / r.w) * map.w - 0.5;
@@ -366,7 +366,7 @@ function toneField(spec: PatternSpec, map: ToneMap | null, W: number, H: number)
 }
 
 /** The pattern's tone field at moment t. Ribbons are not fields (their dots follow the ribbon): they get none. */
-export function fieldOf(spec: PatternSpec, W: number, H: number, t = 0, map: ToneMap | null = null): Field {
+export function fieldOf(spec: PatternSpec, W: number, H: number, t = 0, map: ToneMap | null = null, place: { x: number; y: number; w: number; h: number } | null = null): Field {
   switch (spec.kind) {
     case 'wave':
       return waveField(spec, W, H, t);
@@ -378,7 +378,7 @@ export function fieldOf(spec: PatternSpec, W: number, H: number, t = 0, map: Ton
       return solidField(spec, W, H, t);
     case 'image':
     case 'figure':
-      return toneField(spec, map, W, H);
+      return toneField(spec, map, W, H, place);
     default:
       return () => -1;
   }

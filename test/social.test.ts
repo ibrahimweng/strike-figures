@@ -127,6 +127,7 @@ describe('card layout', () => {
     risk: true,
     layout: 'standard',
     pixel: false,
+    details: '',
     ...p,
   });
   type R = { x: number; y: number; w: number; h: number };
@@ -176,25 +177,30 @@ describe('card layout', () => {
 
   it('lays out the poster layouts with nothing overlapping and the logo clear', () => {
     const headlines = ['Listed options are closed *81%* of the week.', 'Options on every market, *every hour.*', 'The terminal, rebuilt for options.', 'A much longer headline that has to wrap over several lines to fit in the space, 24 hours'];
-    for (const layout of ['tagline', 'hero', 'cover', 'card', 'split'] as const)
+    for (const layout of ['poster', 'quiet', 'product', 'tagline', 'hero', 'cover', 'card', 'split'] as const)
       for (const size of SIZES)
         for (const visual of [...VISUALS, 'chart'] as Visual[])
           for (const headline of headlines)
             for (const risk of [true, false])
               for (const number of ['2/5', null])
                 for (const pixel of layout === 'hero' ? [false, true] : [false]) {
-                  const L = layoutCard(spec({ layout, size, visual, headline, risk, number, pixel, aspect: 1.6, sub: layout === 'card' ? 'rebuilt for options.' : 'One sentence under it.' }), fake);
+                  const L = layoutCard(spec({ layout, size, visual, headline, risk, number, pixel, aspect: 1.6, sub: layout === 'card' ? 'rebuilt for options.' : 'One sentence under it.', details: layout === 'product' ? 'Strike\nOptions\nMargin\nSettlement' : 'About 80 underlyings\nOpen 168 hours a week' }), fake);
                   const { width: W, height: H } = CARD_SIZES[size];
                   const where = `${layout}/${size}/${visual}/${risk}/${number}/${pixel}: ${headline}`;
                   expect(inside(L.logo, W, H), where).toBe(true);
                   const boxes = occupied(L);
                   for (const b of boxes) expect(inside(b, W, H), `${where} inside`).toBe(true);
                   for (const b of boxes) expect(overlaps(b, grow(L.logo, L.logo.clear)), `${where} clear space`).toBe(false);
-                  const words = occupied({ ...L, panel: null, frame: null, number: null, risk: null });
+                  const words = occupied({ ...L, panel: null, frame: null, number: null, risk: null, details: null });
                   for (const pic of [L.panel, L.card ? null : L.frame]) if (pic) for (const w of words) expect(overlaps(w, pic), `${where} words/picture`).toBe(false);
                   const foot = occupied({ ...L, panel: null, frame: null, eyebrow: null, headline: null, sub: null, big: null });
                   for (const a of foot) for (const w of words) expect(overlaps(a, w), `${where} foot/words`).toBe(false);
                   if (L.figureClip) for (const w of words) expect(overlaps(w, L.figureClip), `${where} figure/words`).toBe(false);
+                  /* a chart or diagram drawn straight on the ground keeps off the words, the details and the logo */
+                  if (L.chartArea && !L.chartGhost && layout !== 'hero' && layout !== 'split') {
+                    for (const w of occupied({ ...L, panel: null, frame: null })) expect(overlaps(w, L.chartArea), `${where} chart/words`).toBe(false);
+                    expect(overlaps(grow(L.logo, L.logo.clear), L.chartArea), `${where} chart/logo`).toBe(false);
+                  }
                   if (L.card) for (const w of [...words, grow(L.logo, 0)]) expect(inside({ x: w.x - L.card.x, y: w.y - L.card.y, w: w.w, h: w.h }, L.card.w, L.card.h), `${where} on the card`).toBe(true);
                 }
   }, 120000);

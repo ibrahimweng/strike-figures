@@ -12,21 +12,21 @@ import type { Scene } from '../model/types';
 import { Section, Seg, SliderRow, Toggle } from '../ui/controls';
 import { IconCopy, IconDownload, IconPlus, IconTrash, IconUpload } from '../ui/icons';
 import { useLibraryThumb, useSceneThumb } from '../ui/thumbs';
-import { type Advice, adviseFor, sizeForAspect, suggestFigures } from './advice';
-import { cardScene, facesOf, figureName, figureSvg, hasFigure, loopFrames, loopSeconds } from './figure';
+import { type Advice, adviseFor, suggestFigures } from './advice';
+import { cardScene, facesOf, figureName, figureSvg, hasFigure, loopFrames, loopSeconds, figureInLines } from './figure';
 import { ACCEPT, addImage, coverRect } from './images';
-import { CARD_SIZES, type CardLayout, type CardSize, layoutCard, PALETTES, type Visual } from './layout';
+import { CARD_SIZES, type CardLayout, type CardSize, layoutCard, PALETTES, type Visual, type PostGround } from './layout';
 import { Picker } from './Picker';
 import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, drawBase, ensureFonts, figureRect, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, specOf } from './render';
 import { PatternCanvas } from '../pattern/PatternTool';
+import { CardEdit, StartDialog, StyleBar, TipsBadge, Tour } from './Simple';
 import { LOUD, patternContrast, PRESETS, presetSpec } from '../pattern/spec';
 import { usePattern } from '../pattern/store';
-import { LAYOUT_OPTIONS, TEMPLATES } from './templates';
-import { CHART_KINDS, type ChartKind, type ChartRow, type ChartSpec, chartIssues, exampleChart, formatValue, highlightOf, parseRows, parseValue } from './chart';
-import { type Category, GROUND_OPTIONS, type Mode, newPost, SIZE_OPTIONS, threadText, useThread } from './store';
+import { LAYOUT_OPTIONS } from './templates';
+import { CHART_KINDS, type ChartKind, type ChartRow, type ChartSpec, chartIssues, exampleChart, formatValue, highlightOf, NOTE_NAME, parseRows, parseValue, USES_STAT, VALUE_NAME } from './chart';
+import { type Category, GROUND_OPTIONS, type Mode, SIZE_OPTIONS, threadText, useThread } from './store';
 import { plainOf, postText, X_LIMIT, xLength } from './text';
 import { type FigureRef, groundOfPost, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
-import type { Ground } from '../model/ground';
 
 /* ---------- the switch in the top bar ---------- */
 
@@ -234,7 +234,7 @@ function useFrames(sc: Scene | null) {
 }
 
 /** A card drawn from the same layout as the exports. `live` plays the figure's motion over it. */
-function CardView({
+export function CardView({
   thread,
   post,
   index,
@@ -264,7 +264,7 @@ function CardView({
   const L = useMemo(() => (fonts ? layoutOf(thread, post, index) : null), [fonts, thread, post, index]);
   /* src is a dependency too: a figure from My figures can change under the post */
   const rect = useMemo(() => (L && src ? figureRect(L, post) : null), [L, post, src]);
-  const moving = live && post.animated && hasFigure(post);
+  const moving = live && post.animated && figureInLines(post);
   const baseMoving = live && baseMoves(post);
   const scene = useMemo(() => (moving && src ? cardScene(src, ground, { animated: true, duration: post.duration }, facesOf(post)) : null), [moving, src, ground, post]);
   const { frames, ready } = useFrames(scene);
@@ -359,7 +359,7 @@ function CardView({
 }
 
 /** The selected card, as large as the stage allows; drag a screenshot or photo on it to choose what shows. */
-function Stage({ thread, post, index, layout, onLayout, onFile, children }: { thread: Thread; post: Post; index: number; layout: CardLayout | null; onLayout: (L: CardLayout) => void; onFile: (f: File) => void; children?: ReactNode }) {
+function Stage({ thread, post, index, layout, onLayout, onFile, onUpload, onNumbers, children }: { thread: Thread; post: Post; index: number; layout: CardLayout | null; onLayout: (L: CardLayout) => void; onFile: (f: File) => void; onUpload: () => void; onNumbers: () => void; children?: ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState({ w: 800, h: 450 });
   const [over, setOver] = useState(false);
@@ -414,6 +414,7 @@ function Stage({ thread, post, index, layout, onLayout, onFile, children }: { th
     >
       <div className="tp-shadow">
         <CardView thread={thread} post={post} index={index} width={width} live onLayout={onLayout} />
+        <CardEdit thread={thread} post={post} layout={layout} scale={scale} onUpload={onUpload} onNumbers={onNumbers} />
         {pic && (
           <div
             className="tp-drag"
@@ -434,90 +435,10 @@ function Stage({ thread, post, index, layout, onLayout, onFile, children }: { th
   );
 }
 
-/* ---------- the first-time guide ---------- */
-
-function Guide({ onDone }: { onDone: () => void }) {
-  return (
-    <div className="tp-guide" role="dialog" aria-label="How it works" data-testid="guide">
-      <h3>Make a post in three steps</h3>
-      <ol>
-        <li>
-          <strong>Write the headline,</strong> or start from a poster in the brand book with Templates. Short is strong: 3–8 words. Put *asterisks* round the phrase to show in green.
-        </li>
-        <li>
-          <strong>Pick a picture.</strong> An illustration, a chart from your numbers, your analytics screenshot (drop or paste it in), a photo, or none; a quiet dot pattern behind if it looks empty. The layout, the logo and the type adjust themselves.
-        </li>
-        <li>
-          <strong>Check the suggestions, then download.</strong> They point out what would read better and stay on brand. Apply them, dismiss them, or turn them off.
-        </li>
-      </ol>
-      <div className="tp-guide-foot">
-        <span className="tp-faint">16:9 for X, 4:5 for Instagram, 1:1 for both.</span>
-        <button className="btn primary" onClick={onDone} data-testid="guide-done">
-          Start
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /* ---------- the posts, down the left ---------- */
 
-/* ---------- templates ---------- */
-
-function TemplateGallery({ thread, onClose }: { thread: Thread; onClose: () => void }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  const previews = useMemo(
-    () =>
-      TEMPLATES.map(t => {
-        const post = newPost(JSON.parse(JSON.stringify(t.post)) as Partial<Post>);
-        return { t, thread: { ...thread, kind: 'posts' as const, posts: [post] }, post };
-      }),
-    [thread],
-  );
-  return (
-    <div className="scrim" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <div className="tp-picker tp-templates" role="dialog" aria-label="Templates" data-testid="template-gallery">
-        <div className="tp-picker-top">
-          <h2>Start from a poster in the brand book</h2>
-          <button className="btn small soft" onClick={onClose}>
-            Close
-          </button>
-        </div>
-        <div className="tp-hint tp-templates-note">Each one adds a new post with that layout. Change the words, the numbers and the picture; the layout keeps the brand’s rules.</div>
-        <div className="tp-templates-grid">
-          {previews.map(({ t, thread: th, post }) => (
-            <button
-              key={t.id}
-              className="tp-template"
-              onClick={() => {
-                useThread.getState().addFrom(t.post);
-                onClose();
-              }}
-              data-testid={`template-${t.id}`}
-            >
-              <span className="tp-template-pic">
-                <CardView thread={th} post={post} index={0} width={180} fluid />
-              </span>
-              <span className="tp-template-name">
-                {t.label} <span className="tp-faint">· {t.ref}</span>
-              </span>
-              <span className="tp-faint">{t.note}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function PostList({ thread, selectedId, category }: { thread: Thread; selectedId: string; category: Category }) {
+function PostList({ thread, selectedId, category, onNew }: { thread: Thread; selectedId: string; category: Category; onNew: () => void }) {
   const { select, addPost, duplicatePost, removePost, movePost, setCategory } = useThread.getState();
-  const [gallery, setGallery] = useState(false);
   const n = thread.posts.length;
   const single = thread.kind === 'posts';
   return (
@@ -536,11 +457,11 @@ function PostList({ thread, selectedId, category }: { thread: Thread; selectedId
             {single ? 'Posts' : 'Thread'} <span className="tp-faint">· {n}</span>
           </span>
           <span className="tp-row-tools">
-            <button className="btn soft small" onClick={() => setGallery(true)} title="Start a post from one of the brand book's posters" data-testid="templates">
-              Templates
+            <button className="btn primary small" onClick={onNew} title="Type a headline, then pick a look" data-testid="new-post">
+              <IconPlus /> New post
             </button>
-            <button className="btn soft small" onClick={addPost} title="Add a post after this one" data-testid="add-post">
-              <IconPlus /> Add
+            <button className="btn icon small soft" onClick={addPost} title="A blank post, like this one" aria-label="Add a blank post" data-testid="add-post">
+              <IconDup />
             </button>
           </span>
         </div>
@@ -596,7 +517,6 @@ function PostList({ thread, selectedId, category }: { thread: Thread; selectedId
           <IconPlus /> Add a post
         </button>
       </div>
-      {gallery && <TemplateGallery thread={thread} onClose={() => setGallery(false)} />}
     </aside>
   );
 }
@@ -652,7 +572,7 @@ function SceneThumb({ sc }: { sc: Scene }) {
 }
 
 /** What the suggestions found for this post, each with its next step. */
-function Suggestions({ post, list, onUpload }: { post: Post; list: Advice[]; onUpload: () => void }) {
+export function Suggestions({ post, list, onUpload }: { post: Post; list: Advice[]; onUpload: () => void }) {
   const tips = useThread(s => s.tips);
   const { setTips, updatePost } = useThread.getState();
   if (!tips)
@@ -717,13 +637,14 @@ function Suggestions({ post, list, onUpload }: { post: Post; list: Advice[]; onU
 /* ---------- the chart's numbers ---------- */
 
 /** One row of a chart: its label, its value (typed any way), whether it's the one in green. */
-function RowField({ row, on, onChange, onRemove, onPick }: { row: ChartRow; on: boolean; onChange: (r: ChartRow) => void; onRemove: () => void; onPick: () => void }) {
+function RowField({ row, on, onChange, onRemove, onPick, note }: { row: ChartRow; on: boolean; onChange: (r: ChartRow) => void; onRemove: () => void; onPick: () => void; note?: string }) {
   const [value, setValue] = useState(String(row.value));
   useEffect(() => setValue(String(row.value)), [row.value]);
   return (
-    <div className="tp-chart-row">
+    <div className={`tp-chart-row${note ? ' has-note' : ''}`}>
       <button className={`tp-dot${on ? ' on' : ''}`} onClick={onPick} title={on ? 'This one is in green' : 'Show this one in green'} aria-label="Highlight this row" />
       <input className="text" value={row.label} onChange={e => onChange({ ...row, label: e.target.value })} placeholder="Label" aria-label="Label" />
+      {note && <input className="text" value={row.note ?? ''} onChange={e => onChange({ ...row, note: e.target.value })} placeholder={note} aria-label={note} />}
       <input
         className="text num"
         value={value}
@@ -752,7 +673,9 @@ function ChartEditor({ chart, onChange }: { chart: ChartSpec; onChange: (c: Char
   const pickKind = (kind: ChartKind) => {
     if (kind === chart.kind) return;
     /* keep the numbers when they still make sense; else start from an example */
-    const keep = chart.rows.length >= 2 && kind !== 'number' && chart.kind !== 'number' && !((kind === 'ring') !== (chart.kind === 'ring'));
+    /* numbers carry over between the value charts; a diagram starts from its own example */
+    const VALUE_CHARTS: ChartKind[] = ['bars', 'histogram', 'line', 'area', 'wheel', 'rays'];
+    const keep = chart.rows.length >= 2 && VALUE_CHARTS.includes(kind) && VALUE_CHARTS.includes(chart.kind);
     onChange({ ...chart, ...(keep ? {} : exampleChart(kind)), kind, highlight: null });
   };
   return (
@@ -778,6 +701,22 @@ function ChartEditor({ chart, onChange }: { chart: ChartSpec; onChange: (c: Char
         </>
       ) : (
         <>
+          {USES_STAT.includes(chart.kind) && (
+            <Field label={chart.kind === 'table' ? 'Heading' : 'Counter'} hint="Small capitals above the diagram.">
+              <input className="text" value={chart.stat} onChange={e => set({ stat: e.target.value })} placeholder="About 80 underlyings" data-testid="chart-stat" />
+            </Field>
+          )}
+          {chart.kind === 'flow' && (
+            <Field label="What it gives" hint="The result on the right.">
+              <input className="text" value={chart.caption} onChange={e => set({ caption: e.target.value })} placeholder="One margin account" />
+            </Field>
+          )}
+          <div className="tp-chart-cols tp-faint">
+            <span />
+            <span>Label</span>
+            {NOTE_NAME[chart.kind] && <span>{NOTE_NAME[chart.kind]}</span>}
+            <span>{VALUE_NAME[chart.kind] ?? 'Value'}</span>
+          </div>
           <div className="tp-chart-rows">
             {chart.rows.map((r, i) => (
               <RowField
@@ -787,6 +726,7 @@ function ChartEditor({ chart, onChange }: { chart: ChartSpec; onChange: (c: Char
                 onPick={() => set({ highlight: i === hl ? -1 : i })}
                 onChange={row => set({ rows: chart.rows.map((x, j) => (j === i ? row : x)) })}
                 onRemove={() => set({ rows: chart.rows.filter((_, j) => j !== i), highlight: null })}
+                note={NOTE_NAME[chart.kind]}
               />
             ))}
           </div>
@@ -861,7 +801,7 @@ function ChartEditor({ chart, onChange }: { chart: ChartSpec; onChange: (c: Char
 
 /* ---------- a dot pattern behind the card ---------- */
 
-function BackdropThumb({ id, ground, size, on, onPick }: { id: string; ground: Ground; size: CardSize; on: boolean; onPick: () => void }) {
+function BackdropThumb({ id, ground, size, on, onPick }: { id: string; ground: PostGround; size: CardSize; on: boolean; onPick: () => void }) {
   const spec = useMemo(() => ({ ...presetSpec(id), motion: { drift: 0, glitch: 0, seconds: 8 } }), [id]);
   const { width: W, height: H } = CARD_SIZES[size];
   const label = PRESETS.find(p => p.id === id)?.label ?? id;
@@ -881,7 +821,7 @@ function Backdrop({ thread, post }: { thread: Thread; post: Post; index: number 
   const loud = p ? patternContrast(p, post.visual === 'photo' ? 'green' : ground) > LOUD : false;
   const [which, setWhich] = useState<string | null>(null);
   return (
-    <Section title="Backdrop">
+    <Section title="Background pattern" defaultOpen={!!p}>
       <Toggle on={!!p} onChange={v => set({ pattern: v ? presetSpec(which ?? (post.visual === 'none' ? 'wave' : 'rings')) : null })}>
         Dot pattern behind the card
       </Toggle>
@@ -954,21 +894,7 @@ function Inspector({
   const size = sizeOfPost(thread, post);
   const own = src ? loopSeconds(src) : 4;
   const hlName = ground === 'green' && post.visual !== 'photo' ? 'black' : ground === 'light' && post.visual !== 'photo' ? 'deep green' : 'Strike Green';
-  const fonts = useFonts();
-
-  /* how big the headline sets in each size, for the size suggestion */
-  const headlineSizes = useMemo(() => {
-    if (!fonts) return undefined;
-    const out: Partial<Record<CardSize, { size: number; overflow: boolean }>> = {};
-    for (const s of ['landscape', 'square', 'portrait'] as const) {
-      const L = layoutCard({ ...specOf(thread, post, index), size: s }, measure);
-      out[s] = { size: L.headline?.font.size ?? 0, overflow: L.overflow };
-    }
-    return out;
-  }, [fonts, thread, post, index]);
-  const advice = useMemo(() => adviseFor(thread, post, index, { layout, headlineSizes }), [thread, post, index, layout, headlineSizes]);
   const suggested = useMemo(() => (hasFigure(post) ? suggestFigures(`${post.headline} ${post.sub} ${post.eyebrow}`, 4).filter(s => s.score >= 3) : []), [post]);
-  const bestSize = post.visual === 'screenshot' && post.image ? sizeForAspect(post.image.w / post.image.h) : null;
   const riskOn = riskOfPost(thread, post, index);
 
   return (
@@ -985,17 +911,18 @@ function Inspector({
         </span>
       </div>
 
-      <Suggestions post={post} list={advice} onUpload={onUpload} />
-
-      <Section title="Words on the card">
-        <Field label="Headline" hint={<>3–8 words read best. Put *asterisks* round a phrase to show it in {hlName}. Enter starts a new line.</>}>
+      <Section title="Words">
+        <Field label="Headline" hint={<>3–8 words read best. Put *stars* round a phrase to show it in {hlName}. Enter starts a new line.</>}>
           <textarea className="tp-area" rows={3} value={post.headline} onChange={e => set({ headline: e.target.value })} placeholder="The big words" data-testid="headline" />
         </Field>
-        <Field label="Line below" hint="Optional. One sentence: what it means, or where a number comes from.">
+        <Field label="Line under the headline" hint="Optional. One sentence: what it means, or where a number comes from.">
           <textarea className="tp-area" rows={2} value={post.sub} onChange={e => set({ sub: e.target.value })} placeholder="A sentence under the headline" data-testid="sub" />
         </Field>
-        <Field label="Small line above" hint="Optional. A word or two, e.g. Trading hours.">
+        <Field label="Label above" hint="Optional. A word or two, e.g. Trading hours.">
           <input className="text" value={post.eyebrow} onChange={e => set({ eyebrow: e.target.value })} placeholder="e.g. Trading hours" data-testid="eyebrow" />
+        </Field>
+        <Field label="Details" hint={post.layout === 'product' ? 'Small capitals across the top, one per line: Strike, Options, Margin.' : 'Small capitals in the top corner, one per line: About 80 underlyings, ET.'}>
+          <textarea className="tp-area mono" rows={2} value={post.details} onChange={e => set({ details: e.target.value })} placeholder={'About 80 underlyings\nOpen 168 hours a week'} data-testid="details" />
         </Field>
       </Section>
 
@@ -1011,6 +938,17 @@ function Inspector({
         {hasFigure(post) && (
           <>
             <FigureChoice refx={post.figure} onChange={figure => set({ figure })} />
+            <div className="row">
+              <span className="label">Draw it in</span>
+              <Seg
+                value={post.figureStyle}
+                options={[
+                  { value: 'lines', label: 'Lines', title: 'The line drawing' },
+                  { value: 'dots', label: 'Dots', title: 'Redrawn as halftone dots' },
+                ]}
+                onChange={figureStyle => set({ figureStyle })}
+              />
+            </div>
             {suggested.length > 0 && (
               <div className="tp-suggest">
                 <span className="tp-hint">Fits the headline</span>
@@ -1073,9 +1011,7 @@ function Inspector({
         )}
       </Section>
 
-      <Backdrop thread={thread} post={post} index={index} />
-
-      <Section title="Layout">
+      <Section title="More" defaultOpen={false}>
         <div className="row">
           <span className="label">Layout</span>
           <select className="select" value={post.layout} onChange={e => set({ layout: e.target.value as Post['layout'] })} data-testid="layout" title={LAYOUT_OPTIONS.find(o => o.value === post.layout)?.title}>
@@ -1087,11 +1023,7 @@ function Inspector({
           </select>
         </div>
         {post.layout !== 'standard' && <div className="tp-hint">{LAYOUT_OPTIONS.find(o => o.value === post.layout)?.title}.{post.layout === 'hero' ? ' The number in the headline sets huge; a chart sits faintly behind it.' : post.layout === 'split' ? ' A comma or a line break in the headline marks where it splits.' : post.layout === 'card' ? ' The line below continues the headline in gray.' : ''}</div>}
-        <div className="row">
-          <span className="label">Size</span>
-          <Seg value={size} options={SIZE_OPTIONS.map(o => ({ value: o.value, label: `${o.short}${bestSize === o.value ? ' ·' : ''}`, title: `${o.label}${bestSize === o.value ? ', best for this screenshot' : ''}` }))} onChange={v => set({ size: v === thread.size ? null : v })} />
-        </div>
-        {(post.visual === 'none' || post.visual === 'photo') && (
+        {post.layout === 'standard' && (post.visual === 'none' || post.visual === 'photo') && (
           <div className="row">
             <span className="label">Words</span>
             <Seg
@@ -1104,7 +1036,7 @@ function Inspector({
             />
           </div>
         )}
-        {post.visual !== 'none' && post.visual !== 'photo' && (
+        {post.layout === 'standard' && post.visual !== 'none' && post.visual !== 'photo' && (
           <div className="row">
             <span className="label">Picture</span>
             <Seg
@@ -1122,19 +1054,6 @@ function Inspector({
               }
               onChange={side => set({ side })}
             />
-          </div>
-        )}
-        {post.visual !== 'photo' && (
-          <div className="row">
-            <span className="label">Ground</span>
-            <div className="chips" role="radiogroup" aria-label="Ground">
-              {GROUND_OPTIONS.map(g => (
-                <button key={g.value} className={`chip${ground === g.value ? ' on' : ''}`} onClick={() => set({ ground: g.value === thread.ground ? null : g.value })} role="radio" aria-checked={ground === g.value} data-testid={`ground-${g.value}`}>
-                  <span className="sw" style={{ background: g.swatch }} />
-                  {g.label}
-                </button>
-              ))}
-            </div>
           </div>
         )}
         <div className="row">
@@ -1160,7 +1079,9 @@ function Inspector({
         )}
       </Section>
 
-      <Section title={`Post text · goes into X`}>
+      <Backdrop thread={thread} post={post} index={index} />
+
+      <Section title="Text for X" defaultOpen={false}>
         <textarea className="tp-area" rows={4} value={post.text} placeholder="What the post says on X" onChange={e => set({ text: e.target.value })} data-testid="post-text" aria-label="Post text" />
         <div className="tp-count">
           <span className={`tp-meter${len > X_LIMIT ? ' over' : len > X_LIMIT - 20 ? ' near' : ''}`}>
@@ -1183,7 +1104,7 @@ function Inspector({
           Set the usual look once: every post follows it unless you change that post.
         </div>
         <div className="row">
-          <span className="label">Ground</span>
+          <span className="label">Background</span>
           <div className="chips" role="radiogroup" aria-label="Usual ground">
             {GROUND_OPTIONS.map(g => (
               <button key={g.value} className={`chip${thread.ground === g.value ? ' on' : ''}`} onClick={() => setDefaults({ ground: g.value })} role="radio" aria-checked={thread.ground === g.value} data-testid={`thread-ground-${g.value}`}>
@@ -1222,6 +1143,22 @@ function Inspector({
       </Section>
     </aside>
   );
+}
+
+/** The suggestions for a post: what was noticed, and the next step. */
+function useAdvice(thread: Thread, post: Post, index: number, layout: CardLayout | null) {
+  const fonts = useFonts();
+  /* how big the headline sets in each size, for the size suggestion */
+  const headlineSizes = useMemo(() => {
+    if (!fonts) return undefined;
+    const out: Partial<Record<CardSize, { size: number; overflow: boolean }>> = {};
+    for (const s of ['landscape', 'square', 'portrait'] as const) {
+      const L = layoutCard({ ...specOf(thread, post, index), size: s }, measure);
+      out[s] = { size: L.headline?.font.size ?? 0, overflow: L.overflow };
+    }
+    return out;
+  }, [fonts, thread, post, index]);
+  return useMemo(() => adviseFor(thread, post, index, { layout, headlineSizes }), [thread, post, index, layout, headlineSizes]);
 }
 
 /* ---------- the whole tool ---------- */
@@ -1392,23 +1329,44 @@ export function ThreadTool() {
     });
 
   const pal = PALETTES[groundOfPost(thread, post)];
-  const { setGuideSeen } = useThread.getState();
+  const { setGuideSeen, setTour } = useThread.getState();
+  const advice = useAdvice(thread, post, index, layout);
+  const [start, setStart] = useState(!guideSeen);
+  const tour = useThread(s => s.tour);
+  const [more, setMore] = useState(false);
+  const upload = () => fileInput.current?.click();
+  const numbers = () => {
+    const el = document.querySelector('[data-testid=chart-editor]') as HTMLElement | null;
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el?.classList.add('tp-flash');
+    setTimeout(() => el?.classList.remove('tp-flash'), 1200);
+  };
+  const saveMain = () => (moving && video !== null ? saveVideo() : savePng());
   return (
     <div className="tp" data-testid="thread-tool">
-      <PostList thread={thread} selectedId={post.id} category={category} />
+      <PostList thread={thread} selectedId={post.id} category={category} onNew={() => setStart(true)} />
       <main className="tp-stage" style={{ ['--tp-ground' as string]: pal.ground }}>
-        <Stage thread={thread} post={post} index={index} layout={layout} onLayout={onLayout} onFile={f => void takeFile(f)}>
-          {!guideSeen && <Guide onDone={() => setGuideSeen(true)} />}
+        <Stage thread={thread} post={post} index={index} layout={layout} onLayout={onLayout} onFile={f => void takeFile(f)} onUpload={upload} onNumbers={numbers}>
+          <TipsBadge post={post} list={advice} onUpload={upload} />
         </Stage>
+        <StyleBar thread={thread} post={post} index={index} />
         <div className="tp-bar">
           <div className="tp-bar-actions" role="toolbar" aria-label="Copy or download this post">
-            <button className="btn soft" onClick={copyPostText} disabled={busy} data-testid="copy-text" title="Copy this post's text">
-              <IconText /> Copy text
+            <button className="btn primary" onClick={saveMain} disabled={busy} data-testid="download" title={moving ? 'A video of the card, looping once' : `${CARD_SIZES[sizeOfPost(thread, post)].width}×${CARD_SIZES[sizeOfPost(thread, post)].height} PNG`}>
+              <IconDownload /> Download {moving && video !== null ? (video === 'webm' ? 'WebM' : 'MP4') : 'PNG'}
             </button>
             <button className="btn soft" onClick={copyPostImage} disabled={busy} data-testid="copy-image" title="Copy the card as a picture">
               <IconImage /> Copy image
             </button>
-            <span className="tp-sep" />
+            <button className="btn soft" onClick={copyPostText} disabled={busy} data-testid="copy-text" title="Copy this post's text">
+              <IconText /> Copy text
+            </button>
+            <button className={`btn soft${more ? ' on' : ''}`} onClick={() => setMore(!more)} aria-expanded={more} data-testid="more-downloads">
+              More
+            </button>
+          </div>
+          {more && (
+          <div className="tp-bar-actions tp-more" role="toolbar" aria-label="Other downloads">
             <button className="btn soft" onClick={savePng} disabled={busy} data-testid="download-png" title={`${CARD_SIZES[sizeOfPost(thread, post)].width}×${CARD_SIZES[sizeOfPost(thread, post)].height} PNG`}>
               <IconDownload /> PNG
             </button>
@@ -1425,6 +1383,7 @@ export function ThreadTool() {
               <IconDownload /> GIF
             </button>
           </div>
+          )}
           <div className={`tp-status ${status?.tone ?? ''}`} role="status" aria-live="polite" data-testid="status">
             {status?.tone === 'busy' && (
               <span className="tp-progress">
@@ -1440,7 +1399,21 @@ export function ThreadTool() {
           </div>
         </div>
       </main>
-      <Inspector thread={thread} post={post} index={index} layout={layout} setStatus={setStatus} busy={busy} onUpload={() => fileInput.current?.click()} onGuide={() => setGuideSeen(false)} />
+      <Inspector thread={thread} post={post} index={index} layout={layout} setStatus={setStatus} busy={busy} onUpload={upload} onGuide={() => setTour(0)} />
+      {start && (
+        <StartDialog
+          thread={thread}
+          first={!guideSeen}
+          onClose={() => {
+            setStart(false);
+            if (!guideSeen) {
+              setGuideSeen(true);
+              setTour(0);
+            }
+          }}
+        />
+      )}
+      {!start && guideSeen && tour < 4 && <Tour />}
       <input
         ref={fileInput}
         type="file"

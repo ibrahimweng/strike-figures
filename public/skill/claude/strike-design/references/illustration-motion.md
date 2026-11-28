@@ -19,6 +19,9 @@ Strike's visual language is precise and plain: strong type, line-art illustratio
 - **On cards and hover:** rest still; on hover make one move on the motion curves (gather, release), revealing detail (color as dots, the green focus) only then.
 - **Making them:** use the Strike Figures tool (66 ready illustrations, exports SVG, PNG, MP4, GIF, animated SVG and Lottie) when it's available. Otherwise draw with these rules.
 
+## Dotted illustrations
+Any line illustration can be redrawn as halftone dots: the dark parts (lines and the sides away from the light) become large dots, the light tops small ones. Use it on posters and posts for a softer, printed look; one style per layout (all lines or all dots). The dots are the illustration's own color for the ground (light gray on black, near-black on white), and may flicker slightly in motion.
+
 ## Halftone dot patterns
 A field of dots that grow and shrink to draw a shape: a wave or band, a twisted ribbon, discs shaded from one side, concentric rings swelling into blobs, a dotted isometric cube (or stack, steps, cylinder, sphere), any line figure redrawn in dots, or a photo turned into dots. They fill posts, posters, slides and headers that look empty; they are texture, never the message.
 - **Quiet by default:** on black, dark gray dots (#2A2A2A, about 1.3:1 against #0C0C0C); on white, very light gray (#E8E8E9); on light gray (#E8E8E9), white; on the green gradient, white at about 16%. Another brand color only when asked, and then quiet enough that the headline stays first (under about 1.9:1 against the ground behind words).
