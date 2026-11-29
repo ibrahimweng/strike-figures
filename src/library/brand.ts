@@ -8,7 +8,13 @@
    the same look. Infographics may use the brand's data colours, each for
    one meaning (see DATA_COLOURS in kit.ts). */
 import { allDots, bump, ease, envelope, inout, named, one, swing } from '../anim/kit';
+import { apply3, rotation } from '../engine/math';
 import type { Label, Line, Scene, SceneObject } from '../model/types';
+
+/** The object whose face carries a changeable icon: posts can swap it (see social/figure.ts). */
+export const COIN_ICON = 'Coin (icon)';
+/** How far the icon is turned on the coin's face so it reads level. */
+export const COIN_TURN = -22;
 import {
   band,
   box,
@@ -451,6 +457,52 @@ export const BRAND: Entry[] = [
       lines(sc).forEach(l => {
         if (Math.abs(l.rotation[0] - 90) < 1e-6) l.rotation = [l.rotation[0], l.rotation[1] + 45 * inout(t), l.rotation[2]];
         if (l.nodes !== 'none') l.nodeAt = l.nodeAt.map(f => f + 0.125 * inout(t));
+      });
+    },
+  },
+  {
+    id: 'coin',
+    title: 'Coin',
+    tags: ['coin', 'token', 'tokens', 'crypto', 'listing', 'new token', 'asset', 'currency', 'brand'],
+    /* a coin standing and turned toward you, its edge milled in dots; the icon on its face is the token's, and changes per post */
+    make: () => {
+      const r = 64;
+      const h = 14;
+      const tilt: V = [70, 0, 0];
+      const at: V = [0, r * 0.98, 0];
+      const coin = cyl(r, h, at, { tier: 'subject', name: COIN_ICON, rot: tilt });
+      onSides(coin, greyDots({ spacing: 1.5, size: 0.42, opacity: 0.55, inset: 0.6 }));
+      coin.decal = { kind: 'text', text: 'XYZ', paths: [], source: 'XYZ', x: 0, y: 0, size: 21, rotation: COIN_TURN, mode: 'fill', color: C.emerald, width: null, opacity: 1 };
+      /* the raised rim, a line on the face */
+      const R = rotation(tilt[0], tilt[1], tilt[2]);
+      const face = apply3(R, [0, h + 0.05, 0]);
+      const rim = ring([at[0] + face[0], at[1] + face[1], at[2] + face[2]], r * 0.84, { tier: 'subject', rot: tilt, color: C.mid });
+      /* a short stack lying behind it, and its shadow line on the ground */
+      const stack = [0, 1, 2].map(i => {
+        const c = cyl(26, 5, [76, i * 6, -58], { tier: 'support', name: `Stack ${i + 1}` });
+        onSides(c, greyDots({ spacing: 1.5, size: 0.38, opacity: 0.4, inset: 0.5 }));
+        return c;
+      });
+      onTop(stack[2]!, greyDots({ spacing: 2.6, size: 0.5, opacity: 0.35, stagger: true }));
+      const ground = ring([0, 0, 0], r * 0.9, { tier: 'ghost', dash: true });
+      return figure('Coin', [coin, ...stack], [], { lines: [ground, rim] });
+    },
+    loop: (sc, t) => {
+      /* the coin rocks a little on its edge and the light runs round the milling; the top of the stack lifts and lands */
+      const coin = sc.objects.find(o => o.name === COIN_ICON);
+      if (coin) {
+        const a = 9 * Math.sin(2 * Math.PI * t);
+        coin.rotation = [coin.rotation[0], coin.rotation[1] + a, coin.rotation[2]];
+        const rim = lines(sc).find(l => l.kind === 'circle' && l.color === C.mid);
+        if (rim) {
+          rim.rotation = [...coin.rotation] as V;
+          const f = apply3(rotation(coin.rotation[0], coin.rotation[1], coin.rotation[2]), [0, coin.height + 0.05, 0]);
+          rim.center = [coin.position[0] + f[0], coin.position[1] + f[1], coin.position[2] + f[2]];
+        }
+      }
+      named(sc, 'Stack 3').forEach(o => (o.position = [o.position[0], o.position[1] + 10 * bump(t, 0.15, 0.6), o.position[2]]));
+      allDots(sc, (d, o) => {
+        if (o.name === COIN_ICON) d.sweep = { phase: t, amount: 0.55 * envelope(t) };
       });
     },
   },

@@ -7,6 +7,9 @@ import type { ChartSpec } from './chart';
 import type { PostImage } from './images';
 import type { CardSize, LogoChoice, PostLayout, Side, Visual, PostGround } from './layout';
 
+/** An icon for an illustration's face: a ticker in Geist, a logo (SVG paths), or the Strike mark. */
+export type FigureIcon = { kind: 'text'; text: string } | { kind: 'svg'; paths: string[]; source: string } | { kind: 'strike' };
+
 export type FigureRef =
   | { kind: 'library'; id: string }
   /** one of My figures; the copy is kept in case the figure is later deleted */
@@ -27,6 +30,8 @@ export interface Post {
   figure: FigureRef;
   /** the illustration in lines, or redrawn as halftone dots */
   figureStyle: 'lines' | 'dots';
+  /** the icon on an illustration that carries one (the coin): a ticker, a logo file, or the Strike mark; null keeps the drawing's own */
+  figureIcon: FigureIcon | null;
   /** the screenshot or photo, when the picture is one */
   image: PostImage | null;
   /** the chart, when the picture is one */

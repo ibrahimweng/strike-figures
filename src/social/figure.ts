@@ -7,10 +7,70 @@ import { figureGround, PALETTES, type PostGround } from './layout';
 import { onGround } from '../model/ground';
 import { useStore } from '../model/store';
 import type { Scene } from '../model/types';
-import type { FigureRef, Post } from './types';
+import type { FigureIcon, FigureRef, Post } from './types';
 
 /* Cards are seen small on X (a 1600 px card shows about 500 px wide), so lines are drawn heavier than in the editor. */
 const LINE_BOOST = 1.7;
+
+/* ---------- a changeable icon on an illustration's face (the coin) ---------- */
+
+/** The objects whose face icon a post may change: named "… (icon)" and carrying a decal. */
+const holdsIcon = (o: Scene['objects'][number]) => /\(icon\)$/.test(o.name) && !!o.decal;
+export const hasIcon = (sc: Scene | null) => !!sc && sc.objects.some(holdsIcon);
+
+/** Sizes on the coin's face: a ticker smaller the longer it is; a logo and the mark fill the face inside the rim. */
+const TEXT_SIZE = [26, 26, 26, 21, 17, 14, 12];
+const LOGO_SIZE = 66;
+const MARK_SIZE = 58;
+
+const iconCache = new WeakMap<Scene, Map<string, Scene>>();
+
+/** The figure with the post's icon on its face; the same Scene for the same icon, so drawings are cached. */
+export function withIcon(sc: Scene, icon: FigureIcon | null): Scene {
+  if (!icon || !hasIcon(sc)) return sc;
+  const key = JSON.stringify(icon);
+  let m = iconCache.get(sc);
+  if (!m) iconCache.set(sc, (m = new Map()));
+  let out = m.get(key);
+  if (!out) {
+    out = JSON.parse(JSON.stringify(sc)) as Scene;
+    for (const o of out.objects) {
+      if (!holdsIcon(o)) continue;
+      const d = o.decal!;
+      if (icon.kind === 'text') {
+        const text = icon.text.replace(/\s+/g, ' ').trim().slice(0, 6) || 'XYZ';
+        Object.assign(d, { kind: 'text', text, source: text, paths: [], size: TEXT_SIZE[text.length] ?? 12, mode: 'fill' });
+      } else if (icon.kind === 'svg' && icon.paths.length) Object.assign(d, { kind: 'svg', paths: icon.paths, source: icon.source, size: LOGO_SIZE, mode: 'fill' });
+      else if (icon.kind === 'strike') Object.assign(d, { kind: 'strike', paths: [], source: 'Strike logo', size: MARK_SIZE, mode: 'fill' });
+    }
+    if (m.size > 12) m.delete(m.keys().next().value!);
+    m.set(key, out);
+  }
+  return out;
+}
+
+/** Only the icon on a figure's face, as SVG on a clear ground: laid over the figure when it is drawn in dots, so the token stays crisp. */
+export function iconOnlySvg(sc: Scene, ground: PostGround): string | null {
+  if (!hasIcon(sc)) return null;
+  const out = JSON.parse(JSON.stringify(cardScene(sc, ground, { animated: false, duration: null }, 'panel'))) as Scene;
+  const clear = 'rgba(0,0,0,0)';
+  out.labels = [];
+  out.lines = [];
+  for (const o of out.objects) {
+    o.style = { ...o.style, outline: clear, crease: clear, fill: 'none' };
+    o.faces = { top: { fill: null, dots: null }, bottom: { fill: null, dots: null }, sides: {} };
+    o.shadow = { ...o.shadow, enabled: false };
+    o.guides = false;
+    if (!holdsIcon(o)) o.decal = null;
+  }
+  return figureSvg(out, 0, 'ic');
+}
+
+/** A post's illustration, with its icon. */
+export function postFigure(post: Post): Scene | null {
+  const sc = resolveFigure(post.figure);
+  return sc ? withIcon(sc, post.figureIcon) : null;
+}
 
 export function resolveFigure(ref: FigureRef): Scene | null {
   if (ref.kind === 'library') return libraryScene(ref.id);
@@ -50,7 +110,7 @@ export function cardScene(sc: Scene, ground: PostGround, motion: { animated: boo
 /** A post's figure, ready for its card, or null if it can't be found or the post has no illustration. */
 export function postScene(post: Post, ground: PostGround, animated = post.animated): Scene | null {
   if (!hasFigure(post) || post.figureStyle === 'dots') return null;
-  const sc = resolveFigure(post.figure);
+  const sc = postFigure(post);
   return sc ? cardScene(sc, ground, { animated, duration: post.duration }, facesOf(post)) : null;
 }
 

@@ -31,6 +31,7 @@ export function newPost(p: Partial<Post> = {}): Post {
     visual: 'panel',
     figure: { kind: 'library', id: 'every-market' },
     figureStyle: 'lines',
+    figureIcon: null,
     image: null,
     chart: { ...DEFAULT_CHART },
     pattern: null,
@@ -139,6 +140,8 @@ export function fillList(t: Partial<Thread>, kind: Category): Thread | null {
       /* the tinted grounds are gone: the poster system is black */
       if (post.ground === 'night' || post.ground === 'mint') post.ground = null;
       if (post.figureStyle !== 'dots') post.figureStyle = 'lines';
+      const ic = post.figureIcon as { kind?: string } | null;
+      if (!ic || !['text', 'svg', 'strike'].includes(ic.kind ?? '')) post.figureIcon = null;
       post.pattern = post.pattern ? fillPattern(post.pattern) : null;
       if (!LAYOUTS.includes(post.layout)) post.layout = 'standard';
       if (!['auto', 'lockup', 'mark'].includes(post.logo)) post.logo = 'auto';

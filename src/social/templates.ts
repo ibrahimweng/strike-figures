@@ -68,6 +68,22 @@ export const TEMPLATES: Template[] = [
     post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'drawn-mark' }, figureStyle: 'dots', headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: 'Strike\nClosed beta', pattern: null },
   },
   {
+    id: 'new-token',
+    group: 'poster',
+    ref: '',
+    label: 'New token',
+    note: 'A coin with the token on its face: type the ticker or add its logo.',
+    post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'Options on XYZ, every hour.', sub: '', eyebrow: '', details: 'New listing\nXYZ-USDC', pattern: null },
+  },
+  {
+    id: 'new-token-dots',
+    group: 'poster',
+    ref: '',
+    label: 'New token, in dots',
+    note: 'The same coin, drawn in halftone dots, the headline centered.',
+    post: { layout: 'poster', side: 'right', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'dots', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: '', eyebrow: '', details: 'New listing\nXYZ-USDC', pattern: null },
+  },
+  {
     id: 'quiet',
     group: 'poster',
     ref: '',

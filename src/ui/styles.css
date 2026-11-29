@@ -3655,3 +3655,18 @@ details.sk-group[open] > .sk-swatches {
 span.tp-swatch {
   cursor: default;
 }
+
+.tp-icon {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+}
+.tp-icon-title {
+  color: var(--text);
+  font-size: 12px;
+}
+.tp-icon-ticker {
+  font-family: var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}

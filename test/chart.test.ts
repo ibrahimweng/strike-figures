@@ -127,3 +127,35 @@ describe('black posters', () => {
     expect(t.posts[0]!.ground).toBeNull();
   });
 });
+
+describe('coin', () => {
+  it('puts the post’s icon on the coin, and leaves other figures alone', async () => {
+    const { withIcon, hasIcon, resolveFigure } = await import('../src/social/figure');
+    const coin = resolveFigure({ kind: 'library', id: 'coin' })!;
+    expect(hasIcon(coin)).toBe(true);
+    const face = (sc: typeof coin) => sc.objects.find(o => /\(icon\)$/.test(o.name))!.decal!;
+    expect(face(coin).text).toBe('XYZ');
+    const sol = withIcon(coin, { kind: 'text', text: 'sol ' });
+    expect(face(sol).kind).toBe('text');
+    expect(face(sol).text).toBe('sol');
+    expect(withIcon(coin, { kind: 'text', text: 'sol ' })).toBe(sol);
+    expect(face(withIcon(coin, { kind: 'text', text: 'DOGECOIN' })).text).toBe('DOGECO');
+    expect(face(withIcon(coin, { kind: 'strike' })).kind).toBe('strike');
+    const logo = withIcon(coin, { kind: 'svg', paths: ['M-0.5 -0.5H0.5V0.5H-0.5Z'], source: 'x.svg' });
+    expect(face(logo).paths).toHaveLength(1);
+    expect(face(coin).text).toBe('XYZ');
+    const other = resolveFigure({ kind: 'library', id: 'vault' })!;
+    expect(hasIcon(other)).toBe(false);
+    expect(withIcon(other, { kind: 'strike' })).toBe(other);
+  });
+  it('suggests the ticker the post names, and the coin for token posts', async () => {
+    const { suggestFigures } = await import('../src/social/advice');
+    expect(suggestFigures('New listing: options on SOL tokens', 3)[0]!.id).toBe('coin');
+    const tpl = TEMPLATES.find(x => x.id === 'new-token')!;
+    const p = newPost({ ...JSON.parse(JSON.stringify(tpl.post)), headline: 'Options on SOL, every hour.' });
+    const t: Thread = { kind: 'posts', ground: 'dark', size: 'portrait', numberText: false, numberCards: false, posts: [p] };
+    const tip = adviseFor(t, p, 0, { layout: null }).find(a => a.id === 'coin:SOL');
+    expect(tip?.apply?.patch.figureIcon).toEqual({ kind: 'text', text: 'SOL' });
+    expect(tip?.apply?.patch.details).toBe('New listing\nSOL-USDC');
+  });
+});

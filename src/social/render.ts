@@ -10,7 +10,7 @@ import { figureTone, figureToneBox, toneFor } from '../pattern/sources';
 import { countUp, drawChart, growth } from './chartDraw';
 import { canvasPng, encodeGif, encodeVideo, type FrameSource, svgImage } from '../anim/encode';
 import type { Scene } from '../model/types';
-import { cardScene, contentBox, facesOf, figureInLines, figureSvg, hasFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure } from './figure';
+import { cardScene, contentBox, facesOf, figureInLines, figureSvg, hasFigure, iconOnlySvg, postFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure } from './figure';
 import { coverRect, imageOf } from './images';
 import { CARD_SIZES, CAP, posterScale, type CardLayout, type CardSpec, fitFigure, type FontSpec, GRID, layoutCard, type Measure, PALETTES, type Rect, type TextBlock, type PostGround } from './layout';
 import { logoImage } from './logos';
@@ -127,6 +127,8 @@ export interface CardAssets {
   picture: HTMLImageElement | null;
   /** the illustration as tone, when it is drawn in dots */
   figTone: ToneMap | null;
+  /** its icon alone, crisp over the dots */
+  figIcon: HTMLImageElement | null;
   /** the pattern's picture, read as tone */
   tone: ToneMap | null;
 }
@@ -138,8 +140,14 @@ export async function cardAssets(L: CardLayout, post: Post, px: number): Promise
     (L.visual === 'screenshot' || L.visual === 'photo') && post.image ? imageOf(post.image.id) : Promise.resolve(null),
     post.pattern ? toneFor(post.pattern).catch(() => null) : Promise.resolve(null),
   ]);
-  const figTone = hasFigure(post) && post.figureStyle === 'dots' ? await figureTone(post.figure).catch(() => null) : null;
-  return { logo, picture, tone, figTone };
+  const dotted = hasFigure(post) && post.figureStyle === 'dots';
+  const figTone = dotted ? await figureTone(post.figure, post.figureIcon).catch(() => null) : null;
+  let figIcon: HTMLImageElement | null = null;
+  const sc = dotted ? postFigure(post) : null;
+  const r = sc ? figureRect(L, post) : null;
+  const svg = sc && r ? iconOnlySvg(sc, L.ground) : null;
+  if (svg && r) figIcon = await svgImage(svg, Math.max(1, Math.round(r.w * px)), Math.max(1, Math.round(r.h * px))).catch(() => null);
+  return { logo, picture, tone, figTone, figIcon };
 }
 
 /** What a pattern keeps clear of: the words, the number, the risk line and the logo with its clear space. */
@@ -245,6 +253,10 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
 
   /* an illustration in dots */
   if (assets.figTone) drawFigureDots(ctx, L, post, assets.figTone, t);
+  if (assets.figIcon) {
+    const r = figureRect(L, post);
+    if (r) drawFigure(ctx, L, assets.figIcon, r);
+  }
 
   /* a screenshot, at true colors, in a frame that hugs it */
   if (L.frame) {
@@ -343,7 +355,7 @@ function drawMissing(ctx: CanvasRenderingContext2D, r: Rect, pal: CardLayout['pa
 
 /** The illustration redrawn as halftone dots, in the place the line drawing would take: dark parts as large dots. */
 export function drawFigureDots(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post, tone: ToneMap, t: number | null) {
-  const src = resolveFigure(post.figure);
+  const src = postFigure(post);
   const r = src ? figureRect(L, post) : null;
   const clip = L.figureClip;
   if (!src || !r || !clip) return;
@@ -422,7 +434,7 @@ export function stillImage(src: Scene, ground: PostGround, w: number, h: number,
 /** Draw a whole still card onto ctx (already scaled to card pixels), `px` device pixels per card pixel. */
 export async function paintCard(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post, ground: PostGround, px: number, opts: { figure?: boolean; isLive?: () => boolean } = {}) {
   const assets = await cardAssets(L, post, px);
-  const src = figureInLines(post) ? resolveFigure(post.figure) : null;
+  const src = figureInLines(post) ? postFigure(post) : null;
   const r = src ? figureRect(L, post) : null;
   const fig = opts.figure !== false && src && r ? await stillImage(src, ground, r.w * px, r.h * px, facesOf(post)).catch(() => null) : null;
   if (opts.isLive && !opts.isLive()) return;

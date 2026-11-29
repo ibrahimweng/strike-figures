@@ -4,6 +4,7 @@
    step; none is forced, and each can be dismissed. Pure: no canvas, so it is
    tested directly. */
 import { LIBRARY } from '../library';
+import { hasFigure } from './figure';
 import { LOUD, patternContrast, presetSpec } from '../pattern/spec';
 import { chartIssues } from './chart';
 import { type CardLayout, type CardSize, splitHero } from './layout';
@@ -52,6 +53,7 @@ const TOPICS: [RegExp, string[]][] = [
   [/\b(network|connected|nodes)\b/i, ['network', 'orbit']],
   [/\b(stack|layers?|architecture|api|infrastructure)\b/i, ['layers', 'stacked-frames']],
   [/\b(compare|versus|vs\.?|against|instead of)\b/i, ['versus', 'feature-radar']],
+  [/\b(tokens?|coins?|new listings?|now listed|listing|airdrop)\b/i, ['coin']],
   [/\b(launch|introducing|meet|strike)\b/i, ['drawn-mark', 'circles']],
 ];
 
@@ -142,7 +144,7 @@ export function adviseFor(thread: Thread, post: Post, index: number, ctx: Advice
     const best = suggestFigures(`${head} ${post.sub} ${post.eyebrow}`, 3);
     const current = post.figure.kind === 'library' ? post.figure.id : null;
     const top = best[0];
-    if (top && top.score >= 3 && current !== top.id && !best.slice(0, 2).some(b => b.id === current))
+    if (top && top.score >= 3 && current !== top.id && current !== 'coin' && !best.slice(0, 2).some(b => b.id === current))
       out.push({ id: `figure:${top.id}`, level: 'tip', about: 'picture', text: `“${top.title}” fits this headline.`, apply: { label: 'Use it', patch: { figure: { kind: 'library', id: top.id } } } });
   }
   if (post.visual === 'screenshot' && post.image) {
@@ -161,6 +163,14 @@ export function adviseFor(thread: Thread, post: Post, index: number, ctx: Advice
   if (post.layout === 'hero' && !splitHero(head)) out.push({ id: 'hero:number', level: 'fix', about: 'numbers', text: 'The big-number layout sets the headline’s number huge, but this headline has no number. Add one, or pick another layout.' });
   if (post.layout === 'card' && post.visual !== 'screenshot' && post.visual !== 'photo' && post.visual !== 'chart' && !post.pattern) out.push({ id: 'card:picture', level: 'tip', about: 'picture', text: 'The card layout puts the words on a white card over a picture. Add a screenshot or a photo behind it.', apply: { label: 'Use a screenshot', patch: { visual: 'screenshot' } } });
   if (post.layout === 'cover' && post.visual !== 'photo' && !post.pattern) out.push({ id: 'cover:picture', level: 'tip', about: 'picture', text: 'The cover reads best over a photo, or a quiet dot pattern.', apply: { label: 'Add a pattern', patch: { pattern: presetSpec('soft-wave') } } });
+
+  /* a coin still showing the placeholder: offer the ticker the post names */
+  if (hasFigure(post) && post.figure.kind === 'library' && post.figure.id === 'coin') {
+    const on = post.figureIcon?.kind === 'text' ? post.figureIcon.text : post.figureIcon ? null : 'XYZ';
+    const NOT = new Set(['ET', 'USD', 'USDC', 'IV', 'UTC', 'API', 'OK', 'XYZ', 'NEW', 'ETF', 'ETFS']);
+    const named = [...`${headPlain} ${post.details} ${post.sub}`.matchAll(/\b[A-Z]{2,6}\b/g)].map(m => m[0]).find(w => !NOT.has(w));
+    if (on === 'XYZ' && named) out.push({ id: `coin:${named}`, level: 'tip', about: 'picture', text: `The coin still says XYZ. Put ${named} on it, or add the token’s logo.`, apply: { label: `Use ${named}`, patch: { figureIcon: { kind: 'text', text: named }, ...(/XYZ/.test(post.details) ? { details: post.details.replace(/XYZ/g, named) } : {}) } } });
+  }
 
   /* a chart: the brand's data rules */
   if (post.visual === 'chart') chartIssues(post.chart).forEach((text, i) => out.push({ id: `chart:${i}:${text.slice(0, 24)}`, level: 'tip', about: 'numbers', text }));

@@ -13,7 +13,8 @@ import { canMove, measure, specOf } from './render';
 import { GROUND_OPTIONS, newPost, SIZE_OPTIONS, useThread } from './store';
 import { TEMPLATES } from './templates';
 import { plainOf } from './text';
-import { CardView, Suggestions } from './ThreadTool';
+import { hasIcon, resolveFigure } from './figure';
+import { CardView, IconField, Suggestions } from './ThreadTool';
 import { blackOnly, groundOfPost, type Post, sizeOfPost, type Thread } from './types';
 
 const set = (id: string, patch: Partial<Post>) => useThread.getState().updatePost(id, patch);
@@ -335,6 +336,7 @@ export function CardEdit({ post, layout, scale, onUpload, onNumbers }: { thread:
               <button className="btn small soft" onClick={() => setPicking(true)}>
                 Choose another drawing
               </button>
+              {hasIcon(resolveFigure(post.figure)) && <IconField post={post} onChange={figureIcon => set(post.id, { figureIcon })} compact />}
               <div className="tp-seg-mini wide">
                 <button className={pic === 'lines' ? 'on' : ''} onClick={() => set(post.id, { figureStyle: 'lines' })}>
                   <span>In lines</span>

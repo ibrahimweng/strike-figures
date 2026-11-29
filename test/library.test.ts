@@ -86,11 +86,11 @@ describe('labels', () => {
 });
 
 describe('the library', () => {
-  it('has sixty-six illustrations: 17 data, 17 options, 16 tech, 16 brand', () => {
-    expect(LIBRARY.length).toBe(66);
+  it('has sixty-seven illustrations: 17 data, 17 options, 16 tech, 17 brand', () => {
+    expect(LIBRARY.length).toBe(67);
     const count = (c: string) => LIBRARY.filter(x => x.category === c).length;
-    expect([count('data'), count('options'), count('tech'), count('brand')]).toEqual([17, 17, 16, 16]);
-    expect(new Set(LIBRARY.map(x => x.id)).size).toBe(66);
+    expect([count('data'), count('options'), count('tech'), count('brand')]).toEqual([17, 17, 16, 17]);
+    expect(new Set(LIBRARY.map(x => x.id)).size).toBe(67);
   });
 
   it('draws every illustration by the house rules', () => {

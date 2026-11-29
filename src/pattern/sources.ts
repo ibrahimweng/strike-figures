@@ -4,9 +4,9 @@
 import { svgImage } from '../anim/encode';
 import { frameSvg } from '../anim/motion';
 import type { FaceStyle, Scene } from '../model/types';
-import { contentBox, resolveFigure } from '../social/figure';
+import { contentBox, resolveFigure, withIcon } from '../social/figure';
 import { imageOf } from '../social/images';
-import type { FigureRef } from '../social/types';
+import type { FigureIcon, FigureRef } from '../social/types';
 import type { ToneMap } from './field';
 
 const MAX = 420;
@@ -100,10 +100,11 @@ export function figureToneBox(src: Scene) {
 }
 
 /** A figure as tone. */
-export function figureTone(ref: FigureRef): Promise<ToneMap | null> {
-  const src = resolveFigure(ref);
-  if (!src) return Promise.resolve(null);
-  const key = ref.kind === 'library' ? `lib:${ref.id}` : `mine:${ref.id}:${JSON.stringify(src).length}`;
+export function figureTone(ref: FigureRef, icon: FigureIcon | null = null): Promise<ToneMap | null> {
+  const base = resolveFigure(ref);
+  if (!base) return Promise.resolve(null);
+  const src = withIcon(base, icon);
+  const key = `${ref.kind === 'library' ? `lib:${ref.id}` : `mine:${ref.id}:${JSON.stringify(src).length}`}${icon ? `|${JSON.stringify(icon).length}:${JSON.stringify(icon).slice(0, 80)}` : ''}`;
   let p = figures.get(key);
   if (!p) {
     const sc = toneScene(src);

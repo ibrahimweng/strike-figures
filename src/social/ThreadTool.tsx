@@ -13,11 +13,12 @@ import { Section, Seg, SliderRow, Toggle } from '../ui/controls';
 import { IconCopy, IconDownload, IconPlus, IconTrash, IconUpload } from '../ui/icons';
 import { useLibraryThumb, useSceneThumb } from '../ui/thumbs';
 import { type Advice, adviseFor, suggestFigures } from './advice';
-import { cardScene, facesOf, figureName, figureSvg, hasFigure, loopFrames, loopSeconds, figureInLines } from './figure';
+import { cardScene, facesOf, figureName, figureSvg, hasFigure, loopFrames, loopSeconds, figureInLines, withIcon, hasIcon } from './figure';
 import { ACCEPT, addImage, coverRect } from './images';
 import { CARD_SIZES, type CardLayout, type CardSize, layoutCard, PALETTES, type Visual, type PostGround } from './layout';
 import { Picker } from './Picker';
 import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, drawBase, ensureFonts, figureRect, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, specOf } from './render';
+import { importSvg } from '../engine/decal';
 import { PatternCanvas } from '../pattern/PatternTool';
 import { CardEdit, StartDialog, StyleBar, TipsBadge, Tour } from './Simple';
 import { LOUD, patternContrast, PRESETS, presetSpec } from '../pattern/spec';
@@ -26,7 +27,7 @@ import { LAYOUT_OPTIONS } from './templates';
 import { CHART_KINDS, type ChartKind, type ChartRow, type ChartSpec, chartIssues, exampleChart, formatValue, highlightOf, NOTE_NAME, parseRows, parseValue, USES_STAT, VALUE_NAME } from './chart';
 import { type Category, GROUND_OPTIONS, type Mode, SIZE_OPTIONS, threadText, useThread } from './store';
 import { plainOf, postText, X_LIMIT, xLength } from './text';
-import { type FigureRef, groundOfPost, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
+import { type FigureIcon, type FigureRef, groundOfPost, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
 
 /* ---------- the switch in the top bar ---------- */
 
@@ -255,7 +256,8 @@ export function CardView({
 }) {
   const fonts = useFonts();
   const canvas = useRef<HTMLCanvasElement>(null);
-  const src = useFigure(post.figure);
+  const plain = useFigure(post.figure);
+  const src = useMemo(() => (plain ? withIcon(plain, post.figureIcon) : null), [plain, post.figureIcon]);
   const ground = groundOfPost(thread, post);
   const size = sizeOfPost(thread, post);
   const { width: W, height: H } = CARD_SIZES[size];
@@ -863,6 +865,71 @@ function Backdrop({ thread, post }: { thread: Thread; post: Post; index: number 
   );
 }
 
+/* ---------- the icon on an illustration's face (the coin) ---------- */
+
+export function IconField({ post, onChange, compact = false }: { post: Post; onChange: (icon: FigureIcon | null) => void; compact?: boolean }) {
+  const file = useRef<HTMLInputElement>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const icon = post.figureIcon;
+  const kind = icon?.kind ?? 'text';
+  const text = icon?.kind === 'text' ? icon.text : icon ? '' : 'XYZ';
+  return (
+    <div className="tp-icon" data-testid="icon-field">
+      {!compact && <span className="tp-icon-title">Icon on the coin</span>}
+      <Seg
+        value={kind}
+        options={[
+          { value: 'text', label: 'Ticker', title: 'Up to six letters, like SOL' },
+          { value: 'svg', label: 'Logo file', title: 'The token’s logo, as an SVG file' },
+          { value: 'strike', label: 'Strike', title: 'The Strike mark' },
+        ]}
+        onChange={k => {
+          if (k === 'text') onChange({ kind: 'text', text: text || 'XYZ' });
+          else if (k === 'strike') onChange({ kind: 'strike' });
+          else file.current?.click();
+        }}
+      />
+      {kind === 'text' && (
+        <input
+          className="text tp-icon-ticker"
+          value={text}
+          maxLength={6}
+          placeholder="SOL"
+          onChange={e => onChange({ kind: 'text', text: e.target.value.toUpperCase() })}
+          aria-label="Ticker on the coin"
+          data-testid="icon-ticker"
+        />
+      )}
+      {kind === 'svg' && icon?.kind === 'svg' && (
+        <button className="tp-link" onClick={() => file.current?.click()}>
+          {icon.source} · replace
+        </button>
+      )}
+      {!compact && <span className="tp-faint">{note ?? 'A ticker, or the token’s logo as an SVG file (a PNG can’t be drawn in lines: export the logo as SVG).'}</span>}
+      <input
+        ref={file}
+        type="file"
+        accept=".svg,image/svg+xml"
+        hidden
+        data-testid="icon-file"
+        onChange={async e => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (!f) return;
+          try {
+            const paths = importSvg(await f.text());
+            if (!paths.length) throw new Error('no shapes');
+            onChange({ kind: 'svg', paths, source: f.name });
+            setNote(`Using ${f.name}. It sits on the coin in the highlight color.`);
+          } catch {
+            setNote(`${f.name} has no shapes the coin can draw. Use an SVG with paths or shapes.`);
+          }
+        }}
+      />
+    </div>
+  );
+}
+
 function Inspector({
   thread,
   post,
@@ -949,6 +1016,7 @@ function Inspector({
                 onChange={figureStyle => set({ figureStyle })}
               />
             </div>
+            {hasIcon(src) && <IconField post={post} onChange={figureIcon => set({ figureIcon })} />}
             {suggested.length > 0 && (
               <div className="tp-suggest">
                 <span className="tp-hint">Fits the headline</span>
