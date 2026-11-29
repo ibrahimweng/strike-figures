@@ -184,7 +184,7 @@ describe('card layout', () => {
             for (const risk of [true, false])
               for (const number of ['2/5', null])
                 for (const pixel of layout === 'hero' ? [false, true] : [false]) {
-                  const L = layoutCard(spec({ layout, size, visual, headline, risk, number, pixel, aspect: 1.6, sub: layout === 'card' ? 'rebuilt for options.' : 'One sentence under it.', details: layout === 'product' ? 'Strike\nOptions\nMargin\nSettlement' : 'About 80 underlyings\nOpen 168 hours a week' }), fake);
+                  const L = layoutCard(spec({ layout, size, visual, headline, risk, number, pixel, aspect: 1.6, sub: layout === 'card' ? 'rebuilt for options.' : 'One sentence under it.', details: layout === 'product' ? 'Strike\nOptions\nMargin\nSettlement' : 'About 80 underlyings\nOpen 168 hours a week', bleed: visual === 'chart' && headline.length % 2 === 0, side: headline.length % 3 === 0 ? 'right' : 'left' }), fake);
                   const { width: W, height: H } = CARD_SIZES[size];
                   const where = `${layout}/${size}/${visual}/${risk}/${number}/${pixel}: ${headline}`;
                   expect(inside(L.logo, W, H), where).toBe(true);

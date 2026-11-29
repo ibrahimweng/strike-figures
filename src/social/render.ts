@@ -12,7 +12,7 @@ import { canvasPng, encodeGif, encodeVideo, type FrameSource, svgImage } from '.
 import type { Scene } from '../model/types';
 import { cardScene, contentBox, facesOf, figureInLines, figureSvg, hasFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure } from './figure';
 import { coverRect, imageOf } from './images';
-import { CARD_SIZES, CAP, type CardLayout, type CardSpec, fitFigure, type FontSpec, GRID, layoutCard, type Measure, PALETTES, type Rect, type TextBlock, type PostGround } from './layout';
+import { CARD_SIZES, CAP, posterScale, type CardLayout, type CardSpec, fitFigure, type FontSpec, GRID, layoutCard, type Measure, PALETTES, type Rect, type TextBlock, type PostGround } from './layout';
 import { logoImage } from './logos';
 import { groundOfPost, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
 
@@ -84,6 +84,8 @@ export function specOf(thread: Thread, post: Post, index: number): CardSpec {
     layout: post.layout,
     pixel: post.chart.pixel,
     details: post.details,
+    /* diagrams that spread out run off the card's edges on a poster */
+    bleed: post.visual === 'chart' && ['network', 'burst', 'layers', 'timeline'].includes(post.chart.kind),
   };
 }
 
@@ -239,7 +241,7 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
     if (L.visual === 'chart') drawChart(ctx, post.chart, p, L.card ? PALETTES[L.ground] : pal, t, greenPanel);
   }
   /* a chart with no panel: behind the hero's number, or the split layout's rays */
-  if (L.visual === 'chart' && L.chartArea) drawChart(ctx, post.chart, L.chartArea, gp, t, false, { ghost: L.chartGhost, hub: L.hub, bare: true, hubGap: L.logo.h / 2 + L.logo.clear });
+  if (L.visual === 'chart' && L.chartArea) drawChart(ctx, post.chart, L.chartArea, gp, t, false, { ghost: L.chartGhost, hub: L.hub, bare: true, hubGap: L.logo.h / 2 + L.logo.clear, margin: L.chartArea.x <= 0 || L.chartArea.x + L.chartArea.w >= L.width ? posterScale(L.width, L.height).side : 0 });
 
   /* an illustration in dots */
   if (assets.figTone) drawFigureDots(ctx, L, post, assets.figTone, t);
@@ -281,6 +283,11 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
   drawBlock(ctx, L.sub);
 
   if (assets.logo) ctx.drawImage(assets.logo, L.logo.x, L.logo.y, L.logo.w, L.logo.h);
+  if (L.band) {
+    ctx.fillStyle = L.palette.panel;
+    roundRect(ctx, L.band, 8);
+    ctx.fill();
+  }
   drawBlock(ctx, L.details);
   if (L.focal) drawFocal(ctx, L, t);
   drawBlock(ctx, L.number);

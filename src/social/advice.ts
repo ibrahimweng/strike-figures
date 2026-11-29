@@ -186,7 +186,9 @@ export function adviseFor(thread: Thread, post: Post, index: number, ctx: Advice
   /* emphasis */
   const runs = parseHighlight(head);
   const hl = runs.filter(r => r.hl);
-  if (headPlain && !hl.length) {
+  /* the poster system keeps its headlines plain and puts the accent in the data; elsewhere, one phrase in green */
+  const plainPoster = (post.layout === 'poster' || post.layout === 'quiet' || post.layout === 'product') && post.visual !== 'none' && post.visual !== 'photo';
+  if (headPlain && !hl.length && !plainPoster) {
     const phrase = highlightFor(head);
     if (phrase)
       out.push({ id: `hl:${phrase}`, level: 'tip', about: 'emphasis', text: `Highlight “${phrase}”: ${NUMBER.test(phrase) ? 'the number is the news' : 'it says what matters'}.`, apply: { label: 'Highlight it', patch: { headline: withHighlight(head, phrase) } } });

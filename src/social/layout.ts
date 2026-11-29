@@ -188,6 +188,8 @@ export interface CardSpec {
   pixel: boolean;
   /** small technical details, set in Geist Mono capitals: top right on a data poster, the row across a product poster (one item per line) */
   details: string;
+  /** the picture may run off the card's edges (diagrams and drawings on a poster) */
+  bleed?: boolean;
 }
 
 export interface LogoPlace extends Rect {
@@ -234,6 +236,8 @@ export interface CardLayout {
   details: TextBlock | null;
   /** the one small mark a quiet poster rests on */
   focal: { x: number; y: number } | null;
+  /** the band the details sit in, across the top of a product poster */
+  band: Rect | null;
   /** the logo had to be the mark alone: not enough room for the lockup */
   logoFellBack: boolean;
   /** the words didn't fit, even at the smallest size: some were left off */
@@ -500,7 +504,7 @@ export function layoutCard(spec: CardSpec, measure: Measure): CardLayout {
   const { width: W, height: H } = CARD_SIZES[spec.size];
   const palette = spec.visual === 'photo' ? PHOTO_PALETTE : PALETTES[spec.ground];
   const scale = SCALES[spec.size];
-  const base = { width: W, height: H, ground: spec.ground, palette, visual: spec.visual, card: null, chartArea: null, chartGhost: false, big: null, hub: null, details: null, focal: null };
+  const base = { width: W, height: H, ground: spec.ground, palette, visual: spec.visual, card: null, chartArea: null, chartGhost: false, big: null, hub: null, details: null, focal: null, band: null };
   if (spec.layout !== 'standard') return posterLayout(spec, measure);
   const wide = spec.size === 'landscape';
   const pictureFirst = spec.side === 'left';
@@ -840,6 +844,7 @@ const emptyLayout = (spec: CardSpec, palette: Palette, logo: LogoPlace) => ({
   hub: null as { x: number; y: number } | null,
   details: null as TextBlock | null,
   focal: null as { x: number; y: number } | null,
+  band: null as Rect | null,
   logoFellBack: false,
   overflow: false,
 });
@@ -1132,10 +1137,22 @@ function splitLayout(spec: CardSpec, measure: Measure): CardLayout {
   return L;
 }
 
-/* ---------- the video's poster system: logo and mono details at the top, the data in the middle, the headline at the foot ---------- */
+/* ---------- the poster system (from the reference reel): the logo and small details at the top, the data large in the middle, the headline at the foot ---------- */
 
-const DETAIL = { landscape: 17, square: 18, portrait: 18 } as const;
-const POSTER_LOGO = 40;
+/** The poster system's measures, from the reference: side margins about 5% of the shorter side, the lockup about 4% tall, details about 1.8%, headlines 6–10%, set large. */
+export function posterScale(W: number, H: number) {
+  const m = Math.min(W, H);
+  return {
+    side: Math.round(m * 0.052),
+    top: Math.round(m * 0.06),
+    logo: Math.round(m * 0.042),
+    detail: Math.max(14, Math.round(m * 0.0175)),
+    head: range(Math.round(m * 0.1), Math.round(m * 0.05), 2),
+    sub: Math.max(20, Math.round(m * 0.024)),
+    risk: Math.max(14, Math.round(m * 0.0165)),
+  };
+}
+type PosterScale = ReturnType<typeof posterScale>;
 
 /** The detail lines (split on line breaks), in capitals, with the post's number last. */
 function detailLines(spec: CardSpec): string[] {
@@ -1157,202 +1174,227 @@ function monoBlock(lines: string[], size: number, x: number, top: number, align:
 }
 
 /** The risk line along the bottom, left or centred; returns it and the y above which everything else stays. */
-function bottomRisk(spec: CardSpec, W: number, H: number, scale: Scale, palette: Palette, measure: Measure, align: 'left' | 'center') {
-  if (!spec.risk) return { risk: null as TextBlock | null, top: H - MARGIN };
-  const rFont = riskFont(scale.risk);
-  const lines = wrapBalanced([{ text: RISK_LINE, hl: false }], W - 2 * MARGIN, s => measure(s, rFont));
+function bottomRisk(spec: CardSpec, W: number, H: number, ps: PosterScale, palette: Palette, measure: Measure, align: 'left' | 'center', width = W - 2 * ps.side) {
+  if (!spec.risk) return { risk: null as TextBlock | null, top: H - ps.side };
+  const rFont = riskFont(ps.risk);
+  const lines = wrapBalanced([{ text: RISK_LINE, hl: false }], width, s => measure(s, rFont));
   const lead = rFont.size * leadingFor(rFont.size);
-  const lastBase = H - MARGIN - DESC * rFont.size;
+  const lastBase = H - ps.side - DESC * rFont.size;
   const firstBase = lastBase - (lines.length - 1) * lead;
-  const risk: TextBlock = { font: rFont, color: palette.muted, hlColor: palette.muted, x: align === 'center' ? W / 2 : MARGIN, align, lines: lines.map((line, i) => ({ baseline: firstBase + i * lead, line })) };
+  const risk: TextBlock = { font: rFont, color: palette.muted, hlColor: palette.muted, x: align === 'center' ? W / 2 : ps.side, align, lines: lines.map((line, i) => ({ baseline: firstBase + i * lead, line })) };
   return { risk, top: firstBase - CAP * rFont.size };
 }
 
 /** The headline, the line below it and the small label above it, as large as `room` allows, set from `top`. */
-function posterWords(spec: CardSpec, x: number, width: number, room: number, sizes: number[], maxLines: number, palette: Palette, measure: Measure, align: TextBlock['align'] = 'left', subSize = 30) {
+function posterWords(spec: CardSpec, x: number, width: number, room: number, sizes: number[], maxLines: number, palette: Palette, measure: Measure, align: TextBlock['align'] = 'left', subSize = 30, labelSize = 18) {
   const label = parseHighlight(spec.eyebrow).map(r => r.text).join('').replace(/\s+/g, ' ').trim().toUpperCase();
-  const labelSize = 18;
   const set = (size: number, top: number) => {
     let y = top;
     let eyebrow: TextBlock | null = null;
     if (label) {
       eyebrow = monoBlock([label], labelSize, x, y, align, palette.muted, measure);
-      y += CAP * labelSize + Math.max(22, size * 0.3);
+      y += CAP * labelSize + Math.max(22, size * 0.32);
     }
     const head = setBlock(runsOf(spec.headline), headlineFont(size, 400), x, y, width, palette.text, palette.hl, measure, align);
     y += head.height;
     let sub: ReturnType<typeof setBlock> | null = null;
     if (spec.sub.trim()) {
-      sub = setBlock(runsOf(spec.sub), { family: 'sans', weight: 400, size: subSize, tracking: trackingFor(subSize) }, x, y + Math.max(18, size * 0.22), Math.min(width, subSize * 24), palette.muted, palette.text, measure, align);
-      y += Math.max(18, size * 0.22) + sub.height;
+      const gap = Math.max(18, size * 0.26);
+      sub = setBlock(runsOf(spec.sub), { family: 'sans', weight: 400, size: subSize, tracking: trackingFor(subSize) }, x, y + gap, Math.min(width, subSize * 26), palette.muted, palette.text, measure, align);
+      y += gap + sub.height;
     }
     return { eyebrow, headline: head.block, sub: sub?.block ?? null, height: y - top, lines: head.lines, tooWide: head.tooWide || !!sub?.tooWide, rag: head.rag };
   };
+  /* as large as fits: the reference sets its headlines big, two or three lines across the width */
   for (const size of sizes) {
     const w = set(size, 0);
-    if (!w.tooWide && w.lines <= maxLines && w.height <= room && (w.lines < 2 || w.rag >= 0.45)) return { ...w, size, set };
+    if (!w.tooWide && w.lines <= maxLines && w.height <= room && (w.lines < 2 || w.rag >= 0.34)) return { ...w, size, set, overflow: false };
   }
   const size = sizes[sizes.length - 1]!;
   const w = set(size, 0);
-  return { ...w, size, set, overflow: w.height > room || w.lines > maxLines };
+  return { ...w, size, set, overflow: w.height > room || w.lines > maxLines + 1 };
 }
 
-/** Put the picture into a free rectangle of a poster: a chart or diagram straight on the ground, a figure, a framed screenshot. */
-function placePicture(L: CardLayout, spec: CardSpec, A: Rect, quiet = false) {
-  if (A.w < 3 * GRID || A.h < 3 * GRID) return;
+/** Put the picture into a poster: a diagram or a drawing large, running off the edges (`bleed`); a chart or a screenshot inside the margins (`inner`). */
+function placePicture(L: CardLayout, spec: CardSpec, inner: Rect, bleed: Rect, quiet = false) {
+  if (inner.w < 3 * GRID || inner.h < 3 * GRID) return;
   switch (spec.visual) {
     case 'chart':
-      L.chartArea = A;
+      L.chartArea = spec.bleed ? bleed : inner;
       L.chartGhost = quiet;
       break;
     case 'panel':
     case 'corner':
-      L.figureArea = A;
-      L.figureClip = { x: A.x - GRID / 2, y: A.y - GRID / 2, w: A.w + GRID, h: A.h + GRID };
-      L.figureOpacity = quiet ? 0.35 : spec.visual === 'corner' ? 0.85 : 1;
+      L.figureArea = quiet ? inner : { x: bleed.x + bleed.w * 0.04, y: bleed.y, w: bleed.w * 0.92, h: bleed.h };
+      L.figureClip = bleed;
+      L.figureOpacity = quiet ? 0.35 : 1;
       break;
     case 'screenshot':
-      L.frame = fitAspect(A, spec.aspect ?? 1.6);
+      L.frame = fitAspect(inner, spec.aspect ?? 1.6);
       break;
     default:
       break;
   }
 }
 
-/* Data poster: the logo top left, mono details top right; the chart, diagram or figure in the middle; the headline at the foot. */
+/* Data poster: the lockup top left, details top right; the chart, diagram or drawing large in the middle; the headline at the foot, left or centred. */
 function dataPosterLayout(spec: CardSpec, measure: Measure): CardLayout {
   const { width: W, height: H } = CARD_SIZES[spec.size];
   const palette = spec.visual === 'photo' ? PHOTO_PALETTE : PALETTES[spec.ground];
-  const scale = SCALES[spec.size];
+  const ps = posterScale(W, H);
   const wide = spec.size === 'landscape';
-  const inner = W - 2 * MARGIN;
-  const lh = POSTER_LOGO;
+  const S = ps.side;
+  const lh = ps.logo;
   const kind: 'lockup' | 'mark' = spec.logo === 'mark' ? 'mark' : 'lockup';
   const lw = kind === 'lockup' ? lh * LOCKUP_RATIO : lh;
   const clear = Math.ceil(CLEAR * lh);
-  const logo: LogoPlace = { kind, x: MARGIN, y: MARGIN, w: lw, h: lh, clear };
+  const logo: LogoPlace = { kind, x: S, y: ps.top, w: lw, h: lh, clear };
   const L = emptyLayout(spec, palette, logo);
-  /* details top right, clear of the logo */
-  const dSize = DETAIL[spec.size];
-  const dl = detailLines(spec);
-  const room = inner - lw - clear - GRID;
-  const fitted = dl.map(t => {
+  /* details top right, clear of the logo, their first line level with it */
+  const room = W - 2 * S - lw - clear - GRID / 2;
+  const fitted = detailLines(spec).map(t => {
     let s = t;
-    while (s.length > 3 && measure(s, monoFont(dSize)) > room) s = s.slice(0, -2).trimEnd() + '…';
+    while (s.length > 3 && measure(s, monoFont(ps.detail)) > room) s = s.slice(0, -2).trimEnd() + '…';
     return s;
   });
-  L.details = monoBlock(fitted, dSize, W - MARGIN, MARGIN + 2, 'right', palette.muted, measure);
-  const headerBottom = Math.max(MARGIN + lh + clear, L.details ? L.details.lines.at(-1)!.baseline + DESC * dSize : 0);
-  /* the risk line along the bottom, the words above it */
-  const r = bottomRisk(spec, W, H, scale, palette, measure, 'left');
+  L.details = monoBlock(fitted, ps.detail, W - S, ps.top + 2, 'right', palette.muted, measure);
+  const headerBottom = Math.max(ps.top + lh + clear, L.details ? L.details.lines.at(-1)!.baseline + DESC * ps.detail : 0);
+  /* the words at the foot: the risk line last, the headline above it */
+  const centred = spec.side === 'right';
+  const colW = wide ? Math.round(W * 0.46) : W - 2 * S;
+  const r = bottomRisk(spec, W, H, ps, palette, measure, centred && !wide ? 'center' : 'left', wide ? colW : W - 2 * S);
   L.risk = r.risk;
-  const wordsBottom = r.top - (r.risk ? GRID / 2 : 0);
-  const colW = wide ? Math.round(W * 0.42) : Math.round(inner * 0.94);
-  const sizes = wide ? range(92, 40, 2) : spec.size === 'square' ? range(100, 44, 2) : range(108, 46, 2);
-  const maxRoom = wide ? wordsBottom - headerBottom - GRID : Math.round(H * (spec.visual === 'none' || spec.visual === 'photo' ? 0.55 : 0.34));
-  const words = posterWords(spec, MARGIN, colW, maxRoom, sizes, 3, palette, measure);
+  const wordsBottom = r.risk ? r.top - Math.round(S * 0.7) : H - Math.round(S * 1.2);
+  const share = spec.visual === 'none' || spec.visual === 'photo' ? 0.62 : 0.36;
+  const maxRoom = wide ? wordsBottom - headerBottom - GRID : Math.round(H * share);
+  const x = centred && !wide ? W / 2 : S;
+  const words = posterWords(spec, x, colW, maxRoom, ps.head, 3, palette, measure, centred && !wide ? 'center' : 'left', ps.sub, ps.detail);
   const top = wordsBottom - words.height;
   const w = words.set(words.size, top);
   L.eyebrow = w.eyebrow;
   L.headline = w.headline;
   L.sub = w.sub;
-  L.overflow = !!(words as { overflow?: boolean }).overflow;
-  L.column = { x: MARGIN, y: top, w: colW, h: words.height };
-  /* the picture: the middle (portrait, square) or the right half (landscape) */
-  const heroTop = snapUp(headerBottom + GRID / 2);
-  const A: Rect = wide ? { x: MARGIN + colW + GRID, y: heroTop, w: W - MARGIN - (MARGIN + colW + GRID), h: r.top - GRID / 2 - heroTop } : { x: MARGIN, y: heroTop, w: inner, h: snapDown(top - GRID) - heroTop };
-  placePicture(L, spec, A);
+  L.overflow = words.overflow;
+  L.column = { x: centred && !wide ? S : S, y: top, w: colW, h: words.height };
+  /* the picture: the middle (portrait, square), the right half (landscape) */
+  const heroTop = Math.round(headerBottom + S * 0.6);
+  if (wide) {
+    const x0 = S + colW + GRID;
+    placePicture(L, spec, { x: x0, y: heroTop, w: W - S - x0, h: H - S - heroTop }, { x: x0 - GRID / 2, y: heroTop, w: W - x0 + GRID / 2, h: H - heroTop });
+  } else {
+    const bottom = Math.round(top - S * 0.6);
+    placePicture(L, spec, { x: S, y: heroTop, w: W - 2 * S, h: bottom - heroTop }, { x: 0, y: heroTop, w: W, h: bottom - heroTop });
+  }
   return L;
 }
 
-/* Quiet poster: the logo and a short headline centred at the top, an empty field, one small mark to rest on. */
+/* Quiet poster: the lockup and a short headline centred at the top, open space, one small mark to rest on. */
 function quietLayout(spec: CardSpec, measure: Measure): CardLayout {
   const { width: W, height: H } = CARD_SIZES[spec.size];
   const palette = spec.visual === 'photo' ? PHOTO_PALETTE : PALETTES[spec.ground];
   const scale = SCALES[spec.size];
+  const ps = posterScale(W, H);
   const wide = spec.size === 'landscape';
-  const lh = POSTER_LOGO;
+  const S = ps.side;
+  const lh = ps.logo;
   const kind: 'lockup' | 'mark' = spec.logo === 'mark' ? 'mark' : 'lockup';
   const lw = kind === 'lockup' ? lh * LOCKUP_RATIO : lh;
   const clear = Math.ceil(CLEAR * lh);
-  const logo: LogoPlace = { kind, x: Math.round(W / 2 - lw / 2), y: MARGIN + GRID / 2, w: lw, h: lh, clear };
+  /* centred, or a statement set large at the top left */
+  const left = spec.side === 'right';
+  const logo: LogoPlace = { kind, x: left ? S : Math.round(W / 2 - lw / 2), y: ps.top, w: lw, h: lh, clear };
   const L = emptyLayout(spec, palette, logo);
-  const r = bottomRisk(spec, W, H, scale, palette, measure, 'center');
+  const r = bottomRisk(spec, W, H, ps, palette, measure, left ? 'left' : 'center');
   L.risk = r.risk;
-  /* the number top right; the details centred above the risk line */
   L.number = topNumber(spec, W, scale, palette, measure);
   const dl = spec.details.split(/\n/).map(l => l.replace(/\s+/g, ' ').trim().toUpperCase()).filter(Boolean).slice(0, 2);
-  let bottom = r.top - (r.risk ? GRID / 2 : 0);
+  let bottom = r.risk ? r.top - Math.round(S * 0.6) : H - S;
   if (dl.length) {
-    const d = DETAIL[spec.size];
+    const d = ps.detail;
     const lead = Math.round(d * 1.35);
     const top = bottom - (dl.length - 1) * lead - CAP * d - DESC * d;
-    L.details = monoBlock(dl, d, W / 2, top, 'center', palette.muted, measure);
+    L.details = monoBlock(dl, d, left ? S : W / 2, top, left ? 'left' : 'center', palette.muted, measure);
     bottom = top - GRID / 2;
   }
-  const width = Math.round(W * (wide ? 0.5 : 0.66));
-  const sizes = wide ? range(64, 36, 2) : range(72, 38, 2);
-  const top = logo.y + lh + clear + GRID / 2;
-  const words = posterWords(spec, W / 2, width, Math.round(H * 0.3), sizes, 3, palette, measure, 'center', 26);
+  const width = left ? Math.round(W * (wide ? 0.62 : 1) - (wide ? 0 : 2 * S)) : Math.round(W * (wide ? 0.56 : 0.76));
+  const m = Math.min(W, H);
+  const sizes = left ? range(Math.round(m * 0.1), Math.round(m * 0.05), 2) : range(Math.round(m * 0.075), Math.round(m * 0.042), 2);
+  const top = logo.y + lh + clear + Math.round(S * (left ? 0.9 : 0.5));
+  const words = posterWords(spec, left ? S : W / 2, width, Math.round(H * (left ? 0.42 : 0.32)), sizes, 3, palette, measure, left ? 'left' : 'center', ps.sub, ps.detail);
   const w = words.set(words.size, top);
   L.eyebrow = w.eyebrow;
   L.headline = w.headline;
   L.sub = w.sub;
-  L.overflow = !!(words as { overflow?: boolean }).overflow;
-  L.column = { x: W / 2 - width / 2, y: top, w: width, h: words.height };
-  const fieldTop = snapUp(top + words.height + GRID);
-  const field: Rect = { x: MARGIN, y: fieldTop, w: W - 2 * MARGIN, h: bottom - GRID / 2 - fieldTop };
-  if (spec.visual === 'none' || spec.visual === 'photo') L.focal = { x: Math.round(W / 2), y: Math.round(fieldTop + field.h * (wide ? 0.55 : 0.6)) };
-  else placePicture(L, spec, field, spec.visual !== 'screenshot');
+  L.overflow = words.overflow;
+  L.column = { x: left ? S : W / 2 - width / 2, y: top, w: width, h: words.height };
+  const fieldTop = Math.round(top + words.height + S);
+  const field: Rect = { x: S, y: fieldTop, w: W - 2 * S, h: bottom - S * 0.5 - fieldTop };
+  if (spec.visual === 'none' || spec.visual === 'photo') L.focal = { x: Math.round(left ? W * 0.7 : W / 2), y: Math.round(fieldTop + field.h * (wide ? 0.55 : 0.62)) };
+  /* a diagram that spreads out fills the field at full strength (like the reference's ray burst); anything else sits back */
+  else placePicture(L, spec, field, { x: 0, y: fieldTop, w: W, h: field.h }, spec.visual !== 'screenshot' && !spec.bleed);
   return L;
 }
 
-/* Product poster: a mono row across the top, the headline under it, the product drawn below; the logo signs off at the foot. */
+/* Product poster: a band of mono capitals across the top, a large headline under it, the product drawn below; the logo signs off at the foot. */
 function productLayout(spec: CardSpec, measure: Measure): CardLayout {
   const { width: W, height: H } = CARD_SIZES[spec.size];
   const palette = spec.visual === 'photo' ? PHOTO_PALETTE : PALETTES[spec.ground];
   const scale = SCALES[spec.size];
+  const ps = posterScale(W, H);
   const wide = spec.size === 'landscape';
-  const inner = W - 2 * MARGIN;
-  const f = foot(spec, { x: MARGIN, w: inner, bottom: H - MARGIN }, scale, palette, measure);
+  const S = ps.side;
+  const inner = W - 2 * S;
+  const f = foot(spec, { x: S, w: inner, bottom: H - S }, scale, palette, measure);
   const L = emptyLayout(spec, palette, f.logo);
   L.number = f.number;
   L.risk = f.risk;
   L.logoFellBack = f.fellBack;
-  /* the row: items spread across the width */
+  /* the band: items spread across it */
   const items = spec.details
     .split(/\n|·/)
     .map(l => l.replace(/\s+/g, ' ').trim().toUpperCase())
     .filter(Boolean)
     .slice(0, 5);
-  let top = MARGIN;
+  let top = ps.top;
   if (items.length) {
-    const d = DETAIL[spec.size] - 1;
+    const d = ps.detail - 1;
     const font = monoFont(d);
+    const bandH = Math.round(d * 2.5);
+    const bandX = Math.round(S * 0.6);
+    const pad = Math.round(d * 0.9);
+    L.band = { x: bandX, y: Math.round(S * 0.6), w: W - 2 * bandX, h: bandH };
+    const avail = L.band.w - 2 * pad;
     const widths = items.map(t => measure(t, font));
     const total = widths.reduce((a, b) => a + b, 0);
-    const gap = items.length > 1 ? Math.max(GRID / 2, (inner - total) / (items.length - 1)) : 0;
+    const gap = items.length > 1 ? Math.max(GRID / 2, (avail - total) / (items.length - 1)) : 0;
     let x = 0;
     const segments = items.map((t, i) => {
       const seg = { text: t, hl: false, x };
       x += widths[i]! + gap;
       return seg;
     });
-    const line: Line = { text: items.join(' '), width: Math.min(inner, x - gap), segments, para: 0 };
-    L.details = { font, color: palette.muted, hlColor: palette.muted, x: MARGIN, lines: [{ baseline: MARGIN + CAP * d, line }] };
-    top = MARGIN + d + GRID;
+    const line: Line = { text: items.join(' '), width: Math.min(avail, x - gap), segments, para: 0 };
+    L.details = { font, color: palette.muted, hlColor: palette.muted, x: bandX + pad, lines: [{ baseline: L.band.y + bandH / 2 + (CAP * d) / 2, line }] };
+    top = L.band.y + bandH + Math.round(S * 0.9);
   }
-  const sizes = wide ? range(96, 44, 2) : range(112, 48, 2);
-  const words = posterWords(spec, MARGIN, wide ? Math.round(W * 0.5) : Math.round(inner * 0.92), Math.round(H * (wide ? 0.6 : 0.34)), sizes, 3, palette, measure);
+  const m = Math.min(W, H);
+  const sizes = range(Math.round(m * 0.13), Math.round(m * 0.05), 2);
+  const colW = wide ? Math.round(W * 0.5) : inner;
+  const words = posterWords(spec, S, colW, Math.round(H * (wide ? 0.62 : 0.36)), sizes, 3, palette, measure, 'left', ps.sub, ps.detail);
   const w = words.set(words.size, top);
   L.eyebrow = w.eyebrow;
   L.headline = w.headline;
   L.sub = w.sub;
-  L.overflow = !!(words as { overflow?: boolean }).overflow;
-  L.column = { x: MARGIN, y: top, w: inner, h: words.height };
-  const A: Rect = wide
-    ? { x: Math.round(W * 0.5) + MARGIN + GRID / 2, y: top, w: W - MARGIN - (Math.round(W * 0.5) + MARGIN + GRID / 2), h: f.top - GRID / 2 - top }
-    : { x: MARGIN, y: snapUp(top + words.height + GRID), w: inner, h: f.top - GRID / 2 - snapUp(top + words.height + GRID) };
-  placePicture(L, spec, A);
+  L.overflow = words.overflow;
+  L.column = { x: S, y: top, w: colW, h: words.height };
+  if (wide) {
+    const x0 = S + colW + GRID;
+    const A: Rect = { x: x0, y: top, w: W - S - x0, h: f.top - GRID / 2 - top };
+    placePicture(L, spec, A, { ...A, w: W - x0 });
+  } else {
+    const y0 = Math.round(top + words.height + S);
+    const A: Rect = { x: S, y: y0, w: inner, h: f.top - GRID / 2 - y0 };
+    placePicture(L, spec, A, { x: 0, y: y0, w: W, h: A.h });
+  }
   return L;
 }

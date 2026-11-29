@@ -95,14 +95,14 @@ export function examplePosts(): Thread {
     numberCards: false,
     posts: [
       newPost({
-        headline: 'Options on every market, *every hour.*',
+        headline: 'Options on every market, every hour.',
         text: 'Options on every market, every hour.\n\nOptions involve risk. Closed beta, invite required.',
         visual: 'chart',
         chart: { ...DEFAULT_CHART, kind: 'wheel', ...exampleChart('wheel') },
         details: 'Implied volatility\nOct 2026',
       }),
       newPost({
-        headline: 'Every market, *one account.*',
+        headline: 'Every market, one account.',
         text: 'Stocks, indices, crypto and compute, all from one margin account.',
         visual: 'chart',
         ground: 'night',
@@ -110,7 +110,7 @@ export function examplePosts(): Thread {
         details: 'Stocks, crypto, compute\nOne margin account',
       }),
       newPost({
-        headline: 'Listed options are closed *81%* of the week.',
+        headline: 'Listed options are closed 81% of the week.',
         text: 'Listed options are closed 81% of the week. Strike is open 168 hours.',
         visual: 'panel',
         figure: { kind: 'library', id: 'drawn-mark' },

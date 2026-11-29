@@ -1023,6 +1023,26 @@ function Inspector({
           </select>
         </div>
         {post.layout !== 'standard' && <div className="tp-hint">{LAYOUT_OPTIONS.find(o => o.value === post.layout)?.title}.{post.layout === 'hero' ? ' The number in the headline sets huge; a chart sits faintly behind it.' : post.layout === 'split' ? ' A comma or a line break in the headline marks where it splits.' : post.layout === 'card' ? ' The line below continues the headline in gray.' : ''}</div>}
+        {(post.layout === 'poster' || post.layout === 'quiet') && (
+          <div className="row">
+            <span className="label">Words</span>
+            <Seg
+              value={post.side}
+              options={
+                post.layout === 'poster'
+                  ? [
+                      { value: 'left', label: 'Left' },
+                      { value: 'right', label: 'Centered' },
+                    ]
+                  : [
+                      { value: 'left', label: 'Centered' },
+                      { value: 'right', label: 'Large, left' },
+                    ]
+              }
+              onChange={side => set({ side })}
+            />
+          </div>
+        )}
         {post.layout === 'standard' && (post.visual === 'none' || post.visual === 'photo') && (
           <div className="row">
             <span className="label">Words</span>

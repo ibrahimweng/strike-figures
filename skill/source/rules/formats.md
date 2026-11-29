@@ -13,21 +13,22 @@
 
 ## Posts and threads (X, Instagram, LinkedIn)
 - **The poster system (the default for posts):** four zones, always in the same places.
-  - *Header:* the lockup top left; small details top right in Geist Mono capitals ("ABOUT 80 UNDERLYINGS / OPEN 168 H A WEEK"), one item per line.
-  - *Hero:* a chart, diagram, dotted or line illustration, or screenshot in the middle, straight on the ground (no box), clear of the header.
-  - *Headline:* two or three lines at the foot, bottom left, in Geist Regular, large; one phrase highlighted.
+  - *Header:* the lockup top left, about 4% of the card's shorter side tall; small details top right in Geist Mono capitals about 1.8% ("ABOUT 80 UNDERLYINGS / OPEN 168 H A WEEK"), one item per line.
+  - *Hero:* a chart, diagram, dotted or line illustration, or screenshot in the middle, straight on the ground (no box). Diagrams and drawings are large and may run off the card's sides; their labels stay inside the margins. Charts and screenshots stay inside the margins.
+  - *Headline:* large, 6–10% of the shorter side, two or three lines filling the width, in Geist Regular, at the foot: left, or centered over a centered picture. Plain: the accent lives in the data, not in the words.
   - *Foot:* the risk line, small.
-  - Variants: *Data poster* (the four zones); *Quiet* (lockup and a short headline centered at the top, open space, one small mark in the highlight); *Product* (a row of mono capitals across the top, the headline under it, the product drawn below as line art: a table card, a flow, a timeline; the lockup at the foot).
+  - Margins about 5% of the shorter side at the sides and foot, a little more at the top.
+  - Variants: *Data poster* (the four zones); *Quiet* (the lockup and a short headline centered at the top, or a statement set large at the top left; open space; one small mark in the accent, or a ray burst filling the space); *Product* (a band of mono capitals across the top, a very large headline under it, the product drawn below as line art: a table card, a flow, a timeline; the lockup at the foot).
   - Grounds: black, night (#04211A), white, pale mint (#EBFBF2) or the green gradient. One accent per poster, on the path or number that matters; everything else faint.
 - **Size from the picture:** a wide screenshot or chart → 16:9; a tall one → 4:5; an illustration or words alone → any, 1:1 by default. Never A4.
 - **Hierarchy:** the headline is the largest, highest-contrast thing on the card. Then the picture, then the sub; the logo, post number and risk line stay quiet. An illustration never outweighs the headline: draw it quieter or crop it off an edge.
-- **Words:** an optional eyebrow (a few words); the headline (required, about 8 words, sentence case); an optional sub (one sentence). One phrase in the headline is highlighted, usually the number or the claim: green on black, deep on light, ground black on the green gradient.
+- **Words:** an optional eyebrow (a few words); the headline (required, about 8 words, sentence case); an optional sub (one sentence). In the brand book's layouts one phrase in the headline is highlighted, usually the number or the claim: green on black, deep on light, ground black on the green gradient. In the poster system the headline stays plain and the accent marks the data.
 - **Type:** the headline sets as large as its space allows, with line height and tracking from the chart in type.md; when the words stand alone they set larger, up to 3 lines.
 - **One picture, or none:**
   - *Illustration:* a line illustration beside the words (16:9) or under them (1:1, 4:5), on its own panel; or bleeding off a corner, cropped and dimmer. Pick the one that says the headline (a clock for hours, a globe for markets, a shield for custody).
   - *Screenshot (analytics):* as it is, in a frame (12–16 px corners, 1 px hairline), never recolored or redrawn; crop to the part that matters. A tall one sits beside the words at full height.
   - *Photo:* fills the card, cropped on its subject, toned down so the words read; the logo is white.
-- **Logo:** one, in a bottom corner on the grid, with clear space of 0.37 × the mark's height on every side: nothing touches or overlaps it. The lockup when it fits; the mark alone when space is tight, never a squeezed lockup. The version for the ground: 3D green on black, 3D black on light, flat white on the green gradient and on photos.
+- **Logo:** one, top left in the poster system, in a bottom corner in the brand book's layouts, with clear space of 0.37 × the mark's height on every side: nothing touches or overlaps it. The lockup when it fits; the mark alone when space is tight, never a squeezed lockup. The version for the ground: 3D green on black, 3D black on light, flat white on the green gradient and on photos.
 - **Foot:** in a thread, the post number ("2/5") sits opposite the logo. The risk line is on single posts and the last post of a thread, on by default.
 - **Grid:** 50 px cells, 50 px margins; edges of text, panels and frames on the grid.
 - **Poster layouts for posts** (from the brand book):

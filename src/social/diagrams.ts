@@ -100,46 +100,73 @@ function counter(ctx: CanvasRenderingContext2D, ink: DiagramInk, stat: string, x
 
 /* ---------- network ---------- */
 
-function network(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: DiagramInk, k: number, label: number) {
+function network(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: DiagramInk, k: number, label: number, m: number) {
   const n = c.rows.length;
   if (!n) return;
   const hl = highlightOf(c);
-  const top = counter(ctx, ink, c.stat, A.x, A.y, label * 0.8, k, 1);
+  const top = counter(ctx, ink, c.stat, A.x + m, A.y, label * 0.8, k, 1);
   const cs = label * 0.74;
-  const cx = A.x + A.w / 2;
+  /* large and a little right of centre, like the reference: it may run off the right edge */
+  const R = Math.min(A.w * (m ? 0.47 : 0.45), (A.h - top) / 2);
+  const cx = A.x + A.w * (m ? 0.54 : 0.5);
   const cy = A.y + top + (A.h - top) / 2;
-  const R = Math.min(A.w * 0.95, A.h - top) / 2 - label * 0.6;
   const max = Math.max(1e-9, ...c.rows.map(r => r.value));
   const branches = c.rows.map((row, i) => {
     const a = -Math.PI / 2 + (TAU * (i + 0.5)) / n + (rand(i, 2) - 0.5) * 0.25;
-    const d = R * (0.42 + 0.14 * rand(i, 3));
-    const kids = Math.max(3, Math.min(13, Math.round(3 + 10 * Math.sqrt(Math.max(0, row.value) / max))));
+    const d = R * (0.36 + 0.12 * rand(i, 3));
+    const kids = Math.max(4, Math.min(16, Math.round(4 + 12 * Math.sqrt(Math.max(0, row.value) / max))));
     return { row, i, a, x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, kids };
   });
-  /* children first, faint, fanned around each branch */
+  /* children, fanned round each branch; some carry a few grandchildren further out; some are unconfirmed (dashed rings) */
   for (const b of branches) {
     const on = b.i === hl;
-    const spread = Math.min(1.3, (TAU / n) * 0.85);
+    const spread = Math.min(1.5, (TAU / n) * 0.95);
     for (let j = 0; j < b.kids; j++) {
       const t = b.kids === 1 ? 0.5 : j / (b.kids - 1);
-      const a = b.a - spread / 2 + spread * t;
-      const d = R * (0.86 + 0.14 * rand(b.i, j, 7));
+      const a = b.a - spread / 2 + spread * t + (rand(b.i, j, 5) - 0.5) * 0.08;
+      const d = R * (0.66 + 0.16 * rand(b.i, j, 7));
       const g = Math.max(0, Math.min(1, k * 1.6 - 0.4 - (b.i / n) * 0.3));
       const x = cx + Math.cos(a) * d;
       const y = cy + Math.sin(a) * d;
-      const ex = b.x + (x - b.x) * g;
-      const ey = b.y + (y - b.y) * g;
-      ctx.strokeStyle = on ? ink.hl : ink.line;
-      ctx.globalAlpha = on ? 0.9 : 1;
-      ctx.lineWidth = 1;
-      ctx.setLineDash(on ? [] : [3, 4]);
+      const lit = on && j % 3 === 0;
+      ctx.strokeStyle = lit ? ink.hl : ink.line;
+      ctx.lineWidth = lit ? 1.6 : 1;
+      ctx.setLineDash(lit ? [] : [3, 4]);
       ctx.beginPath();
       ctx.moveTo(b.x, b.y);
-      ctx.lineTo(ex, ey);
+      ctx.lineTo(b.x + (x - b.x) * g, b.y + (y - b.y) * g);
       ctx.stroke();
       ctx.setLineDash([]);
-      ctx.globalAlpha = 1;
-      if (g > 0.95) node(ctx, x, y, on && j % 2 === 0 ? 6 : 4.5, on ? ink.hl : ink.line, on && j % 2 === 0, ink.ground);
+      if (g < 0.95) continue;
+      const dashed = !lit && rand(b.i, j, 9) > 0.72;
+      if (dashed) {
+        ctx.strokeStyle = ink.line;
+        ctx.setLineDash([2, 3]);
+        ctx.beginPath();
+        ctx.arc(x, y, 8, 0, TAU);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else node(ctx, x, y, lit ? 9 : 4.5, lit ? ink.hl : ink.muted, lit, ink.ground);
+      /* grandchildren */
+      const gk = Math.floor(rand(b.i, j, 11) * 4);
+      for (let q = 0; q < gk; q++) {
+        const aa = a + (q - (gk - 1) / 2) * 0.07;
+        const dd = d + R * (0.14 + 0.1 * rand(b.i, j, 13 + q));
+        const gx = cx + Math.cos(aa) * dd;
+        const gy = cy + Math.sin(aa) * dd;
+        ctx.strokeStyle = ink.line;
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(gx, gy);
+        ctx.stroke();
+        ctx.fillStyle = lit ? ink.hl : ink.muted;
+        ctx.globalAlpha = lit ? 0.9 : 0.6;
+        ctx.beginPath();
+        ctx.arc(gx, gy, 2.4, 0, TAU);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
     }
   }
   /* the branches and their labels */
@@ -147,21 +174,25 @@ function network(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: Diag
     const on = b.i === hl;
     const g = Math.max(0, Math.min(1, k * 1.5 - (b.i / n) * 0.3));
     ctx.strokeStyle = on ? ink.hl : ink.muted;
-    ctx.lineWidth = on ? 2.5 : 1.2;
+    ctx.lineWidth = on ? 3 : 1.2;
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.lineTo(cx + (b.x - cx) * g, cy + (b.y - cy) * g);
     ctx.stroke();
     if (g < 0.95) continue;
-    node(ctx, b.x, b.y, on ? 13 : 9, on ? ink.hl : ink.muted, on, ink.ground);
+    node(ctx, b.x, b.y, on ? 15 : 10, on ? ink.hl : ink.muted, on, ink.ground);
+    const text = `${b.row.label}${b.row.note ? ` ${b.row.note}` : ''}`;
+    const cw = measureChip(ctx, text, cs);
     const right = Math.cos(b.a) >= 0;
-    const lx = b.x + (right ? 1 : -1) * 20;
-    const ly = b.y + (Math.sin(b.a) < -0.3 ? -16 : 22);
-    chip(ctx, ink, `${b.row.label}${b.row.note ? ` ${b.row.note}` : ''}`, right ? lx : lx - measureChip(ctx, `${b.row.label}${b.row.note ? ` ${b.row.note}` : ''}`, cs), ly, cs, on);
+    let lx = right ? b.x + 22 : b.x - 22 - cw;
+    /* keep the chip on the card, inside the margins */
+    lx = Math.max(A.x + m, Math.min(A.x + A.w - m - cw, lx));
+    const ly = b.y + (Math.sin(b.a) < -0.3 ? -20 : 26);
+    chip(ctx, ink, text, lx, ly, cs, on);
   }
   /* the hub */
-  node(ctx, cx, cy, 26, ink.hl, false, ink.ground);
-  node(ctx, cx, cy, 10, ink.hl, true, ink.ground);
+  node(ctx, cx, cy, 30, ink.hl, false, ink.ground);
+  node(ctx, cx, cy, 12, ink.hl, true, ink.ground);
 }
 
 function measureChip(ctx: CanvasRenderingContext2D, label: string, size: number) {
@@ -171,65 +202,82 @@ function measureChip(ctx: CanvasRenderingContext2D, label: string, size: number)
 
 /* ---------- burst ---------- */
 
-function burst(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: DiagramInk, k: number, label: number) {
-  const n = c.rows.length;
+function burst(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: DiagramInk, k: number, label: number, m: number) {
   const hl = highlightOf(c);
+  const n = c.rows.length;
   const ox = A.x + A.w / 2;
-  const oy = A.y + A.h - 18;
-  const R = Math.min(A.h - label * 2, A.w * 0.62);
-  const rays = 40;
-  /* the faint fan */
+  const oy = A.y + A.h - 26;
+  /* the fan reaches the top corners of the area, so it fills it, like the reference */
+  const R = Math.min(Math.hypot(A.w / 2, A.h) * 0.98, A.h * 1.6);
+  const rays = 72;
   for (let i = 0; i <= rays; i++) {
     const a = Math.PI + (Math.PI * i) / rays;
-    const len = R * (0.55 + 0.45 * rand(i, 11)) * k;
+    const len = R * (0.45 + 0.55 * rand(i, 11)) * k;
     ctx.strokeStyle = ink.line;
     ctx.lineWidth = 1;
     ctx.setLineDash([2, 5]);
     ctx.beginPath();
-    ctx.moveTo(ox + Math.cos(a) * 30, oy + Math.sin(a) * 30);
+    ctx.moveTo(ox + Math.cos(a) * 34, oy + Math.sin(a) * 34);
     ctx.lineTo(ox + Math.cos(a) * len, oy + Math.sin(a) * len);
     ctx.stroke();
     ctx.setLineDash([]);
-    /* a few small event dots on the faint rays */
-    if (rand(i, 12) > 0.55 && k > 0.6) {
-      const d = len * (0.4 + 0.5 * rand(i, 13));
-      ctx.fillStyle = ink.muted;
+    if (k < 0.6) continue;
+    /* events along the rays: small dots, a few in the accent */
+    const dots = 1 + Math.floor(rand(i, 12) * 3);
+    for (let j = 0; j < dots; j++) {
+      const d = len * (0.25 + 0.7 * rand(i, j, 13));
+      const accent = rand(i, j, 14) > 0.8;
+      ctx.fillStyle = accent ? ink.hl : ink.muted;
+      ctx.globalAlpha = accent ? 0.9 : 0.7;
       ctx.beginPath();
-      ctx.arc(ox + Math.cos(a) * d, oy + Math.sin(a) * d, 2.5, 0, TAU);
+      ctx.arc(ox + Math.cos(a) * d, oy + Math.sin(a) * d, accent ? 3.5 : 2.4, 0, TAU);
       ctx.fill();
+      ctx.globalAlpha = 1;
     }
   }
-  /* the rows: labelled dots, ordered along the fan by value */
-  const max = Math.max(1e-9, ...c.rows.map(r => r.value));
-  const min = Math.min(0, ...c.rows.map(r => r.value));
+  /* the rows: labelled dots, in order of value along the fan, evenly spaced, alternating near and far so no two labels meet */
+  const order = c.rows.map((r, i) => ({ v: r.value, i })).sort((p, q) => p.v - q.v || p.i - q.i);
+  const rank = new Map(order.map((o, j) => [o.i, j]));
   c.rows.forEach((row, i) => {
     const on = i === hl;
-    const s = n === 1 ? 0.5 : (row.value - min) / Math.max(1e-9, max - min);
-    const a = Math.PI + Math.PI * (0.08 + 0.84 * s);
-    const d = R * (0.5 + 0.38 * rand(i, 21)) * k;
+    const j = rank.get(i) ?? i;
+    const s = n === 1 ? 0.5 : j / (n - 1);
+    const a = Math.PI + Math.PI * (0.1 + 0.8 * s);
+    const reach = Math.min(R, A.h - label * 1.6);
+    const d = reach * (j % 2 === 0 ? 0.52 : 0.8) * (0.96 + 0.08 * rand(i, 21)) * k;
     const x = ox + Math.cos(a) * d;
     const y = oy + Math.sin(a) * d;
     ctx.strokeStyle = on ? ink.hl : ink.muted;
-    ctx.lineWidth = on ? 2 : 1;
+    ctx.lineWidth = on ? 2.2 : 1.2;
     ctx.beginPath();
-    ctx.moveTo(ox + Math.cos(a) * 30, oy + Math.sin(a) * 30);
+    ctx.moveTo(ox + Math.cos(a) * 34, oy + Math.sin(a) * 34);
     ctx.lineTo(x, y);
     ctx.stroke();
     if (k < 0.95) return;
-    node(ctx, x, y, on ? 9 : 6, on ? ink.hl : ink.text, true, ink.ground);
+    node(ctx, x, y, on ? 10 : 6.5, on ? ink.hl : ink.text, true, ink.ground);
     const ls = label * 0.74;
     mono(ctx, ls);
+    const t1 = up(row.label);
+    const t2 = row.note || c.prefix || c.suffix ? up(row.note || formatValue(c, row.value)) : '';
+    const tw = Math.max(ctx.measureText(t1).width, t2 ? ctx.measureText(t2).width : 0);
+    /* the label beside its dot, on the outer side; on the other side when there's no room; never over the dot */
+    const lo = A.x + m;
+    const hi = A.x + A.w - m;
+    let right = x >= ox;
+    if (right && x + 16 + tw > hi) right = false;
+    if (!right && x - 16 - tw < lo) right = true;
+    let tx = right ? x + 16 : x - 16;
+    if (right && tx + tw > hi) tx = Math.max(x + 16, hi - tw);
     ctx.fillStyle = on ? ink.hl : ink.text;
-    const right = x >= ox;
-    say(ctx, up(row.label), x + (right ? 16 : -16), y - 4, right ? 'left' : 'right');
-    if (row.note || c.prefix || c.suffix) {
+    say(ctx, t1, tx, y - 5, right ? 'left' : 'right');
+    if (t2) {
       ctx.fillStyle = ink.muted;
-      say(ctx, up(row.note || formatValue(c, row.value)), x + (right ? 16 : -16), y + ls + 4, right ? 'left' : 'right');
+      say(ctx, t2, tx, y + ls + 3, right ? 'left' : 'right');
     }
   });
   /* the origin: rings round a dot */
-  for (const r of [10, 22]) {
-    ctx.strokeStyle = r === 10 ? ink.text : ink.muted;
+  for (const r of [11, 24]) {
+    ctx.strokeStyle = r === 11 ? ink.text : ink.muted;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(ox, oy, r, 0, TAU);
@@ -237,13 +285,14 @@ function burst(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: Diagra
   }
   ctx.fillStyle = ink.text;
   ctx.beginPath();
-  ctx.arc(ox, oy, 4, 0, TAU);
+  ctx.arc(ox, oy, 4.5, 0, TAU);
   ctx.fill();
 }
 
 /* ---------- isometric layers ---------- */
 
-function layers(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: DiagramInk, k: number, label: number) {
+function layers(ctx: CanvasRenderingContext2D, c: ChartSpec, A0: Rect, ink: DiagramInk, k: number, label: number, m: number) {
+  const A = { x: A0.x + m, y: A0.y, w: A0.w - 2 * m, h: A0.h };
   const rows = c.rows.slice(0, 5);
   const n = rows.length;
   if (!n) return;
@@ -467,7 +516,8 @@ function flow(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: Diagram
 
 const DAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
-function timeline(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: DiagramInk, k: number, label: number) {
+function timeline(ctx: CanvasRenderingContext2D, c: ChartSpec, A0: Rect, ink: DiagramInk, k: number, label: number, m: number) {
+  const A = { x: A0.x + m, y: A0.y, w: A0.w - 2 * m, h: A0.h };
   const rows = c.rows.slice(0, 6);
   const n = rows.length;
   if (!n) return;
@@ -533,18 +583,18 @@ export type DiagramKind = (typeof DIAGRAM_KINDS)[number];
 export const isDiagram = (kind: string): kind is DiagramKind => (DIAGRAM_KINDS as readonly string[]).includes(kind);
 
 /** Draw a diagram into area A. */
-export function drawDiagram(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: DiagramInk, k: number, label: number) {
+export function drawDiagram(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: DiagramInk, k: number, label: number, m = 0) {
   ctx.save();
   ctx.lineCap = 'round';
   switch (c.kind) {
     case 'network':
-      network(ctx, c, A, ink, k, label);
+      network(ctx, c, A, ink, k, label, m);
       break;
     case 'burst':
-      burst(ctx, c, A, ink, k, label);
+      burst(ctx, c, A, ink, k, label, m);
       break;
     case 'layers':
-      layers(ctx, c, A, ink, k, label);
+      layers(ctx, c, A, ink, k, label, m);
       break;
     case 'table':
       table(ctx, c, A, ink, k, label);
@@ -553,7 +603,7 @@ export function drawDiagram(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect
       flow(ctx, c, A, ink, k, label);
       break;
     case 'timeline':
-      timeline(ctx, c, A, ink, k, label);
+      timeline(ctx, c, A, ink, k, label, m);
       break;
   }
   if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';

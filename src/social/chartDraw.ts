@@ -145,6 +145,8 @@ export interface ChartOptions {
   bare?: boolean;
   /** rays stop this far short of the hub, clear of the logo on it */
   hubGap?: number;
+  /** the area runs off the card: keep text this far in from its sides */
+  margin?: number;
 }
 
 /** Draw `c` into panel `P`. */
@@ -182,7 +184,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, c: ChartSpec, P: Rect, 
   const label = Math.round(Math.max(24, Math.min(32, P.w / 26)));
 
   if (isDiagram(c.kind)) {
-    drawDiagram(ctx, c, inner, diagramInk(pal, greenPanel), k, label);
+    drawDiagram(ctx, c, inner, diagramInk(pal, greenPanel), k, label, opts.margin ?? 0);
     if (hasSource) {
       font(ctx, 400, srcSize, SANS, 0);
       ctx.fillStyle = ink.muted;
