@@ -103,10 +103,27 @@ describe('another look', () => {
     const { looksFor } = await import('../src/social/Simple');
     for (const visual of ['none', 'chart', 'panel', 'photo'] as const) {
       const looks = looksFor(newPost({ visual }));
-      expect(looks.length, visual).toBeGreaterThan(4);
-      const keys = looks.map(l => `${l.layout}|${l.ground}|${l.pattern ? l.pattern.kind : '-'}`);
+      expect(looks.length, visual).toBeGreaterThan(3);
+      const keys = looks.map(l => `${l.layout}|${l.side}|${l.pattern ? l.pattern.kind : '-'}`);
       expect(new Set(keys).size, visual).toBe(keys.length);
-      if (visual === 'photo') expect(looks.every(l => l.ground === 'dark')).toBe(true);
+      /* always black, always the poster system */
+      expect(looks.every(l => l.ground === 'dark' && ['poster', 'quiet', 'product'].includes(l.layout!))).toBe(true);
     }
+  });
+});
+
+describe('black posters', () => {
+  it('keeps the poster system on black whatever ground is chosen; the brand book layouts keep theirs', async () => {
+    const { groundOfPost } = await import('../src/social/types');
+    const t: Thread = { kind: 'posts', ground: 'light', size: 'portrait', numberText: false, numberCards: false, posts: [] };
+    for (const layout of ['poster', 'quiet', 'product'] as const) for (const ground of ['light', 'green', 'night', 'mint', null] as const) expect(groundOfPost(t, newPost({ layout, ground })), `${layout}/${ground}`).toBe('dark');
+    expect(groundOfPost(t, newPost({ layout: 'hero', ground: 'green' }))).toBe('green');
+    expect(groundOfPost(t, newPost({ layout: 'standard' }))).toBe('light');
+    for (const tpl of TEMPLATES.filter(x => x.group === 'poster')) expect(tpl.post.ground ?? 'dark', tpl.id).toBe('dark');
+  });
+  it('brings old night and mint posts back as black', () => {
+    const t = fillList({ kind: 'posts', ground: 'night', posts: [newPost({ layout: 'standard', ground: 'mint' })] } as Partial<Thread>, 'posts')!;
+    expect(t.ground).toBe('dark');
+    expect(t.posts[0]!.ground).toBeNull();
   });
 });

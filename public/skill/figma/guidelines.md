@@ -101,8 +101,6 @@ Tailwind classes use the same names (`bg-ground`, `text-ink-2`); see In code bel
 | profit | `--strike-profit` | #3FD4AB | same | Profit: market moves up (gains, buys, bids) |
 | loss | `--strike-loss` | #EE5E74 | same | Loss: market moves down (losses, sells, asks). Red means loss and nothing else |
 | mint | `--strike-mint` | #50EBA0 | same | Poster grounds and the light end of the poster gradient |
-| tint-night | `--strike-tint-night` | #04211A | same | Night: black tinted with Strike green, a poster and post ground. White text, Strike Green highlight, the 3D green logo |
-| tint-mint | `--strike-tint-mint` | #EBFBF2 | same | Pale mint: white tinted with Strike green, a poster and post ground. Ground-black text, Mark Deep highlight, the 3D black logo |
 | data-yellow | `--strike-data-yellow` | #FFEF3C | same | Chart data series only |
 | data-sky | `--strike-data-sky` | #0788F7 | same | Chart data series only |
 | data-purple | `--strike-data-purple` | #976FE6 | same | Chart data series only |
@@ -164,8 +162,6 @@ Generated code uses Tailwind v4. Put this in the global stylesheet after `@impor
   --color-profit: #3FD4AB;
   --color-loss: #EE5E74;
   --color-mint: #50EBA0;
-  --color-tint-night: #04211A;
-  --color-tint-mint: #EBFBF2;
   --color-data-yellow: #FFEF3C;
   --color-data-sky: #0788F7;
   --color-data-purple: #976FE6;

@@ -64,7 +64,10 @@ export interface Thread {
   numberCards: boolean;
 }
 
-export const groundOfPost = (t: Thread, p: Post): PostGround => p.ground ?? t.ground;
+/** The poster system (data, quiet and product posters) is always on black. */
+export const POSTER_SYSTEM: Post['layout'][] = ['poster', 'quiet', 'product'];
+export const blackOnly = (p: Post) => POSTER_SYSTEM.includes(p.layout);
+export const groundOfPost = (t: Thread, p: Post): PostGround => (blackOnly(p) ? 'dark' : p.ground ?? t.ground);
 export const sizeOfPost = (t: Thread, p: Post): CardSize => p.size ?? t.size;
 /** single posts stand alone: no numbers, and each carries the risk line */
 export const isSingle = (t: Thread) => t.kind === 'posts' || t.posts.length < 2;

@@ -120,8 +120,6 @@ Secondary colors have fixed jobs. Keep them to 5% or less of a layout.
 | ink-2 | #B3B3B3 | Secondary text on dark |
 | ink-3 | #8A8F98 | Muted text, icons |
 | mint | #50EBA0 | Poster grounds and the light end of the poster gradient |
-| tint.night | #04211A | Night: black tinted green, a ground for posters and posts (white text, Strike Green highlight, 3D green logo) |
-| tint.mint | #EBFBF2 | Pale mint: white tinted green, a ground for posters and posts (black text, Mark Deep highlight, 3D black logo) |
 
 Light mode (only when asked) swaps tier for tier: ground #F9F9F9, surfaces #FFFFFF / #F1F1F1 / #E8E8E9, ink #0C0C0C, ink-2 #4A4D52, ink-3 #6B6F76, lines in ground at 8% / 14%.
 
@@ -132,7 +130,7 @@ Strike is dark. About 80% of any screen is the darkest background; the lighter o
 |---|---|---|---|
 | Websites, marketing | #090B0A page | #0F1110 alternate sections, cards | — |
 | Apps, tools | #0C0C0C modules | #2E2E2E frame, seen only in the thin gaps between modules | #161616 controls, #202020 hover |
-| Posters, social cards, illustrations | #0C0C0C | — | — (posters and posts may also use night #04211A, white, pale mint #EBFBF2, light gray, mint or the green gradient) |
+| Posters, social cards, illustrations | #0C0C0C | — | — (posts in the poster system are always #0C0C0C; the brand book's posters may also use light gray, mint or the green gradient) |
 
 - In apps, the lighter frame sits *behind* darker modules: panels of #0C0C0C with 2–4 px gaps and rounded corners, so the frame reads as thin lines. The screen stays dark.
 - On websites, alternate a #0F1110 section between #090B0A ones to separate topics; never more lighter than darker.
@@ -443,7 +441,7 @@ Every move has a meeting point: the moment shapes come together (or pass through
   - *Foot:* the risk line, small.
   - Margins about 5% of the shorter side at the sides and foot, a little more at the top.
   - Variants: *Data poster* (the four zones); *Quiet* (the lockup and a short headline centered at the top, or a statement set large at the top left; open space; one small mark in the accent, or a ray burst filling the space); *Product* (a band of mono capitals across the top, a very large headline under it, the product drawn below as line art: a table card, a flow, a timeline; the lockup at the foot).
-  - Grounds: black, night (#04211A), white, pale mint (#EBFBF2) or the green gradient. One accent per poster, on the path or number that matters; everything else faint.
+  - Ground: always black (#0C0C0C). One accent per poster, Strike Green, on the path or number that matters; everything else faint.
 - **Size from the picture:** a wide screenshot or chart → 16:9; a tall one → 4:5; an illustration or words alone → any, 1:1 by default. Never A4.
 - **Hierarchy:** the headline is the largest, highest-contrast thing on the card. Then the picture, then the sub; the logo, post number and risk line stay quiet. An illustration never outweighs the headline: draw it quieter or crop it off an edge.
 - **Words:** an optional eyebrow (a few words); the headline (required, about 8 words, sentence case); an optional sub (one sentence). In the brand book's layouts one phrase in the headline is highlighted, usually the number or the claim: green on black, deep on light, ground black on the green gradient. In the poster system the headline stays plain and the accent marks the data.
@@ -604,7 +602,7 @@ Write like the left column, never like the right.
 - [ ] Nothing invented; "about 80 underlyings" is the only count; USDC unless told otherwise
 - [ ] Risk line where required
 - [ ] Posts: the size fits the picture; the headline is the biggest thing; one picture at most; the logo has clear space (the mark alone when tight)
-- [ ] Posts in the poster system: lockup top left, mono details top right, the picture large in the middle, a large plain headline at the foot; one accent, in the data
+- [ ] Posts in the poster system: on black, lockup top left, mono details top right, the picture large in the middle, a large plain headline at the foot; one accent, in the data
 - [ ] Dot patterns quiet (dark gray on black, very light gray on white) and clear of the words and the logo; charts with one mark in green and a source line
 - [ ] Illustrations are line art (flat or 2:1), 1 px lines, never the logo or a solid block, and quieter than their titles; nothing tiny (no text under 12 px)
 - [ ] Nothing repeats: each action, label and message appears once; nothing contradicts
@@ -632,8 +630,6 @@ CSS variables come from tokens.css; Tailwind uses the same names (`bg-ground`, `
 | profit | `--strike-profit` | #3FD4AB | same | Profit: market moves up (gains, buys, bids) |
 | loss | `--strike-loss` | #EE5E74 | same | Loss: market moves down (losses, sells, asks). Red means loss and nothing else |
 | mint | `--strike-mint` | #50EBA0 | same | Poster grounds and the light end of the poster gradient |
-| tint-night | `--strike-tint-night` | #04211A | same | Night: black tinted with Strike green, a poster and post ground. White text, Strike Green highlight, the 3D green logo |
-| tint-mint | `--strike-tint-mint` | #EBFBF2 | same | Pale mint: white tinted with Strike green, a poster and post ground. Ground-black text, Mark Deep highlight, the 3D black logo |
 | data-yellow | `--strike-data-yellow` | #FFEF3C | same | Chart data series only |
 | data-sky | `--strike-data-sky` | #0788F7 | same | Chart data series only |
 | data-purple | `--strike-data-purple` | #976FE6 | same | Chart data series only |

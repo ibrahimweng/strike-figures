@@ -49,7 +49,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Data poster, network',
     note: 'Everything branching from one place.',
-    post: { layout: 'poster', ground: 'night', visual: 'chart', chart: diagram('network'), headline: 'Every market, one account.', sub: '', eyebrow: '', details: 'Stocks, crypto, compute\nOne margin account', pattern: null },
+    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('network'), headline: 'Every market, one account.', sub: '', eyebrow: '', details: 'Stocks, crypto, compute\nOne margin account', pattern: null },
   },
   {
     id: 'poster-burst',
@@ -73,7 +73,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Quiet',
     note: 'A short line, open space, one mark.',
-    post: { layout: 'quiet', ground: 'night', visual: 'none', headline: 'From signup to trade in minutes', sub: '', eyebrow: '', details: '', pattern: presetSpec('rings') },
+    post: { layout: 'quiet', ground: 'dark', visual: 'none', headline: 'From signup to trade in minutes', sub: '', eyebrow: '', details: '', pattern: presetSpec('rings') },
   },
   {
     id: 'quiet-statement',
@@ -81,7 +81,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Quiet, statement',
     note: 'One sentence, set large, and room to breathe.',
-    post: { layout: 'quiet', side: 'right', ground: 'light', visual: 'none', headline: 'Strike finds the trade among a thousand charts', sub: '', eyebrow: '', details: '', pattern: null },
+    post: { layout: 'quiet', side: 'right', ground: 'dark', visual: 'none', headline: 'Strike finds the trade among a thousand charts', sub: '', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'quiet-burst',
@@ -97,7 +97,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Product, flow',
     note: 'What goes in, and what Strike gives back.',
-    post: { layout: 'product', ground: 'light', visual: 'chart', chart: diagram('flow'), headline: 'Every market into one margin account.', sub: '', eyebrow: '', details: 'Strike\nOptions\nMargin\nSettlement', pattern: null },
+    post: { layout: 'product', ground: 'dark', visual: 'chart', chart: diagram('flow'), headline: 'Every market into one margin account.', sub: '', eyebrow: '', details: 'Strike\nOptions\nMargin\nSettlement', pattern: null },
   },
   {
     id: 'product-table',
@@ -105,7 +105,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Product, table',
     note: 'A few rows from the product, in mono.',
-    post: { layout: 'product', ground: 'night', visual: 'chart', chart: diagram('table'), headline: 'Every chain, one screen.', sub: '', eyebrow: '', details: 'Strike\nOptions\nMargin\nSettlement', pattern: null },
+    post: { layout: 'product', ground: 'dark', visual: 'chart', chart: diagram('table'), headline: 'Every chain, one screen.', sub: '', eyebrow: '', details: 'Strike\nOptions\nMargin\nSettlement', pattern: null },
   },
   {
     id: 'poster-layers',
@@ -129,7 +129,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Data poster, screenshot',
     note: 'Your analytics, framed as they are.',
-    post: { layout: 'poster', ground: 'mint', visual: 'screenshot', headline: 'Volume, every hour of the week.', sub: '', eyebrow: '', details: 'Volume by hour\nET', pattern: null },
+    post: { layout: 'poster', ground: 'dark', visual: 'screenshot', headline: 'Volume, every hour of the week.', sub: '', eyebrow: '', details: 'Volume by hour\nET', pattern: null },
   },
   {
     id: 'campaign-number',

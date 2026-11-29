@@ -21,8 +21,6 @@ module.exports = {
       "profit": "#3FD4AB",
       "loss": "#EE5E74",
       "mint": "#50EBA0",
-      "tint-night": "#04211A",
-      "tint-mint": "#EBFBF2",
       "data-yellow": "#FFEF3C",
       "data-sky": "#0788F7",
       "data-purple": "#976FE6",

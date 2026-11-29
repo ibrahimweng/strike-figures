@@ -105,7 +105,6 @@ export function examplePosts(): Thread {
         headline: 'Every market, one account.',
         text: 'Stocks, indices, crypto and compute, all from one margin account.',
         visual: 'chart',
-        ground: 'night',
         chart: { ...DEFAULT_CHART, kind: 'network', ...exampleChart('network') },
         details: 'Stocks, crypto, compute\nOne margin account',
       }),
@@ -128,7 +127,7 @@ export function fillList(t: Partial<Thread>, kind: Category): Thread | null {
   const base = kind === 'thread' ? exampleThread() : examplePosts();
   return {
     kind,
-    ground: t.ground ?? base.ground,
+    ground: t.ground === 'night' || t.ground === 'mint' ? 'dark' : t.ground ?? base.ground,
     size: t.size ?? base.size,
     numberText: kind === 'thread' ? t.numberText ?? true : false,
     numberCards: kind === 'thread' ? t.numberCards ?? true : false,
@@ -137,6 +136,8 @@ export function fillList(t: Partial<Thread>, kind: Category): Thread | null {
       if (!Array.isArray(post.dismissed)) post.dismissed = [];
       if (!['panel', 'corner', 'screenshot', 'photo', 'chart', 'none'].includes(post.visual)) post.visual = 'panel';
       post.chart = fillChart(post.chart);
+      /* the tinted grounds are gone: the poster system is black */
+      if (post.ground === 'night' || post.ground === 'mint') post.ground = null;
       if (post.figureStyle !== 'dots') post.figureStyle = 'lines';
       post.pattern = post.pattern ? fillPattern(post.pattern) : null;
       if (!LAYOUTS.includes(post.layout)) post.layout = 'standard';
@@ -319,9 +320,7 @@ export function threadText(thread: Thread): string {
 
 export const GROUND_OPTIONS: { value: PostGround; label: string; swatch: string }[] = [
   { value: 'dark', label: 'Black', swatch: '#0C0C0C' },
-  { value: 'night', label: 'Night', swatch: '#04211A' },
   { value: 'light', label: 'White', swatch: '#F9F9F9' },
-  { value: 'mint', label: 'Mint', swatch: '#EBFBF2' },
   { value: 'green', label: 'Green', swatch: 'linear-gradient(#60E9A1, #10B981 55%, #017857)' },
 ];
 

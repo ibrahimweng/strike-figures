@@ -70,7 +70,7 @@ Switch the top bar to **Thread**. Pick **Posts** (single posts) or **Thread** (o
 
 1. **New post:** type your headline and pick one of the finished looks; each shows your own words. (The first visit starts here, then a four-step tour points at the controls.)
 2. **Change it on the card:** click the headline to change the words; click **Change the picture** to pick another drawing, switch it between lines and dots, pick a chart, or add a screenshot.
-3. **The bar under the card:** background (black, night, white, mint, green), size (16:9, 1:1, 4:5), picture (drawing, dots, data, screenshot, photo, words), a background pattern, still or animated, and **Try another look**.
+3. **The bar under the card:** background (posters in the poster system are always black; the brand book's layouts can be white or green), size (16:9, 1:1, 4:5), picture (drawing, dots, data, screenshot, photo, words), a background pattern, still or animated, and **Try another look**.
 4. **Data:** charts and diagrams (wheel, bars, line, rings, network, burst, layers, table, flow, week) redraw from rows you type or paste; the panel on the right holds the numbers.
 5. **Tips** sit in a badge on the card: what could read better or breaks a brand rule. Apply them, dismiss them, or turn them off.
 6. **Download** gives a PNG, or an MP4 when the post moves; **More** has the other formats.

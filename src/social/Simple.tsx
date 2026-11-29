@@ -7,14 +7,14 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { presetSpec } from '../pattern/spec';
 import type { Advice } from './advice';
 import { CHART_KINDS, type ChartKind, exampleChart } from './chart';
-import { CARD_SIZES, type CardLayout, type CardSize, layoutCard, type PostGround, type PostLayout, type Rect } from './layout';
+import { CARD_SIZES, type CardLayout, type CardSize, layoutCard, type PostLayout, type Rect } from './layout';
 import { Picker } from './Picker';
 import { canMove, measure, specOf } from './render';
 import { GROUND_OPTIONS, newPost, SIZE_OPTIONS, useThread } from './store';
 import { TEMPLATES } from './templates';
 import { plainOf } from './text';
 import { CardView, Suggestions } from './ThreadTool';
-import { groundOfPost, type Post, sizeOfPost, type Thread } from './types';
+import { blackOnly, groundOfPost, type Post, sizeOfPost, type Thread } from './types';
 
 const set = (id: string, patch: Partial<Post>) => useThread.getState().updatePost(id, patch);
 
@@ -128,13 +128,15 @@ const PATTERNS: { value: string; label: string }[] = [
   { value: 'cube', label: 'Cube' },
 ];
 
-/** The looks "Try another look" moves through: a layout, a ground and a pattern that suit the picture. */
+/** The looks "Try another look" moves through: the poster system's layouts, alignments and patterns, always on black. */
 export function looksFor(post: Post): Partial<Post>[] {
-  const layouts: PostLayout[] = post.visual === 'none' || post.visual === 'photo' ? ['quiet', 'poster', 'standard', 'cover'] : post.visual === 'chart' ? ['poster', 'product', 'standard'] : ['poster', 'product', 'standard'];
-  const grounds: PostGround[] = post.visual === 'photo' ? ['dark'] : ['dark', 'night', 'light', 'mint', 'green'];
+  const spreads = post.visual === 'chart' && ['network', 'burst', 'layers', 'timeline'].includes(post.chart.kind);
+  const layouts: PostLayout[] = post.visual === 'none' || post.visual === 'photo' ? ['quiet', 'poster'] : spreads ? ['poster', 'quiet', 'product'] : ['poster', 'product'];
   const patterns = post.visual === 'none' ? [null, 'soft-wave', 'rings', 'cube'] : [null, 'rings'];
   const out: Partial<Post>[] = [];
-  for (const layout of layouts) for (const ground of grounds) for (const pat of patterns) out.push({ layout, ground, pattern: pat ? presetSpec(pat) : null });
+  for (const layout of layouts)
+    for (const side of layout === 'product' ? (['left'] as const) : (['left', 'right'] as const))
+      for (const pat of patterns) out.push({ layout, side, ground: 'dark', pattern: pat ? presetSpec(pat) : null });
   /* a fixed shuffle, so pressing again always moves on to something different */
   return out
     .map((l, i) => ({ l, k: Math.sin(i * 12.9898 + 78.233) * 43758.5453 }))
@@ -157,9 +159,9 @@ export function StyleBar({ thread, post, index }: { thread: Thread; post: Post; 
     const looks = looksFor(post);
     for (let i = 0; i < looks.length; i++) {
       const look = looks[(turn + i) % looks.length]!;
-      const same = look.layout === post.layout && look.ground === ground && !!look.pattern === !!post.pattern;
+      const same = look.layout === post.layout && look.side === post.side && !!look.pattern === !!post.pattern && look.pattern?.kind === post.pattern?.kind;
       if (same) continue;
-      const L = layoutCard({ ...specOf(thread, { ...post, ...look }, index), ground: look.ground ?? ground }, measure);
+      const L = layoutCard(specOf(thread, { ...post, ...look }, index), measure);
       if (L.overflow) continue;
       setTurn((turn + i + 1) % looks.length);
       set(post.id, look);
@@ -170,11 +172,18 @@ export function StyleBar({ thread, post, index }: { thread: Thread; post: Post; 
     <div className="tp-style" role="toolbar" aria-label="Change the look" data-testid="style-bar">
       <div className="tp-style-group" data-testid="style-ground">
         <span className="tp-style-label">Background</span>
-        <div className="tp-swatches">
-          {GROUND_OPTIONS.map(g => (
-            <button key={g.value} className={`tp-swatch${ground === g.value ? ' on' : ''}`} style={{ background: g.swatch }} title={g.label} aria-label={g.label} onClick={() => set(post.id, { ground: g.value === thread.ground ? null : g.value })} data-testid={`sg-${g.value}`} />
-          ))}
-        </div>
+        {blackOnly(post) ? (
+          <div className="tp-swatches" title="Posters in this style are always black">
+            <span className="tp-swatch on" style={{ background: '#0C0C0C' }} aria-label="Black" data-testid="sg-dark" />
+            <span className="tp-faint tp-swatch-note">Black, always</span>
+          </div>
+        ) : (
+          <div className="tp-swatches">
+            {GROUND_OPTIONS.map(g => (
+              <button key={g.value} className={`tp-swatch${ground === g.value ? ' on' : ''}`} style={{ background: g.swatch }} title={g.label} aria-label={g.label} onClick={() => set(post.id, { ground: g.value === thread.ground ? null : g.value })} data-testid={`sg-${g.value}`} />
+            ))}
+          </div>
+        )}
       </div>
       <div className="tp-style-group">
         <span className="tp-style-label">Size</span>
@@ -405,8 +414,8 @@ export function TipsBadge({ post, list, onUpload }: { post: Post; list: Advice[]
 
 const TOUR: { target: string; title: string; text: string }[] = [
   { target: '[data-testid=edit-words]', title: 'Your words', text: 'Click the headline on the card to change it.' },
-  { target: '[data-testid=style-ground]', title: 'Background', text: 'Pick a background. Everything else adjusts to it.' },
-  { target: '[data-testid=style-picture]', title: 'Picture', text: 'Show your numbers as a chart, draw the picture in dots, or use a screenshot.' },
+  { target: '[data-testid=style-picture]', title: 'Picture', text: 'Show your numbers as a chart or diagram, draw the picture in dots, or use a screenshot.' },
+  { target: '[data-testid=another-look]', title: 'Another look', text: 'Try another look: a different layout or pattern, still on brand.' },
   { target: '[data-testid=download]', title: 'Download', text: 'Download it, then post it. Try another look any time.' },
 ];
 

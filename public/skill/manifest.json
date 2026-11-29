@@ -16,7 +16,7 @@
         {
           "path": "claude/strike-design.zip",
           "label": "Skill (zip)",
-          "bytes": 2863123
+          "bytes": 2862682
         },
         {
           "path": "claude/strike-design/SKILL.md",
@@ -39,7 +39,7 @@
         {
           "path": "chatgpt/strike-design-chatgpt.zip",
           "label": "Everything (zip)",
-          "bytes": 744963
+          "bytes": 744573
         },
         {
           "path": "chatgpt/instructions.md",
@@ -49,17 +49,17 @@
         {
           "path": "chatgpt/knowledge/STRIKE-DESIGN.md",
           "label": "Knowledge: STRIKE-DESIGN.md",
-          "bytes": 51357
+          "bytes": 50709
         },
         {
           "path": "chatgpt/knowledge/tokens.css",
           "label": "Knowledge: tokens.css",
-          "bytes": 10598
+          "bytes": 10277
         },
         {
           "path": "chatgpt/knowledge/tokens.json",
           "label": "Knowledge: tokens.json",
-          "bytes": 10718
+          "bytes": 10335
         },
         {
           "path": "chatgpt/knowledge/strike-logos.zip",
@@ -86,7 +86,7 @@
         {
           "path": "cursor/strike-design-cursor.zip",
           "label": "Rules and files (zip)",
-          "bytes": 1022664
+          "bytes": 1022218
         },
         {
           "path": "cursor/rules/strike-design.mdc",
@@ -96,7 +96,7 @@
         {
           "path": "cursor/rules/strike-color.mdc",
           "label": "strike-color.mdc",
-          "bytes": 5784
+          "bytes": 5523
         },
         {
           "path": "cursor/rules/strike-type.mdc",
@@ -126,7 +126,7 @@
         {
           "path": "cursor/rules/strike-formats.mdc",
           "label": "strike-formats.mdc",
-          "bytes": 7926
+          "bytes": 7889
         },
         {
           "path": "cursor/rules/strike-words.mdc",
@@ -136,7 +136,7 @@
         {
           "path": "cursor/rules/strike-checklist.mdc",
           "label": "strike-checklist.mdc",
-          "bytes": 2187
+          "bytes": 2197
         }
       ]
     },
@@ -153,7 +153,7 @@
         {
           "path": "agents/strike-design-agents.zip",
           "label": "AGENTS.md and files (zip)",
-          "bytes": 1021425
+          "bytes": 1020983
         },
         {
           "path": "agents/AGENTS.md",
@@ -175,7 +175,7 @@
         {
           "path": "copilot/strike-design-copilot.zip",
           "label": "Instructions and files (zip)",
-          "bytes": 1021561
+          "bytes": 1021119
         },
         {
           "path": "copilot/copilot-instructions.md",
@@ -197,7 +197,7 @@
         {
           "path": "gemini/strike-design-gemini.zip",
           "label": "Everything (zip)",
-          "bytes": 43415
+          "bytes": 43025
         },
         {
           "path": "gemini/gem-instructions.md",
@@ -207,17 +207,17 @@
         {
           "path": "gemini/knowledge/STRIKE-DESIGN.md",
           "label": "Knowledge: STRIKE-DESIGN.md",
-          "bytes": 51357
+          "bytes": 50709
         },
         {
           "path": "gemini/knowledge/tokens.css",
           "label": "Knowledge: tokens.css",
-          "bytes": 10598
+          "bytes": 10277
         },
         {
           "path": "gemini/knowledge/tokens.json",
           "label": "Knowledge: tokens.json",
-          "bytes": 10718
+          "bytes": 10335
         }
       ]
     },
@@ -234,7 +234,7 @@
         {
           "path": "perplexity/strike-design-perplexity.zip",
           "label": "Everything (zip)",
-          "bytes": 40166
+          "bytes": 39776
         },
         {
           "path": "perplexity/space-instructions.md",
@@ -244,7 +244,7 @@
         {
           "path": "perplexity/knowledge/STRIKE-DESIGN.md",
           "label": "Knowledge: STRIKE-DESIGN.md",
-          "bytes": 51357
+          "bytes": 50709
         }
       ]
     },
@@ -262,17 +262,17 @@
         {
           "path": "figma/strike-design-figma.zip",
           "label": "Everything (zip)",
-          "bytes": 23715
+          "bytes": 23492
         },
         {
           "path": "figma/tokens.json",
           "label": "Variables: tokens.json",
-          "bytes": 10718
+          "bytes": 10335
         },
         {
           "path": "figma/guidelines.md",
           "label": "Figma Make: guidelines.md",
-          "bytes": 15812
+          "bytes": 15391
         },
         {
           "path": "figma/SETUP.md",
@@ -293,12 +293,12 @@
         {
           "path": "STRIKE-DESIGN.md",
           "label": "STRIKE-DESIGN.md",
-          "bytes": 51497
+          "bytes": 50849
         },
         {
           "path": "portable/strike-design-kit.zip",
           "label": "Brand kit: logos, fonts, posters, tokens (zip)",
-          "bytes": 3908284
+          "bytes": 3907854
         }
       ]
     }
@@ -307,7 +307,7 @@
     {
       "path": "STRIKE-DESIGN.md",
       "label": "All the rules in one file",
-      "bytes": 51497,
+      "bytes": 50849,
       "kind": "markdown"
     },
     {
@@ -319,79 +319,79 @@
     {
       "path": "claude/strike-design.zip",
       "label": "For Claude",
-      "bytes": 2863123,
+      "bytes": 2862682,
       "kind": "zip"
     },
     {
       "path": "chatgpt/strike-design-chatgpt.zip",
       "label": "For ChatGPT",
-      "bytes": 744963,
+      "bytes": 744573,
       "kind": "zip"
     },
     {
       "path": "cursor/strike-design-cursor.zip",
       "label": "For Cursor",
-      "bytes": 1022664,
+      "bytes": 1022218,
       "kind": "zip"
     },
     {
       "path": "agents/strike-design-agents.zip",
       "label": "For Codex and other AGENTS.md tools",
-      "bytes": 1021425,
+      "bytes": 1020983,
       "kind": "zip"
     },
     {
       "path": "copilot/strike-design-copilot.zip",
       "label": "For GitHub Copilot",
-      "bytes": 1021561,
+      "bytes": 1021119,
       "kind": "zip"
     },
     {
       "path": "gemini/strike-design-gemini.zip",
       "label": "For Gemini",
-      "bytes": 43415,
+      "bytes": 43025,
       "kind": "zip"
     },
     {
       "path": "perplexity/strike-design-perplexity.zip",
       "label": "For Perplexity",
-      "bytes": 40166,
+      "bytes": 39776,
       "kind": "zip"
     },
     {
       "path": "figma/strike-design-figma.zip",
       "label": "For Figma",
-      "bytes": 23715,
+      "bytes": 23492,
       "kind": "zip"
     },
     {
       "path": "portable/strike-design-kit.zip",
       "label": "Brand kit",
-      "bytes": 3908284,
+      "bytes": 3907854,
       "kind": "zip"
     },
     {
       "path": "tokens/tokens.css",
       "label": "CSS variables",
-      "bytes": 10598,
+      "bytes": 10277,
       "kind": "css"
     },
     {
       "path": "tokens/tailwind.preset.cjs",
       "label": "Tailwind v3 preset",
-      "bytes": 4901,
+      "bytes": 4840,
       "kind": "js"
     },
     {
       "path": "tokens/theme.css",
       "label": "Tailwind v4 theme",
-      "bytes": 3330,
+      "bytes": 3269,
       "kind": "css"
     },
     {
       "path": "tokens/tokens.json",
       "label": "Design tokens (JSON)",
-      "bytes": 10718,
+      "bytes": 10335,
       "kind": "json"
     }
   ],
@@ -547,16 +547,6 @@
       "token": "mint",
       "hex": "#50EBA0",
       "use": "Poster grounds and the light end of the poster gradient"
-    },
-    {
-      "token": "tint.night",
-      "hex": "#04211A",
-      "use": "Night: black tinted with Strike green, a poster and post ground. White text, Strike Green highlight, the 3D green logo"
-    },
-    {
-      "token": "tint.mint",
-      "hex": "#EBFBF2",
-      "use": "Pale mint: white tinted with Strike green, a poster and post ground. Ground-black text, Mark Deep highlight, the 3D black logo"
     },
     {
       "token": "data.yellow",

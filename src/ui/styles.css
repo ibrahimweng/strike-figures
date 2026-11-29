@@ -3647,3 +3647,11 @@ details.sk-group[open] > .sk-swatches {
   font-size: 12px;
   text-transform: uppercase;
 }
+
+.tp-swatch-note {
+  font-size: 12px;
+  margin-left: 4px;
+}
+span.tp-swatch {
+  cursor: default;
+}
