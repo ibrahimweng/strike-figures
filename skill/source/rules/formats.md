@@ -13,9 +13,12 @@
 
 ## Posts and threads (X, Instagram, LinkedIn)
 - **The poster system (the default for posts):** four zones, always in the same places.
-  - *Header:* the lockup top left, about 4% of the card's shorter side tall; small details top right in Geist Mono capitals about 1.8% ("ABOUT 80 UNDERLYINGS / OPEN 168 H A WEEK"), one item per line.
-  - *Hero:* a chart, diagram, dotted or line illustration, or screenshot in the middle, straight on the ground (no box). Diagrams and drawings are large and may run off the card's sides; their labels stay inside the margins. Charts and screenshots stay inside the margins.
-  - *Headline:* large, 6–10% of the shorter side, two or three lines filling the width, in Geist Regular, at the foot: left, or centered over a centered picture. Plain: the accent lives in the data, not in the words.
+  - *Header:* the lockup top left, about 4% of the card's shorter side tall. Small details in Geist Mono capitals about 1.8% ("ABOUT 80 UNDERLYINGS / OPEN 168 H A WEEK"), one item per line: top right when the words stand alone; with a picture, off by default, and at the foot (bottom right) when wanted.
+  - *Hero:* a chart, diagram, dotted or line illustration, or screenshot in the middle, straight on the ground (no box). Diagrams are large and may run off the card's sides; their labels stay inside the margins. Charts stay inside the margins.
+  - *A drawing that only sets the scene* (not data, not the subject) is quiet: about a third of its strength, close to the ground, larger than its space and running off the right edge, cut. A featured drawing (the coin with its token) stays whole, at full strength, inside the margins.
+  - *Screenshots* fill the card edge to edge, left to right: from the top down to the words, or, with the words at the top, from them down to the bottom. Never a small framed image in the middle.
+  - *Headline:* sized by its length, as a share of the shorter side: up to 3 words 10–16%, 4–6 words 8–13%, 7–10 words 6.5–10.5%, longer 4–8%; two or three lines filling the width, in Geist Regular, at the foot: left, or centered over a centered picture. Plain: the accent lives in the data, not in the words.
+  - *Sub:* one sentence under the headline, about a third of its size, gray.
   - *Foot:* the risk line, small.
   - Margins about 5% of the shorter side at the sides and foot, a little more at the top.
   - Variants: *Data poster* (the four zones); *Quiet* (the lockup and a short headline centered at the top, or a statement set large at the top left; open space; one small mark in the accent, or a ray burst filling the space); *Product* (a band of mono capitals across the top, a very large headline under it, the product drawn below as line art: a table card, a flow, a timeline; the lockup at the foot).
@@ -26,7 +29,7 @@
 - **Type:** the headline sets as large as its space allows, with line height and tracking from the chart in type.md; when the words stand alone they set larger, up to 3 lines.
 - **One picture, or none:**
   - *Illustration:* a line illustration beside the words (16:9) or under them (1:1, 4:5), on its own panel; or bleeding off a corner, cropped and dimmer. Pick the one that says the headline (a clock for hours, a globe for markets, a shield for custody).
-  - *Screenshot (analytics):* as it is, in a frame (12–16 px corners, 1 px hairline), never recolored or redrawn; crop to the part that matters. A tall one sits beside the words at full height.
+  - *Screenshot (analytics):* as it is, never recolored or redrawn; crop to the part that matters. In the poster system, edge to edge (see above); in the brand book's layouts, in a frame (12–16 px corners, 1 px hairline), a tall one beside the words at full height.
   - *Photo:* fills the card, cropped on its subject, toned down so the words read; the logo is white.
 - **Logo:** one, top left in the poster system, in a bottom corner in the brand book's layouts, with clear space of 0.37 × the mark's height on every side: nothing touches or overlaps it. The lockup when it fits; the mark alone when space is tight, never a squeezed lockup. The version for the ground: 3D green on black, 3D black on light, flat white on the green gradient and on photos.
 - **Foot:** in a thread, the post number ("2/5") sits opposite the logo. The risk line is on single posts and the last post of a thread, on by default.
@@ -37,7 +40,7 @@
   - *Split* (4.10): the headline in two parts, top left and right of center, broken at its comma; rays from the mark at the foot to each ticker.
   - *Card* (4.10): the words on a white card over a screenshot or photo; the rest of the sentence continues in gray at the same size.
   - *Cover* (1.5): a photo or a quiet dot pattern, the lockup large in the middle (a third of the width at most), the tagline small and centered at the foot.
-- **Empty card:** words alone can carry a quiet halftone pattern behind them (see illustration-motion.md).
+- **Empty card:** words alone can carry a quiet halftone pattern behind them (see illustration-motion.md). Patterns only behind words alone: never with an illustration, chart, screenshot or photo.
 - **Thread:** 3–7 posts, one idea each, numbered "1/5" at the end. The last post carries the risk line.
 - **Hashtags:** none, or one tag for an event.
 

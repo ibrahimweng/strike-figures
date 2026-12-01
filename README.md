@@ -10,7 +10,7 @@ Every figure is a real 3D scene. You can:
 - play its animation;
 - export it as SVG, PNG, MP4, GIF, animated SVG or Lottie.
 
-It comes with a library of 66 illustrations, all drawn by the same house rules:
+It comes with a library of 67 illustrations, all drawn by the same house rules:
 - 17 data visualisations;
 - 17 options-trading scenes;
 - 16 tech scenes;
@@ -68,14 +68,15 @@ The **Advanced** switch in the top bar shows every setting:
 
 Switch the top bar to **Thread**. Pick **Posts** (single posts) or **Thread** (one numbered X thread).
 
-1. **New post:** type your headline and pick one of the finished looks; each shows your own words. (The first visit starts here, then a four-step tour points at the controls.)
-2. **Change it on the card:** click the headline to change the words; click **Change the picture** to pick another drawing, switch it between lines and dots, pick a chart, or add a screenshot.
-3. **The bar under the card:** background (posters in the poster system are always black; the brand book's layouts can be white or green), size (16:9, 1:1, 4:5), picture (drawing, dots, data, screenshot, photo, words), a background pattern, still or animated, and **Try another look**.
-4. **Data:** charts and diagrams (wheel, bars, line, rings, network, burst, layers, table, flow, week) redraw from rows you type or paste; the panel on the right holds the numbers.
-5. **Tips** sit in a badge on the card: what could read better or breaks a brand rule. Apply them, dismiss them, or turn them off.
-6. **Download** gives a PNG, or an MP4 when the post moves; **More** has the other formats.
+1. **New post:** type your headline, and the line under it if you want one, then pick one of the finished looks; each shows your own words. (The first visit starts here, then a four-step tour points at the controls.)
+2. **Change it on the card:** click the headline to change the words; click **+ Add a line under the headline** to add the smaller line; click **Change the picture** to pick another one. Each jumps to its field in the panel on the right.
+3. **The panel on the right** holds every setting once, the most used at the top: the words; the picture (drawing, dots, data, screenshot, photo, or words alone) and its settings; size and layout; then **Extras** (label above, details, motion, logo, risk line).
+4. **Coins for new tokens:** pick the coin drawing, then type the ticker or upload the token's logo as an SVG (PNG and JPG logos can't be redrawn in the brand's one color, so the tool asks for the SVG).
+5. **Data:** charts and diagrams (wheel, bars, line, rings, network, burst, layers, table, flow, week) redraw from rows you type or paste.
+6. **Tips** sit in a badge on the card: what could read better or breaks a brand rule. Apply them, dismiss them, or turn them off.
+7. **Download** gives a PNG, or an MP4 when the post moves; **More** has the other formats. **Try another look** sits beside it.
 
-Posts follow a poster system: the logo top left, small details top right in mono capitals, the picture in the middle, the headline at the foot. The brand book's layouts (big number, tagline, split, card, cover) are under **More**. Everything saves as you go, in your browser.
+Posts follow a poster system, always on black: the logo top left, the picture in the middle, the headline at the foot, sized by how many words it has. Screenshots fill the card edge to edge; a drawing that only sets the scene sits dark and runs off the right edge. Small mono details sit top right when the words stand alone, and at the foot otherwise (off by default). Dot patterns go only behind words alone. The brand book's layouts (big number, tagline, split, card, cover) are in the Layout menu. Everything saves as you go, in your browser.
 
 ## Making dot patterns
 

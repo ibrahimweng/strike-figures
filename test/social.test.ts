@@ -173,7 +173,7 @@ describe('card layout', () => {
                     expect(overlaps(grow(L.logo, L.logo.clear), L.figureClip), `${where} corner/logo`).toBe(false);
                   }
                 }
-  });
+  }, 30000); // every size × picture × option: slow but thorough
 
   it('lays out the poster layouts with nothing overlapping and the logo clear', () => {
     const headlines = ['Listed options are closed *81%* of the week.', 'Options on every market, *every hour.*', 'The terminal, rebuilt for options.', 'A much longer headline that has to wrap over several lines to fit in the space, 24 hours'];

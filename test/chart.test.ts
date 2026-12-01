@@ -156,6 +156,6 @@ describe('coin', () => {
     const t: Thread = { kind: 'posts', ground: 'dark', size: 'portrait', numberText: false, numberCards: false, posts: [p] };
     const tip = adviseFor(t, p, 0, { layout: null }).find(a => a.id === 'coin:SOL');
     expect(tip?.apply?.patch.figureIcon).toEqual({ kind: 'text', text: 'SOL' });
-    expect(tip?.apply?.patch.details).toBe('New listing\nSOL-USDC');
+    expect(tip?.apply?.patch.sub).toBe('Calls and puts on SOL, settled in USDC.');
   });
 });

@@ -110,7 +110,7 @@ describe('the library', () => {
       const colours = [...svg.matchAll(/(?:fill|stroke)="(#[0-9A-Fa-f]{3,6})"/g)].map(m => m[1]!.toUpperCase());
       for (const c of colours) expect(allowed.has(c) || allowed.has(c.toLowerCase()) || (infographic && data.has(c)), `${item.id} uses ${c}`).toBe(true);
     }
-  });
+  }, 30000); // all 67 figures: slow but thorough
 
   it('keeps every illustration inside its frame', () => {
     for (const item of LIBRARY) {

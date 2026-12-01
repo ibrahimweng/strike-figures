@@ -379,6 +379,20 @@ export function drawChart(ctx: CanvasRenderingContext2D, c: ChartSpec, P: Rect, 
       const green = ink.hl === '#FFFFFF';
       const fill = green ? 'rgba(255,255,255,0.16)' : light ? '#E6E7EA' : '#232528';
       const edge = green ? 'rgba(255,255,255,0.55)' : light ? '#B8BBC2' : '#4A4D52';
+      /* each label fits inside its segment: on a small wheel the type steps down to fit, never spilling over the edges */
+      const outer = (v: number) => r0 + (R - r0) * (0.46 + 0.54 * Math.sqrt(Math.max(0, v) / max));
+      let fit = 1;
+      for (const row of c.rows) {
+        const r1 = outer(row.value);
+        const rm = (r0 + r1) / 2;
+        const chord = 2 * rm * Math.sin(Math.min(Math.PI / 2, step / 2)) - gap;
+        font(ctx, 500, label);
+        const w1 = ctx.measureText(row.label).width;
+        font(ctx, 400, Math.round(label * 0.9));
+        const w2 = ctx.measureText(formatValue(c, row.value)).width;
+        fit = Math.min(fit, (0.84 * chord) / Math.max(1, w1, w2), (r1 - r0 - gap) / (2.5 * label));
+      }
+      const lab = Math.round(label * Math.max(0.5, Math.min(1, fit)));
       c.rows.forEach((row, i) => {
         const on = i === hl;
         const grow = Math.max(0, Math.min(1, k * 1.3 - (i / n) * 0.3));
@@ -413,16 +427,16 @@ export function drawChart(ctx: CanvasRenderingContext2D, c: ChartSpec, P: Rect, 
         if (grow < 0.7) return;
         /* the ticker over its value, in the middle of the segment */
         const am = (a0 + a1) / 2;
-        const rl = (r0 + r1) / 2 + label * 0.2;
+        const rl = (r0 + r1) / 2 + lab * 0.2;
         const x = cx + Math.cos(am) * rl;
-        const y = cy + Math.sin(am) * rl - label * 0.45;
+        const y = cy + Math.sin(am) * rl - lab * 0.45;
         const onText = green ? '#047857' : '#0C0C0C';
-        font(ctx, 500, label);
+        font(ctx, 500, lab);
         ctx.fillStyle = on ? onText : ink.text;
         text(ctx, row.label, x, y, 'center');
-        font(ctx, 400, Math.round(label * 0.9));
+        font(ctx, 400, Math.round(lab * 0.9));
         ctx.fillStyle = on ? onText : green ? 'rgba(255,255,255,0.86)' : light ? '#4A4D52' : '#B3B3B3';
-        text(ctx, formatValue(c, row.value), x, y + label * 1.12, 'center');
+        text(ctx, formatValue(c, row.value), x, y + lab * 1.12, 'center');
       });
       break;
     }

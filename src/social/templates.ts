@@ -41,7 +41,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Data poster, wheel',
     note: 'Numbers by ticker, the one that matters in green.',
-    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('wheel'), headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: 'Implied volatility\nOct 2026', pattern: null },
+    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('wheel'), headline: 'Options on every market, every hour.', sub: 'Implied volatility by ticker, Oct 2026.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'poster-network',
@@ -49,7 +49,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Data poster, network',
     note: 'Everything branching from one place.',
-    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('network'), headline: 'Every market, one account.', sub: '', eyebrow: '', details: 'Stocks, crypto, compute\nOne margin account', pattern: null },
+    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('network'), headline: 'Every market, one account.', sub: 'Stocks, indices, crypto and compute from one margin account.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'poster-burst',
@@ -57,7 +57,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Data poster, burst',
     note: 'Moments fanning out from one point.',
-    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('burst'), headline: 'Markets move when others are closed.', sub: '', eyebrow: '', details: 'Week of Oct 20\nET', pattern: null },
+    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('burst'), headline: 'Markets move when others are closed.', sub: 'Earnings after the close, policy on a weekend, Asia overnight.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'poster-dots',
@@ -65,7 +65,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Data poster, dotted drawing',
     note: 'Any illustration, redrawn in dots.',
-    post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'drawn-mark' }, figureStyle: 'dots', headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: 'Strike\nClosed beta', pattern: null },
+    post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'drawn-mark' }, figureStyle: 'dots', headline: 'Options on every market, every hour.', sub: 'Stocks, indices, crypto and compute, on one exchange.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'new-token',
@@ -73,7 +73,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'New token',
     note: 'A coin with the token on its face: type the ticker or add its logo.',
-    post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'Options on XYZ, every hour.', sub: '', eyebrow: '', details: 'New listing\nXYZ-USDC', pattern: null },
+    post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'Options on XYZ, every hour.', sub: 'Calls and puts on XYZ, settled in USDC.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'new-token-dots',
@@ -81,7 +81,15 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'New token, in dots',
     note: 'The same coin, drawn in halftone dots, the headline centered.',
-    post: { layout: 'poster', side: 'right', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'dots', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: '', eyebrow: '', details: 'New listing\nXYZ-USDC', pattern: null },
+    post: { layout: 'poster', side: 'right', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'dots', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: 'Calls and puts, settled in USDC, open every hour.', eyebrow: '', details: '', pattern: null },
+  },
+  {
+    id: 'poster-words',
+    group: 'poster',
+    ref: '',
+    label: 'Words, with details',
+    note: 'The words alone, large; details top right; a quiet pattern behind.',
+    post: { layout: 'poster', ground: 'dark', visual: 'none', headline: 'Markets close. Strike doesn’t.', sub: 'Options on stocks, crypto and compute, open every hour.', eyebrow: '', details: 'About 80 underlyings\nOpen 168 hours a week', pattern: presetSpec('soft-wave') },
   },
   {
     id: 'quiet',
@@ -113,7 +121,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Product, flow',
     note: 'What goes in, and what Strike gives back.',
-    post: { layout: 'product', ground: 'dark', visual: 'chart', chart: diagram('flow'), headline: 'Every market into one margin account.', sub: '', eyebrow: '', details: 'Strike\nOptions\nMargin\nSettlement', pattern: null },
+    post: { layout: 'product', ground: 'dark', visual: 'chart', chart: diagram('flow'), headline: 'Every market into one margin account.', sub: 'Collateral in USDC, margin across every position.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'product-table',
@@ -121,7 +129,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Product, table',
     note: 'A few rows from the product, in mono.',
-    post: { layout: 'product', ground: 'dark', visual: 'chart', chart: diagram('table'), headline: 'Every chain, one screen.', sub: '', eyebrow: '', details: 'Strike\nOptions\nMargin\nSettlement', pattern: null },
+    post: { layout: 'product', ground: 'dark', visual: 'chart', chart: diagram('table'), headline: 'Every chain, one screen.', sub: 'Every expiry and strike, with margin worked out as you trade.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'poster-layers',
@@ -129,7 +137,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Data poster, layers',
     note: 'How the parts stack up.',
-    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('layers'), headline: 'Collateral, margin and settlement in one place.', sub: '', eyebrow: '', details: 'Built for options\nUSDC', pattern: null },
+    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('layers'), headline: 'Collateral, margin and settlement in one place.', sub: 'Collateral in USDC, margin across positions, cash settlement.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'poster-week',
@@ -137,7 +145,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Data poster, week',
     note: 'Events across the 168 hours of a week.',
-    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('timeline'), headline: 'Open all 168 hours of the week.', sub: '', eyebrow: '', details: 'Trading hours\nET', pattern: null },
+    post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('timeline'), headline: 'Open all 168 hours of the week.', sub: 'Listed options trade about 32.5 hours a week. Strike is open for all 168.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'poster-screenshot',
@@ -145,7 +153,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Data poster, screenshot',
     note: 'Your analytics, framed as they are.',
-    post: { layout: 'poster', ground: 'dark', visual: 'screenshot', headline: 'Volume, every hour of the week.', sub: '', eyebrow: '', details: 'Volume by hour\nET', pattern: null },
+    post: { layout: 'poster', ground: 'dark', visual: 'screenshot', headline: 'Volume, every hour of the week.', sub: 'Source: Strike. Times in ET.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'campaign-number',
@@ -179,7 +187,7 @@ export const TEMPLATES: Template[] = [
     ref: '4.10',
     label: 'Card',
     note: 'A product line on a white card over your screenshot.',
-    post: { layout: 'card', ground: 'dark', visual: 'screenshot', headline: 'The terminal,', sub: 'rebuilt for options.', eyebrow: '', details: '', pattern: presetSpec('discs') },
+    post: { layout: 'card', ground: 'dark', visual: 'screenshot', headline: 'The terminal,', sub: 'rebuilt for options.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'campaign-rays',
@@ -187,7 +195,7 @@ export const TEMPLATES: Template[] = [
     ref: '4.10',
     label: 'Split, rays',
     note: 'The tagline split in two, rays from the mark to each ticker.',
-    post: { layout: 'split', ground: 'green', visual: 'chart', chart: chart({ kind: 'rays', ...exampleChart('rays') }), headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: '', pattern: presetSpec('rings') },
+    post: { layout: 'split', ground: 'green', visual: 'chart', chart: chart({ kind: 'rays', ...exampleChart('rays') }), headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'cover-photo',

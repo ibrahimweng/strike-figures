@@ -17,10 +17,10 @@ Strike's visual language is precise and plain: strong type, line-art illustratio
 - **It supports the words:** next to a title, an illustration is quieter than the title: mostly the support line, one subject line, at most one green. The title stays the brightest thing on the card.
 - **Never tiny:** no text under 12 px, no labels on small illustrations, no hairline detail that disappears at the size it's shown. Scale the illustration up or leave the detail out.
 - **On cards and hover:** rest still; on hover make one move on the motion curves (gather, release), revealing detail (color as dots, the green focus) only then.
-- **Making them:** use the Strike Figures tool (66 ready illustrations, exports SVG, PNG, MP4, GIF, animated SVG and Lottie) when it's available. Otherwise draw with these rules.
+- **Making them:** use the Strike Figures tool (67 ready illustrations, exports SVG, PNG, MP4, GIF, animated SVG and Lottie) when it's available. Otherwise draw with these rules.
 
 ## Coins for new tokens
-Fliers and posts for a new token use the coin illustration: one coin standing and turned toward the viewer, its edge milled in dots, a short stack behind it, and the token on its face in the accent: its ticker in Geist (up to six letters) or its logo as a single-color vector. Never a photo of a coin, a 3D render or the token's own colors; one coin per layout. In lines or in dots; in dots, the icon stays solid.
+Fliers and posts for a new token use the coin illustration: one coin standing and turned toward the viewer, its edge milled in dots, a short stack behind it, and the token on its face in the accent: its ticker in Geist (up to six letters) or its logo as a single-color SVG (ask for the SVG; never trace a PNG or JPG). Never a photo of a coin, a 3D render or the token's own colors; one coin per layout. In lines or in dots; in dots, the icon stays solid.
 
 ## Dotted illustrations
 Any line illustration can be redrawn as halftone dots: the dark parts (lines and the sides away from the light) become large dots, the light tops small ones. Use it on posters and posts for a softer, printed look; one style per layout (all lines or all dots). The dots are the illustration's own color for the ground (light gray on black, near-black on white), and may flicker slightly in motion.
@@ -28,7 +28,7 @@ Any line illustration can be redrawn as halftone dots: the dark parts (lines and
 ## Halftone dot patterns
 A field of dots that grow and shrink to draw a shape: a wave or band, a twisted ribbon, discs shaded from one side, concentric rings swelling into blobs, a dotted isometric cube (or stack, steps, cylinder, sphere), any line figure redrawn in dots, or a photo turned into dots. They fill posts, posters, slides and headers that look empty; they are texture, never the message.
 - **Quiet by default:** on black, dark gray dots (#2A2A2A, about 1.3:1 against #0C0C0C); on white, very light gray (#E8E8E9); on light gray (#E8E8E9), white; on the green gradient, white at about 16%. Another brand color only when asked, and then quiet enough that the headline stays first (under about 1.9:1 against the ground behind words).
-- **Clear of the words:** dots shrink away behind the headline, the sub-line and the logo's clear space. One pattern per layout, and not with a busy photo or a full illustration on top.
+- **Clear of the words:** dots shrink away behind the headline, the sub-line and the logo's clear space. One pattern per layout, and only behind words alone: never with an illustration, chart, screenshot or photo.
 - **The screen:** a square grid, a staggered grid or concentric rings, 12–24 px apart on a 1600 px card; the largest dot about 0.9 of the spacing. Round dots; squares or ASCII characters (· : + * #) only for a deliberate technical feel.
 - **Motion:** a slow drift (the band flows, the rings sway, light passes over the cube) and, if wanted, a light glitch (single dots flicker). Both loop seamlessly, 6–12 s.
 - **Export:** SVG keeps every dot editable; PNG, MP4 or GIF for posts.

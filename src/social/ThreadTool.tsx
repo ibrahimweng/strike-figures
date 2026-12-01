@@ -13,21 +13,21 @@ import { Section, Seg, SliderRow, Toggle } from '../ui/controls';
 import { IconCopy, IconDownload, IconPlus, IconTrash, IconUpload } from '../ui/icons';
 import { useLibraryThumb, useSceneThumb } from '../ui/thumbs';
 import { type Advice, adviseFor, suggestFigures } from './advice';
-import { cardScene, facesOf, figureName, figureSvg, hasFigure, loopFrames, loopSeconds, figureInLines, withIcon, hasIcon } from './figure';
+import { cardScene, facesOf, figureName, figureSvg, hasFigure, loopFrames, loopSeconds, figureInLines, withIcon, hasIcon, resolveFigure } from './figure';
 import { ACCEPT, addImage, coverRect } from './images';
-import { CARD_SIZES, type CardLayout, type CardSize, layoutCard, PALETTES, type Visual, type PostGround } from './layout';
+import { CARD_SIZES, type CardLayout, type CardSize, layoutCard, PALETTES, type PostGround } from './layout';
 import { Picker } from './Picker';
 import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, drawBase, ensureFonts, figureRect, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, specOf } from './render';
 import { importSvg } from '../engine/decal';
 import { PatternCanvas } from '../pattern/PatternTool';
-import { CardEdit, StartDialog, StyleBar, TipsBadge, Tour } from './Simple';
-import { LOUD, patternContrast, PRESETS, presetSpec } from '../pattern/spec';
+import { AnotherLook, CardEdit, type Pic, picOf, PICS, StartDialog, TipsBadge, Tour } from './Simple';
+import { PRESETS, presetSpec } from '../pattern/spec';
 import { usePattern } from '../pattern/store';
 import { LAYOUT_OPTIONS } from './templates';
 import { CHART_KINDS, type ChartKind, type ChartRow, type ChartSpec, chartIssues, exampleChart, formatValue, highlightOf, NOTE_NAME, parseRows, parseValue, USES_STAT, VALUE_NAME } from './chart';
 import { type Category, GROUND_OPTIONS, type Mode, SIZE_OPTIONS, threadText, useThread } from './store';
 import { plainOf, postText, X_LIMIT, xLength } from './text';
-import { type FigureIcon, type FigureRef, groundOfPost, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
+import { type FigureIcon, type FigureRef, groundOfPost, POSTER_SYSTEM, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
 
 /* ---------- the switch in the top bar ---------- */
 
@@ -39,10 +39,22 @@ export function ModeSwitch() {
       <Seg<Mode>
         value={mode}
         options={[
-          { value: 'skill', label: 'Skill', title: 'The Strike design skill for AI tools' },
+          {
+            value: 'skill',
+            label: 'Skill',
+            title: 'The Strike design skill for AI tools',
+          },
           { value: 'figures', label: 'Figures', title: 'Make illustrations' },
-          { value: 'thread', label: 'Thread', title: 'Make posts and X threads' },
-          { value: 'patterns', label: 'Patterns', title: 'Make halftone dot patterns for posts and posters' },
+          {
+            value: 'thread',
+            label: 'Thread',
+            title: 'Make posts and X threads',
+          },
+          {
+            value: 'patterns',
+            label: 'Patterns',
+            title: 'Make halftone dot patterns for posts and posters',
+          },
         ]}
         onChange={setMode}
       />
@@ -91,31 +103,6 @@ const IconHelp = () => (
   </Icon>
 );
 const IconDup = () => <IconCopy />;
-
-/* the kinds of picture, drawn as tiny cards */
-const VisualIcon = ({ v }: { v: Visual }) => (
-  <svg width={34} height={22} viewBox="0 0 34 22" fill="none" stroke="currentColor" strokeWidth={1} aria-hidden>
-    <rect x="0.5" y="0.5" width="33" height="21" rx="2" opacity={0.5} />
-    <path d="M3 4h9M3 6.5h7" strokeWidth={1.4} />
-    <path d="M3 18.5h5" opacity={0.7} />
-    {v === 'panel' && <rect x="18" y="3" width="13" height="16" rx="0.5" />}
-    {v === 'panel' && <path d="M21 13l3.5-3 3.5 3M21 15.5l3.5-3 3.5 3" />}
-    {v === 'corner' && <path d="M20 21l7-6 7 6M17 21l10-8.5 7 6M23 9l11 9" opacity={0.85} />}
-    {v === 'screenshot' && <rect x="17" y="5" width="14" height="10" rx="1.5" />}
-    {v === 'screenshot' && <path d="M19 12.5l3-2.5 2 1.5 3-3 2.5 2" />}
-    {v === 'photo' && <path d="M0.5 14l8-6 7 5 6-4 12 8" opacity={0.6} />}
-    {v === 'chart' && <path d="M19 18V12M22.5 18V8M26 18V10.5M29.5 18V5" strokeWidth={2} />}
-  </svg>
-);
-
-const VISUALS: { value: Visual; label: string; title: string }[] = [
-  { value: 'panel', label: 'Illustration', title: 'An illustration in its own panel beside the words' },
-  { value: 'corner', label: 'Corner', title: 'An illustration drawn large from a corner, behind nothing' },
-  { value: 'screenshot', label: 'Screenshot', title: 'Your analytics or product screenshot, framed as it is' },
-  { value: 'chart', label: 'Chart', title: 'A chart from your numbers: a big number, bars, a line, rings, a wheel' },
-  { value: 'photo', label: 'Photo', title: 'A photo filling the card, toned so the words read' },
-  { value: 'none', label: 'Text only', title: 'The words and the logo alone' },
-];
 
 const slug = (s: string) =>
   plainOf(s)
@@ -198,7 +185,11 @@ if (typeof window !== 'undefined') window.addEventListener('keydown', () => (las
 
 /** The frames of a moving figure, made a few at a time so the page stays responsive; plays once they're all there. */
 function useFrames(sc: Scene | null) {
-  const [st, setSt] = useState<{ sc: Scene | null; frames: Frames | null; ready: number }>({ sc: null, frames: null, ready: 0 });
+  const [st, setSt] = useState<{
+    sc: Scene | null;
+    frames: Frames | null;
+    ready: number;
+  }>({ sc: null, frames: null, ready: 0 });
   useEffect(() => {
     if (!sc) return;
     let f = frameStore.get(sc);
@@ -311,7 +302,10 @@ export function CardView({
     /* everything loads first, then the card is drawn in one go, so it never flickers */
     const ctx = off.getContext('2d')!;
     ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
-    void paintCard(ctx, L, post, ground, scale * dpr, { figure: !moving, isLive: () => live }).then(() => {
+    void paintCard(ctx, L, post, ground, scale * dpr, {
+      figure: !moving,
+      isLive: () => live,
+    }).then(() => {
       if (!live) return;
       c.width = off.width;
       c.height = off.height;
@@ -347,8 +341,26 @@ export function CardView({
     <div className="tp-cardview" style={fluid ? undefined : { width, height }}>
       <canvas ref={canvas} style={fluid ? { width: '100%', height: 'auto', aspectRatio: `${W} / ${H}` } : { width, height }} />
       {moving && clip && rect && (
-        <div className="tp-clip" style={{ left: clip.x * scale, top: clip.y * scale, width: clip.w * scale, height: clip.h * scale, opacity: L?.figureOpacity ?? 1 }}>
-          <div ref={box} className="tp-fig" style={{ left: (rect.x - clip.x) * scale, top: (rect.y - clip.y) * scale, width: rect.w * scale, height: rect.h * scale }} />
+        <div
+          className="tp-clip"
+          style={{
+            left: clip.x * scale,
+            top: clip.y * scale,
+            width: clip.w * scale,
+            height: clip.h * scale,
+            opacity: L?.figureOpacity ?? 1,
+          }}
+        >
+          <div
+            ref={box}
+            className="tp-fig"
+            style={{
+              left: (rect.x - clip.x) * scale,
+              top: (rect.y - clip.y) * scale,
+              width: rect.w * scale,
+              height: rect.h * scale,
+            }}
+          />
         </div>
       )}
       {moving && ready < 1 && (
@@ -361,7 +373,7 @@ export function CardView({
 }
 
 /** The selected card, as large as the stage allows; drag a screenshot or photo on it to choose what shows. */
-function Stage({ thread, post, index, layout, onLayout, onFile, onUpload, onNumbers, children }: { thread: Thread; post: Post; index: number; layout: CardLayout | null; onLayout: (L: CardLayout) => void; onFile: (f: File) => void; onUpload: () => void; onNumbers: () => void; children?: ReactNode }) {
+function Stage({ thread, post, index, layout, onLayout, onFile, children }: { thread: Thread; post: Post; index: number; layout: CardLayout | null; onLayout: (L: CardLayout) => void; onFile: (f: File) => void; children?: ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState({ w: 800, h: 450 });
   const [over, setOver] = useState(false);
@@ -391,7 +403,13 @@ function Stage({ thread, post, index, layout, onLayout, onFile, onUpload, onNumb
     if (!d || !im || !pic) return;
     const r = coverRect(pic, im);
     const clamp = (v: number) => Math.min(1, Math.max(0, v));
-    useThread.getState().updatePost(post.id, { image: { ...im, fx: clamp(d.fx - (e.clientX - d.x) / scale / r.w), fy: clamp(d.fy - (e.clientY - d.y) / scale / r.h) } });
+    useThread.getState().updatePost(post.id, {
+      image: {
+        ...im,
+        fx: clamp(d.fx - (e.clientX - d.x) / scale / r.w),
+        fy: clamp(d.fy - (e.clientY - d.y) / scale / r.h),
+      },
+    });
   };
   const onUp = () => (drag.current = null);
 
@@ -416,12 +434,17 @@ function Stage({ thread, post, index, layout, onLayout, onFile, onUpload, onNumb
     >
       <div className="tp-shadow">
         <CardView thread={thread} post={post} index={index} width={width} live onLayout={onLayout} />
-        <CardEdit thread={thread} post={post} layout={layout} scale={scale} onUpload={onUpload} onNumbers={onNumbers} />
+        <CardEdit thread={thread} post={post} index={index} layout={layout} scale={scale} />
         {pic && (
           <div
             className="tp-drag"
             title="Drag to choose what shows"
-            style={{ left: pic.x * scale, top: pic.y * scale, width: pic.w * scale, height: pic.h * scale }}
+            style={{
+              left: pic.x * scale,
+              top: pic.y * scale,
+              width: pic.w * scale,
+              height: pic.h * scale,
+            }}
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
@@ -449,8 +472,16 @@ function PostList({ thread, selectedId, category, onNew }: { thread: Thread; sel
         <Seg<Category>
           value={category}
           options={[
-            { value: 'posts', label: 'Posts', title: 'Single posts, each on its own' },
-            { value: 'thread', label: 'Thread', title: 'One X thread, numbered' },
+            {
+              value: 'posts',
+              label: 'Posts',
+              title: 'Single posts, each on its own',
+            },
+            {
+              value: 'thread',
+              label: 'Thread',
+              title: 'One X thread, numbered',
+            },
           ]}
           onChange={setCategory}
         />
@@ -614,7 +645,16 @@ export function Suggestions({ post, list, onUpload }: { post: Post; list: Advice
                     Choose a file
                   </button>
                 )}
-                <button className="btn icon small" title="Dismiss" aria-label="Dismiss" onClick={() => updatePost(post.id, { dismissed: [...post.dismissed, a.id] })}>
+                <button
+                  className="btn icon small"
+                  title="Dismiss"
+                  aria-label="Dismiss"
+                  onClick={() =>
+                    updatePost(post.id, {
+                      dismissed: [...post.dismissed, a.id],
+                    })
+                  }
+                >
                   <IconClose />
                 </button>
               </span>
@@ -667,7 +707,11 @@ function RowField({ row, on, onChange, onRemove, onPick, note }: { row: ChartRow
   );
 }
 
-function ChartEditor({ chart, onChange }: { chart: ChartSpec; onChange: (c: ChartSpec) => void }) {
+/* which settings each kind of chart uses: show only those */
+const SHOWS_VALUES: ChartKind[] = ['bars', 'histogram', 'line', 'area', 'ring', 'wheel', 'rays', 'table'];
+const DOTTED: ChartKind[] = ['bars', 'histogram', 'line', 'area', 'wheel'];
+
+function ChartEditor({ chart, onChange, panel }: { chart: ChartSpec; onChange: (c: ChartSpec) => void; panel: boolean }) {
   const [paste, setPaste] = useState<string | null>(null);
   const set = (patch: Partial<ChartSpec>) => onChange({ ...chart, ...patch });
   const hl = highlightOf(chart);
@@ -678,7 +722,12 @@ function ChartEditor({ chart, onChange }: { chart: ChartSpec; onChange: (c: Char
     /* numbers carry over between the value charts; a diagram starts from its own example */
     const VALUE_CHARTS: ChartKind[] = ['bars', 'histogram', 'line', 'area', 'wheel', 'rays'];
     const keep = chart.rows.length >= 2 && VALUE_CHARTS.includes(kind) && VALUE_CHARTS.includes(chart.kind);
-    onChange({ ...chart, ...(keep ? {} : exampleChart(kind)), kind, highlight: null });
+    onChange({
+      ...chart,
+      ...(keep ? {} : exampleChart(kind)),
+      kind,
+      highlight: null,
+    });
   };
   return (
     <div className="tp-chart" data-testid="chart-editor">
@@ -727,7 +776,12 @@ function ChartEditor({ chart, onChange }: { chart: ChartSpec; onChange: (c: Char
                 on={i === hl}
                 onPick={() => set({ highlight: i === hl ? -1 : i })}
                 onChange={row => set({ rows: chart.rows.map((x, j) => (j === i ? row : x)) })}
-                onRemove={() => set({ rows: chart.rows.filter((_, j) => j !== i), highlight: null })}
+                onRemove={() =>
+                  set({
+                    rows: chart.rows.filter((_, j) => j !== i),
+                    highlight: null,
+                  })
+                }
                 note={NOTE_NAME[chart.kind]}
               />
             ))}
@@ -755,21 +809,21 @@ function ChartEditor({ chart, onChange }: { chart: ChartSpec; onChange: (c: Char
               </button>
             </>
           )}
-          <div className="tp-chart-affix">
-            <label>
-              <span className="tp-faint">Before</span>
-              <input className="text" value={chart.prefix} onChange={e => set({ prefix: e.target.value })} placeholder="$ or IV " />
-            </label>
-            <label>
-              <span className="tp-faint">After</span>
-              <input className="text" value={chart.suffix} onChange={e => set({ suffix: e.target.value })} placeholder="% or M" />
-            </label>
-            <span className="tp-faint tp-chart-eg">{chart.rows[hl >= 0 ? hl : 0] ? formatValue(chart, chart.rows[hl >= 0 ? hl : 0]!.value) : ''}</span>
-          </div>
-          {chart.kind === 'ring' && (
-            <SliderRow label="Out of" value={chart.total} min={1} max={1000} step={1} onChange={v => set({ total: v })} title="The whole each ring is a share of: 100 for percentages" />
+          {SHOWS_VALUES.includes(chart.kind) && (
+            <div className="tp-chart-affix">
+              <label>
+                <span className="tp-faint">Before</span>
+                <input className="text" value={chart.prefix} onChange={e => set({ prefix: e.target.value })} placeholder="$ or IV " />
+              </label>
+              <label>
+                <span className="tp-faint">After</span>
+                <input className="text" value={chart.suffix} onChange={e => set({ suffix: e.target.value })} placeholder="% or M" />
+              </label>
+              <span className="tp-faint tp-chart-eg">{chart.rows[hl >= 0 ? hl : 0] ? formatValue(chart, chart.rows[hl >= 0 ? hl : 0]!.value) : ''}</span>
+            </div>
           )}
-          {chart.kind !== 'ring' && chart.kind !== 'rays' && (
+          {chart.kind === 'ring' && <SliderRow label="Out of" value={chart.total} min={1} max={1000} step={1} onChange={v => set({ total: v })} title="The whole each ring is a share of: 100 for percentages" />}
+          {DOTTED.includes(chart.kind) && (
             <Toggle on={chart.dots} onChange={dots => set({ dots })}>
               Dotted marks
             </Toggle>
@@ -779,17 +833,27 @@ function ChartEditor({ chart, onChange }: { chart: ChartSpec; onChange: (c: Char
           </Field>
         </>
       )}
-      <div className="row">
-        <span className="label">Panel</span>
-        <Seg
-          value={chart.panel}
-          options={[
-            { value: 'ground', label: 'Card', title: 'The panel in the card’s own color' },
-            { value: 'green', label: 'Green', title: 'The green gradient, white marks' },
-          ]}
-          onChange={panel => set({ panel })}
-        />
-      </div>
+      {panel && (
+        <div className="row">
+          <span className="label">Panel</span>
+          <Seg
+            value={chart.panel}
+            options={[
+              {
+                value: 'ground',
+                label: 'Card',
+                title: 'The panel in the card’s own color',
+              },
+              {
+                value: 'green',
+                label: 'Green',
+                title: 'The green gradient, white marks',
+              },
+            ]}
+            onChange={panel => set({ panel })}
+          />
+        </div>
+      )}
       {issues.length > 0 && (
         <ul className="tp-chart-issues">
           {issues.map(t => (
@@ -815,115 +879,119 @@ function BackdropThumb({ id, ground, size, on, onPick }: { id: string; ground: P
   );
 }
 
-function Backdrop({ thread, post }: { thread: Thread; post: Post; index: number }) {
+/** The background pattern: only behind words alone, where it fills the space without competing. */
+function PatternChoice({ thread, post }: { thread: Thread; post: Post }) {
   const set = (patch: Partial<Post>) => useThread.getState().updatePost(post.id, patch);
   const ground = groundOfPost(thread, post);
   const size = sizeOfPost(thread, post);
   const p = post.pattern;
-  const loud = p ? patternContrast(p, post.visual === 'photo' ? 'green' : ground) > LOUD : false;
-  const [which, setWhich] = useState<string | null>(null);
   return (
-    <Section title="Background pattern" defaultOpen={!!p}>
-      <Toggle on={!!p} onChange={v => set({ pattern: v ? presetSpec(which ?? (post.visual === 'none' ? 'wave' : 'rings')) : null })}>
-        Dot pattern behind the card
-      </Toggle>
+    <div className="tp-patternchoice" data-testid="pattern-choice">
+      <span className="tp-icon-title">Background pattern</span>
+      <div className="tp-backdrops">
+        <button className={`pt-preset${!p ? ' on' : ''}`} onClick={() => set({ pattern: null })} data-testid="backdrop-off">
+          <span className="pt-off">None</span>
+          <span>None</span>
+        </button>
+        {['soft-wave', 'rings', 'discs', 'cube', 'sphere'].map(id => (
+          <BackdropThumb
+            key={id}
+            id={id}
+            ground={ground}
+            size={size}
+            on={!!p && p.kind === presetSpec(id).kind && JSON.stringify(p.wave) === JSON.stringify(presetSpec(id).wave) && JSON.stringify(p.solid) === JSON.stringify(presetSpec(id).solid)}
+            onPick={() => set({ pattern: presetSpec(id, p ?? undefined) })}
+          />
+        ))}
+      </div>
       {p && (
-        <>
-          <div className="tp-backdrops">
-            {PRESETS.map(x => (
-              <BackdropThumb
-                key={x.id}
-                id={x.id}
-                ground={ground}
-                size={size}
-                on={which === x.id}
-                onPick={() => {
-                  setWhich(x.id);
-                  set({ pattern: presetSpec(x.id, p) });
-                }}
-              />
-            ))}
-          </div>
-          <Toggle on={post.patternClear} onChange={patternClear => set({ patternClear })}>
-            Keep the words clear
-          </Toggle>
-          <SliderRow label="Strength" value={p.opacity} min={0.1} max={1} step={0.05} places={2} onChange={v => set({ pattern: { ...p, opacity: v } })} title="How strongly the dots show" />
-          {loud && <div className="tp-warn">These dots are loud enough to compete with the headline. Lower the strength, or set the color back to Quiet in Patterns.</div>}
-          <button
-            className="tp-link"
-            onClick={() => {
-              usePattern.getState().openFor(post.id, p, post.visual === 'photo' ? 'dark' : ground, size);
-              useThread.getState().setMode('patterns');
-            }}
-            data-testid="backdrop-edit"
-          >
-            Edit the pattern in Patterns: color, motion, from an image or a figure
-          </button>
-        </>
+        <button
+          className="tp-link"
+          onClick={() => {
+            usePattern.getState().openFor(post.id, p, 'dark', size);
+            useThread.getState().setMode('patterns');
+          }}
+          data-testid="backdrop-edit"
+        >
+          Change the pattern’s look and motion in Patterns
+        </button>
       )}
-    </Section>
+    </div>
   );
 }
 
 /* ---------- the icon on an illustration's face (the coin) ---------- */
 
-export function IconField({ post, onChange, compact = false }: { post: Post; onChange: (icon: FigureIcon | null) => void; compact?: boolean }) {
+/** Why a picture can't be an icon, and what to do instead. */
+export const NEED_SVG = "Icons need an SVG file, so they're drawn as one-color shapes that match the brand. Ask for the token's logo as SVG, or export it as SVG from Figma or Illustrator.";
+
+/** An SVG file read into icon shapes, or the reason it can't be used. */
+export async function iconFromFile(f: File): Promise<{ icon: FigureIcon } | { error: string }> {
+  const svg = f.type === 'image/svg+xml' || /\.svg$/i.test(f.name);
+  if (!svg)
+    return {
+      error: `${f.name} is a ${f.type.replace('image/', '').toUpperCase() || 'picture'} file. ${NEED_SVG}`,
+    };
+  try {
+    const paths = importSvg(await f.text());
+    if (!paths.length) throw new Error('no shapes');
+    return { icon: { kind: 'svg', paths, source: f.name } };
+  } catch {
+    return {
+      error: `${f.name} has no shapes to draw. Use an SVG made of paths or shapes.`,
+    };
+  }
+}
+
+/** The icon on the coin: changed like the drawing itself, from one row. A ticker, or the token's logo as an SVG. */
+export function IconField({ post, onChange }: { post: Post; onChange: (icon: FigureIcon | null) => void }) {
   const file = useRef<HTMLInputElement>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<{ text: string; warn: boolean } | null>(null);
   const icon = post.figureIcon;
-  const kind = icon?.kind ?? 'text';
   const text = icon?.kind === 'text' ? icon.text : icon ? '' : 'XYZ';
   return (
     <div className="tp-icon" data-testid="icon-field">
-      {!compact && <span className="tp-icon-title">Icon on the coin</span>}
-      <Seg
-        value={kind}
-        options={[
-          { value: 'text', label: 'Ticker', title: 'Up to six letters, like SOL' },
-          { value: 'svg', label: 'Logo file', title: 'The token’s logo, as an SVG file' },
-          { value: 'strike', label: 'Strike', title: 'The Strike mark' },
-        ]}
-        onChange={k => {
-          if (k === 'text') onChange({ kind: 'text', text: text || 'XYZ' });
-          else if (k === 'strike') onChange({ kind: 'strike' });
-          else file.current?.click();
-        }}
-      />
-      {kind === 'text' && (
+      <span className="tp-icon-title">Icon on the coin</span>
+      <div className="tp-icon-row">
         <input
           className="text tp-icon-ticker"
           value={text}
           maxLength={6}
-          placeholder="SOL"
+          placeholder={icon?.kind === 'svg' ? icon.source : icon?.kind === 'strike' ? 'Strike mark' : 'SOL'}
           onChange={e => onChange({ kind: 'text', text: e.target.value.toUpperCase() })}
           aria-label="Ticker on the coin"
           data-testid="icon-ticker"
         />
-      )}
-      {kind === 'svg' && icon?.kind === 'svg' && (
-        <button className="tp-link" onClick={() => file.current?.click()}>
-          {icon.source} · replace
+        <button className="btn soft small" onClick={() => file.current?.click()} data-testid="icon-upload" title="The token's logo, as an SVG file">
+          <IconUpload /> Upload SVG
         </button>
-      )}
-      {!compact && <span className="tp-faint">{note ?? 'A ticker, or the token’s logo as an SVG file (a PNG can’t be drawn in lines: export the logo as SVG).'}</span>}
+      </div>
+      <span className={note?.warn ? 'tp-warn' : 'tp-faint'}>
+        {note?.text ?? (icon?.kind === 'svg' ? `Using ${icon.source}, in the highlight color.` : 'Type the ticker, or upload the token’s logo as an SVG.')}
+        {icon?.kind !== 'strike' && (
+          <>
+            {' '}
+            <button className="tp-link" onClick={() => onChange({ kind: 'strike' })}>
+              Use the Strike mark
+            </button>
+          </>
+        )}
+      </span>
       <input
         ref={file}
         type="file"
-        accept=".svg,image/svg+xml"
+        accept=".svg,image/svg+xml,image/png,image/jpeg,image/webp"
         hidden
         data-testid="icon-file"
         onChange={async e => {
           const f = e.target.files?.[0];
           e.target.value = '';
           if (!f) return;
-          try {
-            const paths = importSvg(await f.text());
-            if (!paths.length) throw new Error('no shapes');
-            onChange({ kind: 'svg', paths, source: f.name });
-            setNote(`Using ${f.name}. It sits on the coin in the highlight color.`);
-          } catch {
-            setNote(`${f.name} has no shapes the coin can draw. Use an SVG with paths or shapes.`);
-          }
+          const r = await iconFromFile(f);
+          if ('icon' in r) {
+            onChange(r.icon);
+            setNote(null);
+          } else setNote({ text: r.error, warn: true });
         }}
       />
     </div>
@@ -934,7 +1002,6 @@ function Inspector({
   thread,
   post,
   index,
-  layout,
   setStatus,
   busy,
   onUpload,
@@ -964,6 +1031,19 @@ function Inspector({
   const suggested = useMemo(() => (hasFigure(post) ? suggestFigures(`${post.headline} ${post.sub} ${post.eyebrow}`, 4).filter(s => s.score >= 3) : []), [post]);
   const riskOn = riskOfPost(thread, post, index);
 
+  const pic: Pic = picOf(post);
+  const setPic = (v: Pic) => {
+    if (v === 'lines' || v === 'dots')
+      set({
+        visual: post.visual === 'corner' ? 'corner' : 'panel',
+        figureStyle: v,
+      });
+    else if (v === 'chart') set({ visual: 'chart' });
+    else set({ visual: v });
+  };
+  const brandBook = !POSTER_SYSTEM.includes(post.layout);
+  const shot = post.visual === 'screenshot';
+
   return (
     <aside className="tp-side card" data-testid="thread-fields">
       <div className="head">
@@ -971,115 +1051,113 @@ function Inspector({
           {single ? 'Post' : `Post ${index + 1}`} {!single && <span className="tp-faint">of {n}</span>}
         </h2>
         <span className="sub">
-          {CARD_SIZES[size].short}
           <button className="btn icon small" title="How it works" aria-label="How it works" onClick={onGuide} data-testid="guide-open">
             <IconHelp />
           </button>
         </span>
       </div>
 
-      <Section title="Words">
-        <Field label="Headline" hint={<>3–8 words read best. Put *stars* round a phrase to show it in {hlName}. Enter starts a new line.</>}>
-          <textarea className="tp-area" rows={3} value={post.headline} onChange={e => set({ headline: e.target.value })} placeholder="The big words" data-testid="headline" />
-        </Field>
-        <Field label="Line under the headline" hint="Optional. One sentence: what it means, or where a number comes from.">
-          <textarea className="tp-area" rows={2} value={post.sub} onChange={e => set({ sub: e.target.value })} placeholder="A sentence under the headline" data-testid="sub" />
-        </Field>
-        <Field label="Label above" hint="Optional. A word or two, e.g. Trading hours.">
-          <input className="text" value={post.eyebrow} onChange={e => set({ eyebrow: e.target.value })} placeholder="e.g. Trading hours" data-testid="eyebrow" />
-        </Field>
-        <Field label="Details" hint={post.layout === 'product' ? 'Small capitals across the top, one per line: Strike, Options, Margin.' : 'Small capitals in the top corner, one per line: About 80 underlyings, ET.'}>
-          <textarea className="tp-area mono" rows={2} value={post.details} onChange={e => set({ details: e.target.value })} placeholder={'About 80 underlyings\nOpen 168 hours a week'} data-testid="details" />
-        </Field>
-      </Section>
+      {/* 1. the words: what the poster says comes first */}
+      <div data-sec="words">
+        <Section title="Words">
+          <Field label="Headline" hint={<>The biggest thing on the poster. 3–8 words read best. Put *stars* round a phrase to show it in {hlName}.</>}>
+            <textarea className="tp-area" rows={3} value={post.headline} onChange={e => set({ headline: e.target.value })} placeholder="The big words" data-testid="headline" />
+          </Field>
+          <Field label="Line under the headline" hint="Optional, smaller and quieter: one sentence on what it means, or where a number comes from.">
+            <textarea className="tp-area" rows={2} value={post.sub} onChange={e => set({ sub: e.target.value })} placeholder="A sentence under the headline" data-testid="sub" />
+          </Field>
+        </Section>
+      </div>
 
-      <Section title="Picture">
-        <div className="tp-visuals" role="radiogroup" aria-label="Picture">
-          {VISUALS.map(v => (
-            <button key={v.value} className={`tp-visual${post.visual === v.value ? ' on' : ''}`} role="radio" aria-checked={post.visual === v.value} title={v.title} onClick={() => set({ visual: v.value })} data-testid={`visual-${v.value}`}>
-              <VisualIcon v={v.value} />
-              <span>{v.label}</span>
-            </button>
-          ))}
-        </div>
-        {hasFigure(post) && (
-          <>
-            <FigureChoice refx={post.figure} onChange={figure => set({ figure })} />
-            <div className="row">
-              <span className="label">Draw it in</span>
-              <Seg
-                value={post.figureStyle}
-                options={[
-                  { value: 'lines', label: 'Lines', title: 'The line drawing' },
-                  { value: 'dots', label: 'Dots', title: 'Redrawn as halftone dots' },
-                ]}
-                onChange={figureStyle => set({ figureStyle })}
-              />
-            </div>
-            {hasIcon(src) && <IconField post={post} onChange={figureIcon => set({ figureIcon })} />}
-            {suggested.length > 0 && (
-              <div className="tp-suggest">
-                <span className="tp-hint">Fits the headline</span>
-                <div className="tp-suggest-row">
-                  {suggested.map(s => (
-                    <button
-                      key={s.id}
-                      className={`tp-suggest-pic${post.figure.kind === 'library' && post.figure.id === s.id ? ' on' : ''}`}
-                      title={s.title}
-                      onClick={() => set({ figure: { kind: 'library', id: s.id } })}
-                      data-testid={`suggest-${s.id}`}
-                    >
-                      <LibThumb id={s.id} />
-                    </button>
-                  ))}
+      {/* 2. the picture, and only the settings for the one chosen */}
+      <div data-sec="picture">
+        <Section title="Picture">
+          <div className="tp-seg-mini wide tp-picseg" role="radiogroup" aria-label="Picture">
+            {PICS.map(p => (
+              <button key={p.value} className={pic === p.value ? 'on' : ''} role="radio" aria-checked={pic === p.value} title={p.title} onClick={() => setPic(p.value)} data-testid={`sp-${p.value}`}>
+                <span>{p.label}</span>
+              </button>
+            ))}
+          </div>
+          {hasFigure(post) && (
+            <>
+              <FigureChoice refx={post.figure} onChange={figure => set({ figure })} />
+              {hasIcon(src) && <IconField post={post} onChange={figureIcon => set({ figureIcon })} />}
+              {suggested.length > 0 && !hasIcon(src) && (
+                <div className="tp-suggest">
+                  <span className="tp-hint">Fits the headline</span>
+                  <div className="tp-suggest-row">
+                    {suggested.map(s => (
+                      <button
+                        key={s.id}
+                        className={`tp-suggest-pic${post.figure.kind === 'library' && post.figure.id === s.id ? ' on' : ''}`}
+                        title={s.title}
+                        onClick={() => set({ figure: { kind: 'library', id: s.id } })}
+                        data-testid={`suggest-${s.id}`}
+                      >
+                        <LibThumb id={s.id} />
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </>
-        )}
-        {(post.visual === 'screenshot' || post.visual === 'photo') && (
-          <>
-            <button className="tp-upload" onClick={onUpload} data-testid="upload">
-              <IconUpload />
-              <span>
-                <strong>{post.image ? 'Replace' : post.visual === 'screenshot' ? 'Add a screenshot' : 'Add a photo'}</strong>
-                <span className="tp-faint">{post.image ? post.image.name : 'Choose a file, drop it on the card, or paste it'}</span>
-              </span>
-            </button>
-            {post.image && (
-              <>
-                <SliderRow label="Zoom" value={post.image.zoom} min={1} max={3} step={0.05} places={2} unit="×" onChange={v => set({ image: { ...post.image!, zoom: v } })} title="Zoom in on the part that matters" />
-                <div className="tp-hint">{post.visual === 'screenshot' ? 'The screenshot keeps its colors in a frame that fits it. Zoom in, then drag it on the card to show the part that matters.' : 'The photo fills the card, toned so the words read. Drag it on the card to choose what shows.'}</div>
-                <button className="tp-link" onClick={() => set({ image: null })}>
-                  Remove the picture
-                </button>
-              </>
-            )}
-          </>
-        )}
-        {post.visual === 'chart' && <ChartEditor chart={post.chart} onChange={chart => set({ chart })} />}
-        {canMove(post) && (
-          <>
-            <Seg
-              value={post.animated ? 'on' : 'off'}
-              options={[
-                { value: 'off', label: 'Still' },
-                { value: 'on', label: 'Animated' },
-              ]}
-              onChange={v => set({ animated: v === 'on' })}
-              accent
-            />
-            {post.animated && (
-              <>
-                <SliderRow label="Loop" value={post.duration ?? (hasFigure(post) ? own : loopOfPost(post, ground))} min={2} max={20} step={1} places={0} unit="s" onChange={v => set({ duration: v })} title="How long one loop lasts" />
-                <div className="tp-hint">{post.visual === 'chart' ? 'The chart grows in, holds, and starts again. ' : ''}Animated posts download as MP4 or GIF. Copy image copies the still picture.</div>
-              </>
-            )}
-          </>
-        )}
-      </Section>
+              )}
+              {!hasIcon(src) && POSTER_SYSTEM.includes(post.layout) && <div className="tp-hint">The drawing sits back, darker and running off the edge, so the words lead.</div>}
+            </>
+          )}
+          {post.visual === 'chart' && <ChartEditor chart={post.chart} onChange={chart => set({ chart })} panel={!POSTER_SYSTEM.includes(post.layout)} />}
+          {(shot || post.visual === 'photo') && (
+            <>
+              <button className="tp-upload" onClick={onUpload} data-testid="upload">
+                <IconUpload />
+                <span>
+                  <strong>{post.image ? 'Replace' : shot ? 'Add a screenshot' : 'Add a photo'}</strong>
+                  <span className="tp-faint">{post.image ? post.image.name : 'Choose a file, drop it on the card, or paste it'}</span>
+                </span>
+              </button>
+              {shot && POSTER_SYSTEM.includes(post.layout) && (
+                <div className="row">
+                  <span className="label">Words</span>
+                  <Seg
+                    value={post.side}
+                    options={[
+                      { value: 'left', label: 'Below the image' },
+                      { value: 'right', label: 'Above the image' },
+                    ]}
+                    onChange={side => set({ side })}
+                  />
+                </div>
+              )}
+              {post.image && (
+                <>
+                  <SliderRow label="Zoom" value={post.image.zoom} min={1} max={3} step={0.05} places={2} unit="×" onChange={v => set({ image: { ...post.image!, zoom: v } })} title="Zoom in on the part that matters" />
+                  <div className="tp-hint">
+                    {shot ? 'The screenshot fills the card edge to edge, at its own colors. Drag it on the card to show the part that matters.' : 'The photo fills the card, toned so the words read. Drag it on the card to choose what shows.'}
+                  </div>
+                  <button className="tp-link" onClick={() => set({ image: null })}>
+                    Remove the picture
+                  </button>
+                </>
+              )}
+            </>
+          )}
+          {post.visual === 'none' && <PatternChoice thread={thread} post={post} />}
+        </Section>
+      </div>
 
-      <Section title="More" defaultOpen={false}>
+      {/* 3. the format */}
+      <Section title="Size and layout">
+        <div className="row">
+          <span className="label">Size</span>
+          <Seg
+            value={size}
+            options={SIZE_OPTIONS.map(o => ({
+              value: o.value,
+              label: o.short,
+              title: o.label,
+            }))}
+            onChange={v => set({ size: v === thread.size ? null : v })}
+          />
+        </div>
         <div className="row">
           <span className="label">Layout</span>
           <select className="select" value={post.layout} onChange={e => set({ layout: e.target.value as Post['layout'] })} data-testid="layout" title={LAYOUT_OPTIONS.find(o => o.value === post.layout)?.title}>
@@ -1090,8 +1168,7 @@ function Inspector({
             ))}
           </select>
         </div>
-        {post.layout !== 'standard' && <div className="tp-hint">{LAYOUT_OPTIONS.find(o => o.value === post.layout)?.title}.{post.layout === 'hero' ? ' The number in the headline sets huge; a chart sits faintly behind it.' : post.layout === 'split' ? ' A comma or a line break in the headline marks where it splits.' : post.layout === 'card' ? ' The line below continues the headline in gray.' : ''}</div>}
-        {(post.layout === 'poster' || post.layout === 'quiet') && (
+        {(post.layout === 'poster' || post.layout === 'quiet') && !shot && (
           <div className="row">
             <span className="label">Words</span>
             <Seg
@@ -1111,26 +1188,13 @@ function Inspector({
             />
           </div>
         )}
-        {post.layout === 'standard' && (post.visual === 'none' || post.visual === 'photo') && (
+        {post.layout === 'standard' && (
           <div className="row">
-            <span className="label">Words</span>
-            <Seg
-              value={post.side}
-              options={[
-                { value: 'left', label: 'Top' },
-                { value: 'right', label: 'Bottom' },
-              ]}
-              onChange={side => set({ side })}
-            />
-          </div>
-        )}
-        {post.layout === 'standard' && post.visual !== 'none' && post.visual !== 'photo' && (
-          <div className="row">
-            <span className="label">Picture</span>
+            <span className="label">{post.visual === 'none' || post.visual === 'photo' ? 'Words' : 'Picture'}</span>
             <Seg
               value={post.side}
               options={
-                size === 'landscape'
+                size === 'landscape' && post.visual !== 'none' && post.visual !== 'photo'
                   ? [
                       { value: 'left', label: 'Left' },
                       { value: 'right', label: 'Right' },
@@ -1144,19 +1208,61 @@ function Inspector({
             />
           </div>
         )}
+        {brandBook && post.visual !== 'photo' && (
+          <div className="row">
+            <span className="label">Background</span>
+            <div className="chips" role="radiogroup" aria-label="Background">
+              {GROUND_OPTIONS.map(g => (
+                <button key={g.value} className={`chip${ground === g.value ? ' on' : ''}`} onClick={() => set({ ground: g.value === thread.ground ? null : g.value })} role="radio" aria-checked={ground === g.value} data-testid={`ground-${g.value}`}>
+                  <span className="sw" style={{ background: g.swatch }} />
+                  {g.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </Section>
+
+      {/* 4. extras: off or quiet by default */}
+      <Section title="Extras" defaultOpen={false}>
+        <Field label="Label above the headline" hint="Optional. A word or two in small capitals.">
+          <input className="text" value={post.eyebrow} onChange={e => set({ eyebrow: e.target.value })} placeholder="e.g. Trading hours" data-testid="eyebrow" />
+        </Field>
+        <Field label="Details" hint={post.visual === 'none' ? 'Small capitals in the top corner, one per line.' : 'Small capitals at the bottom, one per line. Leave empty to keep the poster clean.'}>
+          <textarea className="tp-area mono" rows={2} value={post.details} onChange={e => set({ details: e.target.value })} placeholder={'About 80 underlyings\nOpen 168 hours a week'} data-testid="details" />
+        </Field>
+        {canMove(post) && (
+          <>
+            <div className="row">
+              <span className="label">Motion</span>
+              <Seg
+                value={post.animated ? 'on' : 'off'}
+                options={[
+                  { value: 'off', label: 'Still' },
+                  { value: 'on', label: 'Animated' },
+                ]}
+                onChange={v => set({ animated: v === 'on' })}
+              />
+            </div>
+            {post.animated && <SliderRow label="Loop" value={post.duration ?? (hasFigure(post) ? own : loopOfPost(post, ground))} min={2} max={20} step={1} places={0} unit="s" onChange={v => set({ duration: v })} title="How long one loop lasts" />}
+          </>
+        )}
         <div className="row">
           <span className="label">Logo</span>
           <Seg
             value={post.logo}
             options={[
-              { value: 'auto', label: 'Auto', title: 'The full logo when it fits, else the mark' },
+              {
+                value: 'auto',
+                label: 'Auto',
+                title: 'The full logo when it fits, else the mark',
+              },
               { value: 'lockup', label: 'Full', title: 'The mark and STRIKE' },
               { value: 'mark', label: 'Mark', title: 'The mark alone' },
             ]}
             onChange={logo => set({ logo })}
           />
         </div>
-        {layout?.logoFellBack && <div className="tp-hint">Only the mark fits beside the number here; it keeps its clear space.</div>}
         <Toggle on={riskOn} onChange={v => set({ risk: v })}>
           Risk line on the card
         </Toggle>
@@ -1166,8 +1272,6 @@ function Inspector({
           </button>
         )}
       </Section>
-
-      <Backdrop thread={thread} post={post} index={index} />
 
       <Section title="Text for X" defaultOpen={false}>
         <textarea className="tp-area" rows={4} value={post.text} placeholder="What the post says on X" onChange={e => set({ text: e.target.value })} data-testid="post-text" aria-label="Post text" />
@@ -1204,7 +1308,15 @@ function Inspector({
         </div>
         <div className="row">
           <span className="label">Size</span>
-          <Seg value={thread.size} options={SIZE_OPTIONS.map(o => ({ value: o.value, label: o.short, title: o.label }))} onChange={v => setDefaults({ size: v })} />
+          <Seg
+            value={thread.size}
+            options={SIZE_OPTIONS.map(o => ({
+              value: o.value,
+              label: o.short,
+              title: o.label,
+            }))}
+            onChange={v => setDefaults({ size: v })}
+          />
         </div>
         {thread.kind === 'thread' && (
           <>
@@ -1222,7 +1334,10 @@ function Inspector({
           onClick={() => {
             if (window.confirm(`Start again from the examples? Your ${single ? 'posts' : 'thread'} here will be replaced.`)) {
               reset();
-              setStatus({ text: 'Started again from the examples.', tone: 'info' });
+              setStatus({
+                text: 'Started again from the examples.',
+                tone: 'info',
+              });
             }
           }}
         >
@@ -1341,12 +1456,34 @@ export function ThreadTool() {
     async (f: File) => {
       const p = useThread.getState().thread.posts.find(x => x.id === post.id);
       if (!p) return;
+      /* a file dropped on the coin is its icon: an SVG, never a picture */
+      if (hasFigure(p) && hasIcon(resolveFigure(p.figure))) {
+        const r = await iconFromFile(f);
+        if ('icon' in r) {
+          useThread.getState().updatePost(p.id, { figureIcon: r.icon });
+          setStatus({ text: `The coin now shows ${f.name}.`, tone: 'ok' });
+        } else
+          setStatus({
+            text: `${r.error} To use it as a screenshot instead, pick Screenshot under Picture first.`,
+            tone: 'warn',
+          });
+        return;
+      }
       try {
         const image = await addImage(f);
-        useThread.getState().updatePost(p.id, { image, visual: p.visual === 'photo' ? 'photo' : 'screenshot' });
-        setStatus({ text: `Added ${f.name || 'the picture'}. Drag it on the card to choose what shows.`, tone: 'ok' });
+        useThread.getState().updatePost(p.id, {
+          image,
+          visual: p.visual === 'photo' ? 'photo' : 'screenshot',
+        });
+        setStatus({
+          text: `Added ${f.name || 'the picture'}. Drag it on the card to choose what shows.`,
+          tone: 'ok',
+        });
       } catch (e) {
-        setStatus({ text: e instanceof Error ? e.message : String(e), tone: 'warn' });
+        setStatus({
+          text: e instanceof Error ? e.message : String(e),
+          tone: 'warn',
+        });
       }
     },
     [post.id],
@@ -1368,19 +1505,42 @@ export function ThreadTool() {
 
   const run = async (label: string, job: (signal: AbortSignal, progress: (d: number, t: number) => void) => Promise<Status>) => {
     const ac = new AbortController();
-    setStatus({ text: label, tone: 'busy', progress: 0, cancel: () => ac.abort() });
+    setStatus({
+      text: label,
+      tone: 'busy',
+      progress: 0,
+      cancel: () => ac.abort(),
+    });
     try {
-      const done = await job(ac.signal, (d, t) => setStatus({ text: label, tone: 'busy', progress: d / t, cancel: () => ac.abort() }));
+      const done = await job(ac.signal, (d, t) =>
+        setStatus({
+          text: label,
+          tone: 'busy',
+          progress: d / t,
+          cancel: () => ac.abort(),
+        }),
+      );
       setStatus(done);
     } catch (e) {
       if (ac.signal.aborted || (e instanceof DOMException && e.name === 'AbortError')) setStatus({ text: 'Cancelled.', tone: 'info' });
-      else setStatus({ text: `That didn't work: ${e instanceof Error ? e.message : String(e)}`, tone: 'warn' });
+      else
+        setStatus({
+          text: `That didn't work: ${e instanceof Error ? e.message : String(e)}`,
+          tone: 'warn',
+        });
     }
   };
 
   const copyPostText = async () => {
     const ok = await copyText(postText(post.text, index, n, thread.kind === 'thread' && thread.numberText));
-    setStatus(ok ? { text: 'Copied. Paste it into your post on X.', tone: 'ok' } : { text: "Your browser wouldn't copy. Select the text and copy it instead.", tone: 'warn' });
+    setStatus(
+      ok
+        ? { text: 'Copied. Paste it into your post on X.', tone: 'ok' }
+        : {
+            text: "Your browser wouldn't copy. Select the text and copy it instead.",
+            tone: 'warn',
+          },
+    );
   };
 
   const copyPostImage = async () => {
@@ -1388,8 +1548,14 @@ export function ThreadTool() {
     const ok = await copyImage(cardPng(thread, post, index));
     setStatus(
       ok
-        ? { text: moving ? 'Copied the still picture. Paste it into your post. For motion, download the MP4.' : 'Copied the image. Paste it into your post.', tone: 'ok' }
-        : { text: "Your browser won't copy images. Use Download PNG, then attach the file.", tone: 'warn' },
+        ? {
+            text: moving ? 'Copied the still picture. Paste it into your post. For motion, download the MP4.' : 'Copied the image. Paste it into your post.',
+            tone: 'ok',
+          }
+        : {
+            text: "Your browser won't copy images. Use Download PNG, then attach the file.",
+            tone: 'warn',
+          },
     );
   };
 
@@ -1397,23 +1563,43 @@ export function ThreadTool() {
     run('Making the PNG…', async () => {
       const blob = await cardPng(thread, post, index);
       download(blob, `${name}.png`);
-      return { text: `Downloaded ${name}.png. Attach it to your post.`, tone: 'ok' };
+      return {
+        text: `Downloaded ${name}.png. Attach it to your post.`,
+        tone: 'ok',
+      };
     });
 
   const saveVideo = () =>
     run('Making the video…', async (signal, onProgress) => {
-      const { blob, ext, note } = await cardVideo(thread, post, index, { signal, onProgress });
+      const { blob, ext, note } = await cardVideo(thread, post, index, {
+        signal,
+        onProgress,
+      });
       download(blob, `${name}.${ext}`);
-      if (ext === 'webm') return { text: `Downloaded ${name}.webm (${mb(blob.size)}). X doesn't take WebM: use the GIF, or make the MP4 in Chrome, Edge or Safari.`, tone: 'warn' };
-      return { text: `Downloaded ${name}.mp4 (${mb(blob.size)}). Attach it to your post.${note ? ` ${note}` : ''}`, tone: note ? 'warn' : 'ok' };
+      if (ext === 'webm')
+        return {
+          text: `Downloaded ${name}.webm (${mb(blob.size)}). X doesn't take WebM: use the GIF, or make the MP4 in Chrome, Edge or Safari.`,
+          tone: 'warn',
+        };
+      return {
+        text: `Downloaded ${name}.mp4 (${mb(blob.size)}). Attach it to your post.${note ? ` ${note}` : ''}`,
+        tone: note ? 'warn' : 'ok',
+      };
     });
 
   const saveGif = () =>
     run('Making the GIF…', async (signal, onProgress) => {
       const blob = await cardGif(thread, post, index, { signal, onProgress });
       download(blob, `${name}.gif`);
-      if (blob.size > GIF_LIMIT) return { text: `Downloaded ${name}.gif, but it's ${mb(blob.size)}: over X's 15 MB limit for GIFs. Use the MP4, or a shorter loop.`, tone: 'warn' };
-      return { text: `Downloaded ${name}.gif (${mb(blob.size)}). Attach it to your post.`, tone: 'ok' };
+      if (blob.size > GIF_LIMIT)
+        return {
+          text: `Downloaded ${name}.gif, but it's ${mb(blob.size)}: over X's 15 MB limit for GIFs. Use the MP4, or a shorter loop.`,
+          tone: 'warn',
+        };
+      return {
+        text: `Downloaded ${name}.gif (${mb(blob.size)}). Attach it to your post.`,
+        tone: 'ok',
+      };
     });
 
   const pal = PALETTES[groundOfPost(thread, post)];
@@ -1423,24 +1609,26 @@ export function ThreadTool() {
   const tour = useThread(s => s.tour);
   const [more, setMore] = useState(false);
   const upload = () => fileInput.current?.click();
-  const numbers = () => {
-    const el = document.querySelector('[data-testid=chart-editor]') as HTMLElement | null;
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    el?.classList.add('tp-flash');
-    setTimeout(() => el?.classList.remove('tp-flash'), 1200);
-  };
+
   const saveMain = () => (moving && video !== null ? saveVideo() : savePng());
   return (
     <div className="tp" data-testid="thread-tool">
       <PostList thread={thread} selectedId={post.id} category={category} onNew={() => setStart(true)} />
       <main className="tp-stage" style={{ ['--tp-ground' as string]: pal.ground }}>
-        <Stage thread={thread} post={post} index={index} layout={layout} onLayout={onLayout} onFile={f => void takeFile(f)} onUpload={upload} onNumbers={numbers}>
+        <Stage thread={thread} post={post} index={index} layout={layout} onLayout={onLayout} onFile={f => void takeFile(f)}>
           <TipsBadge post={post} list={advice} onUpload={upload} />
         </Stage>
-        <StyleBar thread={thread} post={post} index={index} />
         <div className="tp-bar">
           <div className="tp-bar-actions" role="toolbar" aria-label="Copy or download this post">
-            <button className="btn primary" onClick={saveMain} disabled={busy} data-testid="download" title={moving ? 'A video of the card, looping once' : `${CARD_SIZES[sizeOfPost(thread, post)].width}×${CARD_SIZES[sizeOfPost(thread, post)].height} PNG`}>
+            <AnotherLook thread={thread} post={post} index={index} />
+            <span className="tp-sep" />
+            <button
+              className="btn primary"
+              onClick={saveMain}
+              disabled={busy}
+              data-testid="download"
+              title={moving ? 'A video of the card, looping once' : `${CARD_SIZES[sizeOfPost(thread, post)].width}×${CARD_SIZES[sizeOfPost(thread, post)].height} PNG`}
+            >
               <IconDownload /> Download {moving && video !== null ? (video === 'webm' ? 'WebM' : 'MP4') : 'PNG'}
             </button>
             <button className="btn soft" onClick={copyPostImage} disabled={busy} data-testid="copy-image" title="Copy the card as a picture">
@@ -1475,7 +1663,11 @@ export function ThreadTool() {
           <div className={`tp-status ${status?.tone ?? ''}`} role="status" aria-live="polite" data-testid="status">
             {status?.tone === 'busy' && (
               <span className="tp-progress">
-                <span style={{ width: `${Math.round((status.progress ?? 0) * 100)}%` }} />
+                <span
+                  style={{
+                    width: `${Math.round((status.progress ?? 0) * 100)}%`,
+                  }}
+                />
               </span>
             )}
             <span className="tp-status-text">{status ? `${status.text}${status.tone === 'busy' && status.progress ? ` ${Math.round(status.progress * 100)}%` : ''}` : moving ? 'Moving cards download as MP4 (best on X) or GIF.' : 'Copy the text and the image, then paste both into a post.'}</span>

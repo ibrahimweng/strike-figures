@@ -558,7 +558,8 @@ export function PatternActions() {
         onClick={() => {
           const th = useThread.getState();
           const id = forPost && th.thread.posts.some(p => p.id === forPost) ? forPost : th.selectedId;
-          th.updatePost(id, { pattern: { ...spec } });
+          /* a pattern goes behind words alone */
+          th.updatePost(id, { pattern: { ...spec }, visual: 'none' });
           usePattern.setState({ forPost: null });
           th.setMode('thread');
         }}

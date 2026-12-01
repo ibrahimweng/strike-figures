@@ -361,10 +361,10 @@ Strike's visual language is precise and plain: strong type, line-art illustratio
 - **It supports the words:** next to a title, an illustration is quieter than the title: mostly the support line, one subject line, at most one green. The title stays the brightest thing on the card.
 - **Never tiny:** no text under 12 px, no labels on small illustrations, no hairline detail that disappears at the size it's shown. Scale the illustration up or leave the detail out.
 - **On cards and hover:** rest still; on hover make one move on the motion curves (gather, release), revealing detail (color as dots, the green focus) only then.
-- **Making them:** use the Strike Figures tool (66 ready illustrations, exports SVG, PNG, MP4, GIF, animated SVG and Lottie) when it's available. Otherwise draw with these rules.
+- **Making them:** use the Strike Figures tool (67 ready illustrations, exports SVG, PNG, MP4, GIF, animated SVG and Lottie) when it's available. Otherwise draw with these rules.
 
 ### Coins for new tokens
-Fliers and posts for a new token use the coin illustration: one coin standing and turned toward the viewer, its edge milled in dots, a short stack behind it, and the token on its face in the accent: its ticker in Geist (up to six letters) or its logo as a single-color vector. Never a photo of a coin, a 3D render or the token's own colors; one coin per layout. In lines or in dots; in dots, the icon stays solid.
+Fliers and posts for a new token use the coin illustration: one coin standing and turned toward the viewer, its edge milled in dots, a short stack behind it, and the token on its face in the accent: its ticker in Geist (up to six letters) or its logo as a single-color SVG (ask for the SVG; never trace a PNG or JPG). Never a photo of a coin, a 3D render or the token's own colors; one coin per layout. In lines or in dots; in dots, the icon stays solid.
 
 ### Dotted illustrations
 Any line illustration can be redrawn as halftone dots: the dark parts (lines and the sides away from the light) become large dots, the light tops small ones. Use it on posters and posts for a softer, printed look; one style per layout (all lines or all dots). The dots are the illustration's own color for the ground (light gray on black, near-black on white), and may flicker slightly in motion.
@@ -372,7 +372,7 @@ Any line illustration can be redrawn as halftone dots: the dark parts (lines and
 ### Halftone dot patterns
 A field of dots that grow and shrink to draw a shape: a wave or band, a twisted ribbon, discs shaded from one side, concentric rings swelling into blobs, a dotted isometric cube (or stack, steps, cylinder, sphere), any line figure redrawn in dots, or a photo turned into dots. They fill posts, posters, slides and headers that look empty; they are texture, never the message.
 - **Quiet by default:** on black, dark gray dots (#2A2A2A, about 1.3:1 against #0C0C0C); on white, very light gray (#E8E8E9); on light gray (#E8E8E9), white; on the green gradient, white at about 16%. Another brand color only when asked, and then quiet enough that the headline stays first (under about 1.9:1 against the ground behind words).
-- **Clear of the words:** dots shrink away behind the headline, the sub-line and the logo's clear space. One pattern per layout, and not with a busy photo or a full illustration on top.
+- **Clear of the words:** dots shrink away behind the headline, the sub-line and the logo's clear space. One pattern per layout, and only behind words alone: never with an illustration, chart, screenshot or photo.
 - **The screen:** a square grid, a staggered grid or concentric rings, 12–24 px apart on a 1600 px card; the largest dot about 0.9 of the spacing. Round dots; squares or ASCII characters (· : + * #) only for a deliberate technical feel.
 - **Motion:** a slow drift (the band flows, the rings sway, light passes over the cube) and, if wanted, a light glitch (single dots flicker). Both loop seamlessly, 6–12 s.
 - **Export:** SVG keeps every dot editable; PNG, MP4 or GIF for posts.
@@ -438,9 +438,12 @@ Every move has a meeting point: the moment shapes come together (or pass through
 
 ### Posts and threads (X, Instagram, LinkedIn)
 - **The poster system (the default for posts):** four zones, always in the same places.
-  - *Header:* the lockup top left, about 4% of the card's shorter side tall; small details top right in Geist Mono capitals about 1.8% ("ABOUT 80 UNDERLYINGS / OPEN 168 H A WEEK"), one item per line.
-  - *Hero:* a chart, diagram, dotted or line illustration, or screenshot in the middle, straight on the ground (no box). Diagrams and drawings are large and may run off the card's sides; their labels stay inside the margins. Charts and screenshots stay inside the margins.
-  - *Headline:* large, 6–10% of the shorter side, two or three lines filling the width, in Geist Regular, at the foot: left, or centered over a centered picture. Plain: the accent lives in the data, not in the words.
+  - *Header:* the lockup top left, about 4% of the card's shorter side tall. Small details in Geist Mono capitals about 1.8% ("ABOUT 80 UNDERLYINGS / OPEN 168 H A WEEK"), one item per line: top right when the words stand alone; with a picture, off by default, and at the foot (bottom right) when wanted.
+  - *Hero:* a chart, diagram, dotted or line illustration, or screenshot in the middle, straight on the ground (no box). Diagrams are large and may run off the card's sides; their labels stay inside the margins. Charts stay inside the margins.
+  - *A drawing that only sets the scene* (not data, not the subject) is quiet: about a third of its strength, close to the ground, larger than its space and running off the right edge, cut. A featured drawing (the coin with its token) stays whole, at full strength, inside the margins.
+  - *Screenshots* fill the card edge to edge, left to right: from the top down to the words, or, with the words at the top, from them down to the bottom. Never a small framed image in the middle.
+  - *Headline:* sized by its length, as a share of the shorter side: up to 3 words 10–16%, 4–6 words 8–13%, 7–10 words 6.5–10.5%, longer 4–8%; two or three lines filling the width, in Geist Regular, at the foot: left, or centered over a centered picture. Plain: the accent lives in the data, not in the words.
+  - *Sub:* one sentence under the headline, about a third of its size, gray.
   - *Foot:* the risk line, small.
   - Margins about 5% of the shorter side at the sides and foot, a little more at the top.
   - Variants: *Data poster* (the four zones); *Quiet* (the lockup and a short headline centered at the top, or a statement set large at the top left; open space; one small mark in the accent, or a ray burst filling the space); *Product* (a band of mono capitals across the top, a very large headline under it, the product drawn below as line art: a table card, a flow, a timeline; the lockup at the foot).
@@ -451,7 +454,7 @@ Every move has a meeting point: the moment shapes come together (or pass through
 - **Type:** the headline sets as large as its space allows, with line height and tracking from the chart in the Type section; when the words stand alone they set larger, up to 3 lines.
 - **One picture, or none:**
   - *Illustration:* a line illustration beside the words (16:9) or under them (1:1, 4:5), on its own panel; or bleeding off a corner, cropped and dimmer. Pick the one that says the headline (a clock for hours, a globe for markets, a shield for custody).
-  - *Screenshot (analytics):* as it is, in a frame (12–16 px corners, 1 px hairline), never recolored or redrawn; crop to the part that matters. A tall one sits beside the words at full height.
+  - *Screenshot (analytics):* as it is, never recolored or redrawn; crop to the part that matters. In the poster system, edge to edge (see above); in the brand book's layouts, in a frame (12–16 px corners, 1 px hairline), a tall one beside the words at full height.
   - *Photo:* fills the card, cropped on its subject, toned down so the words read; the logo is white.
 - **Logo:** one, top left in the poster system, in a bottom corner in the brand book's layouts, with clear space of 0.37 × the mark's height on every side: nothing touches or overlaps it. The lockup when it fits; the mark alone when space is tight, never a squeezed lockup. The version for the ground: 3D green on black, 3D black on light, flat white on the green gradient and on photos.
 - **Foot:** in a thread, the post number ("2/5") sits opposite the logo. The risk line is on single posts and the last post of a thread, on by default.
@@ -462,7 +465,7 @@ Every move has a meeting point: the moment shapes come together (or pass through
   - *Split* (4.10): the headline in two parts, top left and right of center, broken at its comma; rays from the mark at the foot to each ticker.
   - *Card* (4.10): the words on a white card over a screenshot or photo; the rest of the sentence continues in gray at the same size.
   - *Cover* (1.5): a photo or a quiet dot pattern, the lockup large in the middle (a third of the width at most), the tagline small and centered at the foot.
-- **Empty card:** words alone can carry a quiet halftone pattern behind them (see the Illustration and motion section).
+- **Empty card:** words alone can carry a quiet halftone pattern behind them (see the Illustration and motion section). Patterns only behind words alone: never with an illustration, chart, screenshot or photo.
 - **Thread:** 3–7 posts, one idea each, numbered "1/5" at the end. The last post carries the risk line.
 - **Hashtags:** none, or one tag for an event.
 
@@ -605,8 +608,8 @@ Write like the left column, never like the right.
 - [ ] Nothing invented; "about 80 underlyings" is the only count; USDC unless told otherwise
 - [ ] Risk line where required
 - [ ] Posts: the size fits the picture; the headline is the biggest thing; one picture at most; the logo has clear space (the mark alone when tight)
-- [ ] Posts in the poster system: on black, lockup top left, mono details top right, the picture large in the middle, a large plain headline at the foot; one accent, in the data
-- [ ] Dot patterns quiet (dark gray on black, very light gray on white) and clear of the words and the logo; charts with one mark in green and a source line
+- [ ] Posts in the poster system: on black, lockup top left, the picture large in the middle (screenshots edge to edge, scene-setting drawings dark and off the right edge), a plain headline sized by its length with the sub under it; mono details top right only on words alone; one accent, in the data
+- [ ] Dot patterns only behind words alone, quiet (dark gray on black, very light gray on white) and clear of the words and the logo; charts with one mark in green and a source line
 - [ ] Illustrations are line art (flat or 2:1), 1 px lines, never the logo or a solid block, and quieter than their titles; nothing tiny (no text under 12 px)
 - [ ] Nothing repeats: each action, label and message appears once; nothing contradicts
 - [ ] Motion uses gather (ease-in, 400 ms) and release (ease-out, 320 ms), or the UI ease for plain UI

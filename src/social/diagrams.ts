@@ -268,11 +268,15 @@ function burst(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: Diagra
     if (!right && x - 16 - tw < lo) right = true;
     let tx = right ? x + 16 : x - 16;
     if (right && tx + tw > hi) tx = Math.max(x + 16, hi - tw);
+    /* a label turned in toward the hub would sit on its own ray, which comes up from below: stack it above the dot instead */
+    const inward = right !== x >= ox;
+    const y1 = inward && t2 ? y - ls - 11 : y - 5;
+    const y2 = inward ? y - 5 : y + ls + 3;
     ctx.fillStyle = on ? ink.hl : ink.text;
-    say(ctx, t1, tx, y - 5, right ? 'left' : 'right');
+    say(ctx, t1, tx, inward && !t2 ? y - 8 : y1, right ? 'left' : 'right');
     if (t2) {
       ctx.fillStyle = ink.muted;
-      say(ctx, t2, tx, y + ls + 3, right ? 'left' : 'right');
+      say(ctx, t2, tx, y2, right ? 'left' : 'right');
     }
   });
   /* the origin: rings round a dot */

@@ -10,7 +10,7 @@ import { figureTone, figureToneBox, toneFor } from '../pattern/sources';
 import { countUp, drawChart, growth } from './chartDraw';
 import { canvasPng, encodeGif, encodeVideo, type FrameSource, svgImage } from '../anim/encode';
 import type { Scene } from '../model/types';
-import { cardScene, contentBox, facesOf, figureInLines, figureSvg, hasFigure, iconOnlySvg, postFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure } from './figure';
+import { cardScene, contentBox, facesOf, figureInLines, figureSvg, hasFigure, hasIcon, iconOnlySvg, postFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure } from './figure';
 import { coverRect, imageOf } from './images';
 import { CARD_SIZES, CAP, posterScale, type CardLayout, type CardSpec, fitFigure, type FontSpec, GRID, layoutCard, type Measure, PALETTES, type Rect, type TextBlock, type PostGround } from './layout';
 import { logoImage } from './logos';
@@ -84,6 +84,7 @@ export function specOf(thread: Thread, post: Post, index: number): CardSpec {
     layout: post.layout,
     pixel: post.chart.pixel,
     details: post.details,
+    featured: hasFigure(post) && hasIcon(postFigure(post)),
     /* diagrams that spread out run off the card's edges on a poster */
     bleed: post.visual === 'chart' && ['network', 'burst', 'layers', 'timeline'].includes(post.chart.kind),
   };
@@ -169,7 +170,8 @@ export function clearRects(L: CardLayout): Rect[] {
 /** The pattern behind a card at moment t. */
 export function drawPostPattern(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post, tone: ToneMap | null, t: number) {
   const p = post.pattern;
-  if (!p) return;
+  /* a pattern goes behind words alone: with a picture it is noise */
+  if (!p || post.visual !== 'none') return;
   const ink = inkOf(p, L.photo ? 'green' : L.ground);
   const dots = patternDots(p, L.width, L.height, t, { map: tone, clear: post.patternClear ? { rects: clearRects(L), amount: 0.94, pad: 2 * GRID } : null });
   drawDots(ctx, dots, p, ink);
@@ -261,7 +263,9 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
   /* a screenshot, at true colors, in a frame that hugs it */
   if (L.frame) {
     const f = L.frame;
-    const radius = 16;
+    /* edge to edge: no corners, no hairline */
+    const bleeds = f.x <= 0 && f.x + f.w >= L.width;
+    const radius = bleeds ? 0 : 16;
     const im = post.image;
     ctx.save();
     roundRect(ctx, f, radius);
@@ -273,10 +277,12 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
       ctx.drawImage(assets.picture, r.x, r.y, r.w, r.h);
     } else drawMissing(ctx, f, L.card ? gp : pal, 'Add a screenshot', undefined, L.card ? { x: L.card.x + L.card.w, w: f.x + f.w - (L.card.x + L.card.w) } : undefined);
     ctx.restore();
+    if (!bleeds) {
     roundRect(ctx, { x: f.x + 0.75, y: f.y + 0.75, w: f.w - 1.5, h: f.h - 1.5 }, radius);
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = pal.text === '#0C0C0C' ? 'rgba(12, 12, 12, 0.12)' : 'rgba(255, 255, 255, 0.14)';
     ctx.stroke();
+    }
   }
 
   /* the white card the words sit on */
@@ -376,7 +382,7 @@ export function figureRect(L: CardLayout, post: Post): Rect | null {
   if (!L.figureArea || !hasFigure(post)) return null;
   const src = resolveFigure(post.figure);
   /* a corner figure may grow larger: it is meant to run off the card */
-  return src ? fitFigure(L.figureArea, contentBox(src), src.artboard, L.visual === 'corner' ? 6 : undefined) : null;
+  return src ? fitFigure(L.figureArea, contentBox(src), src.artboard, L.figureMax ?? (L.visual === 'corner' ? 6 : undefined)) : null;
 }
 
 /** Draw a figure image, clipped to its place and set back as far as the layout asks. */

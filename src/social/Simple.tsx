@@ -1,21 +1,17 @@
 /* The simple way in, for people who don't design: type a headline and pick
-   a finished look; change the background, the picture and the pattern from
-   one bar under the card; click the words or the picture on the card to
-   change them; a few tips in a badge; a short tour that points at the real
-   controls. */
+   a finished look; click the words or the picture on the card to change
+   them in the panel; try another look; a few tips in a badge; a short tour
+   that points at the real controls. */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { presetSpec } from '../pattern/spec';
 import type { Advice } from './advice';
-import { CHART_KINDS, type ChartKind, exampleChart } from './chart';
 import { CARD_SIZES, type CardLayout, type CardSize, layoutCard, type PostLayout, type Rect } from './layout';
-import { Picker } from './Picker';
-import { canMove, measure, specOf } from './render';
-import { GROUND_OPTIONS, newPost, SIZE_OPTIONS, useThread } from './store';
+import { measure, specOf } from './render';
+import { newPost, SIZE_OPTIONS, useThread } from './store';
 import { TEMPLATES } from './templates';
 import { plainOf } from './text';
-import { hasIcon, resolveFigure } from './figure';
-import { CardView, IconField, Suggestions } from './ThreadTool';
-import { blackOnly, groundOfPost, type Post, sizeOfPost, type Thread } from './types';
+import { CardView, Suggestions } from './ThreadTool';
+import type { Post, Thread } from './types';
 
 const set = (id: string, patch: Partial<Post>) => useThread.getState().updatePost(id, patch);
 
@@ -23,6 +19,7 @@ const set = (id: string, patch: Partial<Post>) => useThread.getState().updatePos
 
 export function StartDialog({ thread, onClose, first }: { thread: Thread; onClose: () => void; first: boolean }) {
   const [headline, setHeadline] = useState('');
+  const [sub, setSub] = useState('');
   const [size, setSize] = useState<CardSize>(thread.size);
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current?.focus(), []);
@@ -32,16 +29,25 @@ export function StartDialog({ thread, onClose, first }: { thread: Thread; onClos
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
   /* each look, with the words typed so far (debounced so the previews don't redraw on every key) */
-  const [words, setWords] = useState('');
+  const [words, setWords] = useState({ headline: '', sub: '' });
   useEffect(() => {
-    const t = setTimeout(() => setWords(headline), 250);
+    const t = setTimeout(() => setWords({ headline, sub }), 250);
     return () => clearTimeout(t);
-  }, [headline]);
+  }, [headline, sub]);
   const looks = useMemo(
     () =>
       TEMPLATES.map(t => {
-        const post = newPost({ ...(JSON.parse(JSON.stringify(t.post)) as Partial<Post>), size, ...(words.trim() ? { headline: words.trim() } : {}) });
-        return { t, post, thread: { ...thread, kind: 'posts' as const, posts: [post] } };
+        const post = newPost({
+          ...(JSON.parse(JSON.stringify(t.post)) as Partial<Post>),
+          size,
+          ...(words.headline.trim() ? { headline: words.headline.trim() } : {}),
+          ...(words.sub.trim() ? { sub: words.sub.trim() } : {}),
+        });
+        return {
+          t,
+          post,
+          thread: { ...thread, kind: 'posts' as const, posts: [post] },
+        };
       }),
     [thread, size, words],
   );
@@ -61,15 +67,14 @@ export function StartDialog({ thread, onClose, first }: { thread: Thread; onClos
         </div>
         <label className="tp-start-ask">
           <span>What’s your headline?</span>
-          <input
-            ref={input}
-            className="text tp-start-input"
-            value={headline}
-            onChange={e => setHeadline(e.target.value)}
-            placeholder="Options on every market, every hour."
-            data-testid="start-headline"
-          />
-          <span className="tp-faint">3–8 words read best. Put *stars* round the words to show in green. Then pick a look below.</span>
+          <input ref={input} className="text tp-start-input" value={headline} onChange={e => setHeadline(e.target.value)} placeholder="Options on every market, every hour." data-testid="start-headline" />
+          <span className="tp-faint">3–8 words read best. Then pick a look below.</span>
+        </label>
+        <label className="tp-start-ask tp-start-sub">
+          <span>
+            A line under it <span className="tp-faint">(optional)</span>
+          </span>
+          <input className="text" value={sub} onChange={e => setSub(e.target.value)} placeholder="One sentence: what it means, or where a number comes from" data-testid="start-sub" />
         </label>
         <div className="tp-start-sizes">
           <span className="tp-faint">Size</span>
@@ -82,7 +87,12 @@ export function StartDialog({ thread, onClose, first }: { thread: Thread; onClos
         <div className="tp-templates-grid tp-start-grid">
           {looks.map(({ t, post, thread: th }) => (
             <button key={t.id} className="tp-template" onClick={() => pick(post)} data-testid={`look-${t.id}`} title={t.note}>
-              <span className="tp-template-pic" style={{ aspectRatio: `${CARD_SIZES[size].width} / ${CARD_SIZES[size].height}` }}>
+              <span
+                className="tp-template-pic"
+                style={{
+                  aspectRatio: `${CARD_SIZES[size].width} / ${CARD_SIZES[size].height}`,
+                }}
+              >
                 <CardView thread={th} post={post} index={0} width={220} fluid />
               </span>
               <span className="tp-template-name">
@@ -110,24 +120,28 @@ export const SizeIcon = ({ size }: { size: CardSize }) => {
 
 /* ---------- the style bar under the card ---------- */
 
-type Pic = 'lines' | 'dots' | 'chart' | 'screenshot' | 'photo' | 'none';
-const PICS: { value: Pic; label: string; title: string }[] = [
+export type Pic = 'lines' | 'dots' | 'chart' | 'screenshot' | 'photo' | 'none';
+export const PICS: { value: Pic; label: string; title: string }[] = [
   { value: 'lines', label: 'Drawing', title: 'An illustration in lines' },
-  { value: 'dots', label: 'Dots', title: 'The illustration redrawn as halftone dots' },
-  { value: 'chart', label: 'Data', title: 'A chart or diagram from your numbers' },
-  { value: 'screenshot', label: 'Screenshot', title: 'Your analytics, framed as they are' },
+  {
+    value: 'dots',
+    label: 'Dots',
+    title: 'The illustration redrawn as halftone dots',
+  },
+  {
+    value: 'chart',
+    label: 'Data',
+    title: 'A chart or diagram from your numbers',
+  },
+  {
+    value: 'screenshot',
+    label: 'Screenshot',
+    title: 'Your analytics, framed as they are',
+  },
   { value: 'photo', label: 'Photo', title: 'A photo filling the card' },
   { value: 'none', label: 'Words', title: 'The words alone' },
 ];
-const picOf = (p: Post): Pic => (p.visual === 'panel' || p.visual === 'corner' ? (p.figureStyle === 'dots' ? 'dots' : 'lines') : p.visual);
-
-const PATTERNS: { value: string; label: string }[] = [
-  { value: 'off', label: 'Off' },
-  { value: 'soft-wave', label: 'Wave' },
-  { value: 'rings', label: 'Rings' },
-  { value: 'discs', label: 'Discs' },
-  { value: 'cube', label: 'Cube' },
-];
+export const picOf = (p: Post): Pic => (p.visual === 'panel' || p.visual === 'corner' ? (p.figureStyle === 'dots' ? 'dots' : 'lines') : p.visual);
 
 /** The looks "Try another look" moves through: the poster system's layouts, alignments and patterns, always on black. */
 export function looksFor(post: Post): Partial<Post>[] {
@@ -137,7 +151,13 @@ export function looksFor(post: Post): Partial<Post>[] {
   const out: Partial<Post>[] = [];
   for (const layout of layouts)
     for (const side of layout === 'product' ? (['left'] as const) : (['left', 'right'] as const))
-      for (const pat of patterns) out.push({ layout, side, ground: 'dark', pattern: pat ? presetSpec(pat) : null });
+      for (const pat of patterns)
+        out.push({
+          layout,
+          side,
+          ground: 'dark',
+          pattern: pat ? presetSpec(pat) : null,
+        });
   /* a fixed shuffle, so pressing again always moves on to something different */
   return out
     .map((l, i) => ({ l, k: Math.sin(i * 12.9898 + 78.233) * 43758.5453 }))
@@ -145,17 +165,9 @@ export function looksFor(post: Post): Partial<Post>[] {
     .map(x => x.l);
 }
 
-export function StyleBar({ thread, post, index }: { thread: Thread; post: Post; index: number }) {
-  const ground = groundOfPost(thread, post);
-  const size = sizeOfPost(thread, post);
-  const pic = picOf(post);
+/** One button: another layout, alignment or pattern that suits the post, always balanced and on black. */
+export function AnotherLook({ thread, post, index }: { thread: Thread; post: Post; index: number }) {
   const [turn, setTurn] = useState(0);
-  const pat = post.pattern ? (PATTERNS.find(p => p.value !== 'off' && JSON.stringify(presetSpec(p.value).wave) === JSON.stringify(post.pattern!.wave) && presetSpec(p.value).kind === post.pattern!.kind)?.value ?? 'custom') : 'off';
-  const setPic = (v: Pic) => {
-    if (v === 'lines' || v === 'dots') set(post.id, { visual: post.visual === 'corner' ? 'corner' : 'panel', figureStyle: v });
-    else if (v === 'chart') set(post.id, { visual: 'chart', layout: post.layout === 'standard' ? 'poster' : post.layout });
-    else set(post.id, { visual: v });
-  };
   const another = () => {
     const looks = looksFor(post);
     for (let i = 0; i < looks.length; i++) {
@@ -170,70 +182,9 @@ export function StyleBar({ thread, post, index }: { thread: Thread; post: Post; 
     }
   };
   return (
-    <div className="tp-style" role="toolbar" aria-label="Change the look" data-testid="style-bar">
-      <div className="tp-style-group" data-testid="style-ground">
-        <span className="tp-style-label">Background</span>
-        {blackOnly(post) ? (
-          <div className="tp-swatches" title="Posters in this style are always black">
-            <span className="tp-swatch on" style={{ background: '#0C0C0C' }} aria-label="Black" data-testid="sg-dark" />
-            <span className="tp-faint tp-swatch-note">Black, always</span>
-          </div>
-        ) : (
-          <div className="tp-swatches">
-            {GROUND_OPTIONS.map(g => (
-              <button key={g.value} className={`tp-swatch${ground === g.value ? ' on' : ''}`} style={{ background: g.swatch }} title={g.label} aria-label={g.label} onClick={() => set(post.id, { ground: g.value === thread.ground ? null : g.value })} data-testid={`sg-${g.value}`} />
-            ))}
-          </div>
-        )}
-      </div>
-      <div className="tp-style-group">
-        <span className="tp-style-label">Size</span>
-        <div className="tp-seg-mini">
-          {SIZE_OPTIONS.map(o => (
-            <button key={o.value} className={size === o.value ? 'on' : ''} title={o.label} onClick={() => set(post.id, { size: o.value === thread.size ? null : o.value })} data-testid={`ss-${o.value}`}>
-              <SizeIcon size={o.value} />
-              <span>{o.short}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="tp-style-group" data-testid="style-picture">
-        <span className="tp-style-label">Picture</span>
-        <div className="tp-seg-mini">
-          {PICS.map(p => (
-            <button key={p.value} className={pic === p.value ? 'on' : ''} title={p.title} onClick={() => setPic(p.value)} data-testid={`sp-${p.value}`}>
-              <span>{p.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="tp-style-group">
-        <span className="tp-style-label">Pattern</span>
-        <div className="tp-seg-mini">
-          {PATTERNS.map(p => (
-            <button key={p.value} className={pat === p.value ? 'on' : ''} onClick={() => set(post.id, { pattern: p.value === 'off' ? null : presetSpec(p.value, post.pattern ?? undefined) })} data-testid={`spat-${p.value}`}>
-              <span>{p.label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-      {canMove(post) && (
-        <div className="tp-style-group">
-          <span className="tp-style-label">Motion</span>
-          <div className="tp-seg-mini">
-            <button className={!post.animated ? 'on' : ''} onClick={() => set(post.id, { animated: false })} data-testid="sm-still">
-              <span>Still</span>
-            </button>
-            <button className={post.animated ? 'on' : ''} onClick={() => set(post.id, { animated: true })} data-testid="sm-animated">
-              <span>Animated</span>
-            </button>
-          </div>
-        </div>
-      )}
-      <button className="btn soft tp-another" onClick={another} title="Move to another layout, background and pattern that suit this post" data-testid="another-look">
-        ↻ Try another look
-      </button>
-    </div>
+    <button className="btn soft" onClick={another} title="Another layout or pattern that suits this post" data-testid="another-look">
+      ↻ Try another look
+    </button>
   );
 }
 
@@ -255,7 +206,12 @@ function wordsRect(L: CardLayout): Rect | null {
     for (const l of b.lines) {
       const w = l.line.width;
       const x = b.align === 'right' ? b.x - w : b.align === 'center' ? b.x - w / 2 : b.x;
-      rs.push({ x, y: l.baseline - 0.75 * b.font.size, w, h: b.font.size * 0.95 });
+      rs.push({
+        x,
+        y: l.baseline - 0.75 * b.font.size,
+        w,
+        h: b.font.size * 0.95,
+      });
     }
   }
   return union(rs);
@@ -266,126 +222,98 @@ function pictureRect(L: CardLayout): Rect | null {
   if (!r) return null;
   const x = Math.max(0, r.x);
   const y = Math.max(0, r.y);
-  return { x, y, w: Math.min(L.width, r.x + r.w) - x, h: Math.min(L.height, r.y + r.h) - y };
+  return {
+    x,
+    y,
+    w: Math.min(L.width, r.x + r.w) - x,
+    h: Math.min(L.height, r.y + r.h) - y,
+  };
 }
 
-export function CardEdit({ post, layout, scale, onUpload, onNumbers }: { thread: Thread; post: Post; layout: CardLayout | null; scale: number; onUpload: () => void; onNumbers: () => void }) {
-  const [open, setOpen] = useState<'words' | 'picture' | null>(null);
-  const [picking, setPicking] = useState(false);
-  useEffect(() => setOpen(null), [post.id]);
-  /* Escape, or a click anywhere else, closes what's open */
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(null);
-    const onDown = (e: MouseEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t && !t.closest('.tp-pop, .tp-hot, .tp-hot-chip, .scrim')) setOpen(null);
+const blockRects = (b: CardLayout['headline']): Rect[] =>
+  (b?.lines ?? []).map(l => {
+    const w = l.line.width;
+    return {
+      x: b!.align === 'right' ? b!.x - w : b!.align === 'center' ? b!.x - w / 2 : b!.x,
+      y: l.baseline - 0.8 * b!.font.size,
+      w,
+      h: b!.font.size * 1.05,
     };
-    window.addEventListener('keydown', onKey);
-    window.addEventListener('mousedown', onDown);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.removeEventListener('mousedown', onDown);
-    };
-  }, [open]);
+  });
+const hits = (a: Rect, b: Rect) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** Where a line under the headline would go, clear of everything on the card now: where the layout would put one, or else just under the headline. */
+function ghostLine(thread: Thread, post: Post, index: number, L: CardLayout, scale: number): Rect | null {
+  const head = L.headline;
+  const last = head?.lines.at(-1);
+  if (!head || !last) return null;
+  const busy = [L.eyebrow, L.headline, L.big, L.number, L.risk, L.details].flatMap(blockRects);
+  /* the button's size on screen, in card units */
+  const h = 26 / scale;
+  const w = 220 / scale;
+  const inCard = (r: Rect) => r.x >= 0 && r.y >= 0 && r.x + r.w <= L.width && r.y + r.h <= L.height;
+  const x = head.align === 'center' ? head.x - w / 2 : head.align === 'right' ? head.x - w : head.x;
+  const would = layoutCard(
+    specOf(
+      thread,
+      {
+        ...post,
+        sub: 'One sentence on what it means, or where a number comes from.',
+      },
+      index,
+    ),
+    measure,
+  ).sub?.lines[0];
+  const tries: Rect[] = [];
+  if (would) tries.push({ x, y: would.baseline - 0.9 * (L.sub?.font.size ?? 30), w, h });
+  tries.push({ x, y: last.baseline + head.font.size * 0.3, w, h });
+  tries.push({ x, y: (blockRects(head)[0]?.y ?? 0) - h - 8, w, h });
+  return tries.find(r => inCard(r) && !busy.some(b => hits(r, b))) ?? null;
+}
+
+/** Bring a field in the panel into view, flash it, and put the cursor in it. */
+export function focusField(selector: string) {
+  const el = document.querySelector(selector) as HTMLElement | null;
+  if (!el) return;
+  const sec = el.closest('.section');
+  if (sec?.classList.contains('closed')) (sec.querySelector('.title') as HTMLElement | null)?.click();
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const box = (el.closest('[data-sec]') as HTMLElement | null) ?? el;
+  box.classList.add('tp-flash');
+  setTimeout(() => box.classList.remove('tp-flash'), 1200);
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLInputElement) setTimeout(() => el.focus({ preventScroll: true }), 250);
+}
+
+/** Click on the card to change it: the words, the line under them, or the picture open in the panel. Nothing here is drawn on the poster itself. */
+export function CardEdit({ thread, post, index, layout, scale }: { thread: Thread; post: Post; index: number; layout: CardLayout | null; scale: number }) {
+  const ghost = useMemo(() => (layout && !post.sub.trim() ? ghostLine(thread, post, index, layout, scale) : null), [thread, post, index, layout, scale]);
   if (!layout) return null;
   const W = wordsRect(layout);
   const P = pictureRect(layout);
-  const box = (r: Rect, pad = 10) => ({ left: (r.x - pad) * scale, top: (r.y - pad) * scale, width: (r.w + 2 * pad) * scale, height: (r.h + 2 * pad) * scale });
-  const pop = (r: Rect) => {
-    const below = (r.y + r.h) * scale + 14;
-    const above = r.y * scale - 14;
-    const h = layout.height * scale;
-    return below + 200 < h || above < 220 ? { left: Math.max(8, r.x * scale), top: Math.min(below, h - 40) } : { left: Math.max(8, r.x * scale), bottom: h - above };
-  };
-  const pic = picOf(post);
+  const box = (r: Rect, pad = 10) => ({
+    left: (r.x - pad) * scale,
+    top: (r.y - pad) * scale,
+    width: (r.w + 2 * pad) * scale,
+    height: (r.h + 2 * pad) * scale,
+  });
   return (
     <>
       {W && (
-        <button className={`tp-hot${open === 'words' ? ' on' : ''}`} style={box(W)} onClick={() => setOpen(open === 'words' ? null : 'words')} data-testid="edit-words" aria-label="Change the words">
-          <span className="tp-hot-tag">Click to change the words</span>
+        <button className="tp-hot" style={box(W)} onClick={() => focusField('[data-testid=headline]')} data-testid="edit-words" aria-label="Change the headline">
+          <span className="tp-hot-tag">Click to change the headline</span>
+        </button>
+      )}
+      {ghost && (
+        <button className="tp-addline" style={{ left: ghost.x * scale, top: ghost.y * scale }} onClick={() => focusField('[data-testid=sub]')} data-testid="add-line">
+          + Add a line under the headline
         </button>
       )}
       {P && (
-        <button className={`tp-hot pic${open === 'picture' ? ' on' : ''}`} style={{ ...box(P, 0), pointerEvents: 'none' }} aria-hidden tabIndex={-1}>
-          <span className="tp-hot-chip" style={{ pointerEvents: 'auto' }} onClick={() => setOpen(open === 'picture' ? null : 'picture')} data-testid="edit-picture">
+        <button className="tp-hot pic" style={{ ...box(P, 0), pointerEvents: 'none' }} aria-hidden tabIndex={-1}>
+          <span className="tp-hot-chip" style={{ pointerEvents: 'auto' }} onClick={() => focusField('[data-sec=picture] .tp-picseg')} data-testid="edit-picture">
             Change the picture
           </span>
         </button>
-      )}
-      {open === 'words' && W && (
-        <div className="tp-pop" style={pop(W)} data-testid="pop-words" onMouseDown={e => e.stopPropagation()}>
-          <label>
-            <span>Headline</span>
-            <textarea className="tp-area" rows={3} autoFocus value={post.headline} onChange={e => set(post.id, { headline: e.target.value })} data-testid="pop-headline" />
-          </label>
-          <span className="tp-faint">Put *stars* round the words to show in green. Enter starts a new line.</span>
-          <label>
-            <span>Line under it (optional)</span>
-            <input className="text" value={post.sub} onChange={e => set(post.id, { sub: e.target.value })} />
-          </label>
-          <button className="btn small soft" onClick={() => setOpen(null)}>
-            Done
-          </button>
-        </div>
-      )}
-      {open === 'picture' && P && (
-        <div className="tp-pop" style={pop(P)} data-testid="pop-picture" onMouseDown={e => e.stopPropagation()}>
-          {(pic === 'lines' || pic === 'dots') && (
-            <>
-              <button className="btn small soft" onClick={() => setPicking(true)}>
-                Choose another drawing
-              </button>
-              {hasIcon(resolveFigure(post.figure)) && <IconField post={post} onChange={figureIcon => set(post.id, { figureIcon })} compact />}
-              <div className="tp-seg-mini wide">
-                <button className={pic === 'lines' ? 'on' : ''} onClick={() => set(post.id, { figureStyle: 'lines' })}>
-                  <span>In lines</span>
-                </button>
-                <button className={pic === 'dots' ? 'on' : ''} onClick={() => set(post.id, { figureStyle: 'dots' })} data-testid="pop-dots">
-                  <span>In dots</span>
-                </button>
-              </div>
-            </>
-          )}
-          {pic === 'chart' && (
-            <>
-              <div className="tp-chart-kinds">
-                {CHART_KINDS.map(k => (
-                  <button key={k.value} className={`chip${post.chart.kind === k.value ? ' on' : ''}`} title={k.title} onClick={() => set(post.id, { chart: { ...post.chart, ...exampleChart(k.value as ChartKind), kind: k.value, highlight: exampleChart(k.value as ChartKind).highlight ?? null } })}>
-                    {k.label}
-                  </button>
-                ))}
-              </div>
-              <button
-                className="btn small soft"
-                onClick={() => {
-                  setOpen(null);
-                  onNumbers();
-                }}
-              >
-                Change the numbers
-              </button>
-            </>
-          )}
-          {(pic === 'screenshot' || pic === 'photo') && (
-            <button className="btn small soft" onClick={onUpload}>
-              {post.image ? 'Replace it' : pic === 'screenshot' ? 'Add your screenshot' : 'Add a photo'}
-            </button>
-          )}
-          <button className="tp-link" onClick={() => set(post.id, { visual: 'none' })}>
-            No picture, just the words
-          </button>
-        </div>
-      )}
-      {picking && (
-        <Picker
-          current={post.figure}
-          onClose={() => setPicking(false)}
-          onPick={figure => {
-            set(post.id, { figure });
-            setPicking(false);
-          }}
-        />
       )}
     </>
   );
@@ -415,16 +343,37 @@ export function TipsBadge({ post, list, onUpload }: { post: Post; list: Advice[]
 /* ---------- the tour ---------- */
 
 const TOUR: { target: string; title: string; text: string }[] = [
-  { target: '[data-testid=edit-words]', title: 'Your words', text: 'Click the headline on the card to change it.' },
-  { target: '[data-testid=style-picture]', title: 'Picture', text: 'Show your numbers as a chart or diagram, draw the picture in dots, or use a screenshot.' },
-  { target: '[data-testid=another-look]', title: 'Another look', text: 'Try another look: a different layout or pattern, still on brand.' },
-  { target: '[data-testid=download]', title: 'Download', text: 'Download it, then post it. Try another look any time.' },
+  {
+    target: '[data-testid=edit-words]',
+    title: 'Your words',
+    text: 'Click the headline on the card: the panel opens on it. The line under it is right below.',
+  },
+  {
+    target: '[data-sec=picture]',
+    title: 'Picture',
+    text: 'Pick the picture: a drawing, your numbers as a chart, a screenshot, or the words alone.',
+  },
+  {
+    target: '[data-testid=another-look]',
+    title: 'Another look',
+    text: 'Try another look: a different layout or pattern, still on brand.',
+  },
+  {
+    target: '[data-testid=download]',
+    title: 'Download',
+    text: 'Download it, then post it. Try another look any time.',
+  },
 ];
 
 export function Tour() {
   const step = useThread(s => s.tour);
   const { setTour } = useThread.getState();
-  const [pos, setPos] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [pos, setPos] = useState<{
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+  } | null>(null);
   const cur = step < TOUR.length ? TOUR[step] : null;
   useLayoutEffect(() => {
     if (!cur) return;
@@ -454,7 +403,15 @@ export function Tour() {
   const left = Math.min(window.innerWidth - 300, Math.max(12, pos.x + pos.w / 2 - 140));
   return (
     <>
-      <span className="tp-tour-ring" style={{ left: pos.x - 6, top: pos.y - 6, width: pos.w + 12, height: pos.h + 12 }} />
+      <span
+        className="tp-tour-ring"
+        style={{
+          left: pos.x - 6,
+          top: pos.y - 6,
+          width: pos.w + 12,
+          height: pos.h + 12,
+        }}
+      />
       <div className="tp-tour" style={below ? { left, top: pos.y + pos.h + 14 } : { left, top: pos.y - 14, transform: 'translateY(-100%)' }} role="dialog" aria-label="Tour" data-testid="tour">
         <span className="tp-tour-step">
           {step + 1} of {TOUR.length} · {cur.title}

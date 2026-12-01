@@ -169,7 +169,7 @@ export function adviseFor(thread: Thread, post: Post, index: number, ctx: Advice
     const on = post.figureIcon?.kind === 'text' ? post.figureIcon.text : post.figureIcon ? null : 'XYZ';
     const NOT = new Set(['ET', 'USD', 'USDC', 'IV', 'UTC', 'API', 'OK', 'XYZ', 'NEW', 'ETF', 'ETFS']);
     const named = [...`${headPlain} ${post.details} ${post.sub}`.matchAll(/\b[A-Z]{2,6}\b/g)].map(m => m[0]).find(w => !NOT.has(w));
-    if (on === 'XYZ' && named) out.push({ id: `coin:${named}`, level: 'tip', about: 'picture', text: `The coin still says XYZ. Put ${named} on it, or add the token’s logo.`, apply: { label: `Use ${named}`, patch: { figureIcon: { kind: 'text', text: named }, ...(/XYZ/.test(post.details) ? { details: post.details.replace(/XYZ/g, named) } : {}) } } });
+    if (on === 'XYZ' && named) out.push({ id: `coin:${named}`, level: 'tip', about: 'picture', text: `The coin still says XYZ. Put ${named} on it, or add the token’s logo.`, apply: { label: `Use ${named}`, patch: { figureIcon: { kind: 'text', text: named }, ...(/XYZ/.test(post.details) ? { details: post.details.replace(/XYZ/g, named) } : {}), ...(/XYZ/.test(post.sub) ? { sub: post.sub.replace(/XYZ/g, named) } : {}) } } });
   }
 
   /* a chart: the brand's data rules */
@@ -177,7 +177,7 @@ export function adviseFor(thread: Thread, post: Post, index: number, ctx: Advice
   /* a card with nothing but a few words can carry a quiet pattern */
   if (post.visual === 'none' && !post.pattern && headPlain && headPlain.split(/\s+/).length <= 10 && !post.sub.trim())
     out.push({ id: 'pattern:empty', level: 'tip', about: 'picture', text: 'The card is mostly empty. A quiet dot pattern can fill it without taking over.', apply: { label: 'Add a pattern', patch: { pattern: presetSpec('wave') } } });
-  if (post.pattern && patternContrast(post.pattern, post.visual === 'photo' ? 'green' : ground) > LOUD)
+  if (post.pattern && post.visual === 'none' && patternContrast(post.pattern, ground) > LOUD)
     out.push({ id: 'pattern:loud', level: 'tip', about: 'picture', text: 'The dot pattern is loud enough to compete with the headline. Quiet keeps the words first.', apply: { label: 'Make it quiet', patch: { pattern: { ...post.pattern, color: null, opacity: 1 } } } });
 
   /* a size where the headline sets clearly larger, when the picture doesn't decide */
