@@ -753,7 +753,7 @@ function ChartEditor({ chart, onChange, panel }: { chart: ChartSpec; onChange: (
       ) : (
         <>
           {USES_STAT.includes(chart.kind) && (
-            <Field label={chart.kind === 'table' ? 'Heading' : 'Counter'} hint="Small capitals above the diagram.">
+            <Field label="Heading" hint="Small capitals at the top of the table.">
               <input className="text" value={chart.stat} onChange={e => set({ stat: e.target.value })} placeholder="About 80 underlyings" data-testid="chart-stat" />
             </Field>
           )}
@@ -923,6 +923,9 @@ function PatternChoice({ thread, post }: { thread: Thread; post: Post }) {
 /* ---------- the icon on an illustration's face (the coin) ---------- */
 
 /** Why a picture can't be an icon, and what to do instead. */
+/** Where the headline sits straight under the logo (quiet posters, words above a screenshot), a label above it would sit under the logo: it isn't offered there. */
+const labelUnderLogo = (post: Post) => POSTER_SYSTEM.includes(post.layout) && (post.layout === 'quiet' || (post.visual === 'screenshot' && (post.layout !== 'poster' || post.side === 'right')));
+
 export const NEED_SVG = "Icons need an SVG file, so they're drawn as one-color shapes that match the brand. Ask for the token's logo as SVG, or export it as SVG from Figma or Illustrator.";
 
 /** An SVG file read into icon shapes, or the reason it can't be used. */
@@ -1225,9 +1228,11 @@ function Inspector({
 
       {/* 4. extras: off or quiet by default */}
       <Section title="Extras" defaultOpen={false}>
-        <Field label="Label above the headline" hint="Optional. A word or two in small capitals.">
-          <input className="text" value={post.eyebrow} onChange={e => set({ eyebrow: e.target.value })} placeholder="e.g. Trading hours" data-testid="eyebrow" />
-        </Field>
+        {!labelUnderLogo(post) && (
+          <Field label="Label above the headline" hint="Optional. A word or two in small capitals.">
+            <input className="text" value={post.eyebrow} onChange={e => set({ eyebrow: e.target.value })} placeholder="e.g. Trading hours" data-testid="eyebrow" />
+          </Field>
+        )}
         <Field label="Details" hint={post.visual === 'none' ? 'Small capitals in the top corner, one per line.' : 'Small capitals at the bottom, one per line. Leave empty to keep the poster clean.'}>
           <textarea className="tp-area mono" rows={2} value={post.details} onChange={e => set({ details: e.target.value })} placeholder={'About 80 underlyings\nOpen 168 hours a week'} data-testid="details" />
         </Field>

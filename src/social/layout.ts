@@ -1387,8 +1387,10 @@ function screenshotPoster(spec: CardSpec, measure: Measure, wordsTop: boolean): 
   const headerBottom = Math.max(ps.top + lh + clear, L.details ? L.details.lines.at(-1)!.baseline + DESC * ps.detail : 0);
   const top = Math.round(headerBottom + S * 0.6);
   const room = Math.round(H * (spec.size === 'landscape' ? 0.42 : 0.34));
-  const probe = posterWords(spec, S, colW, room, sizes, 3, palette, measure, 'left', ps.sub, ps.detail);
-  const words = posterWords(spec, S, colW, room, sizes, 3, palette, measure, 'left', subFor(probe.size, ps), ps.detail);
+  /* the headline comes straight under the logo: no small label between them */
+  const bare = { ...spec, eyebrow: '' };
+  const probe = posterWords(bare, S, colW, room, sizes, 3, palette, measure, 'left', ps.sub, ps.detail);
+  const words = posterWords(bare, S, colW, room, sizes, 3, palette, measure, 'left', subFor(probe.size, ps), ps.detail);
   const w = words.set(words.size, top);
   L.eyebrow = w.eyebrow;
   L.headline = w.headline;
@@ -1440,7 +1442,8 @@ function quietLayout(spec: CardSpec, measure: Measure): CardLayout {
   /* the size step for how much it says; centred and short, a little smaller so the space stays open */
   const sizes = tierSizes(spec.headline, W, H).map(v => Math.round(v * (left ? 1 : 0.8)));
   const top = logo.y + lh + clear + Math.round(S * (left ? 0.9 : 0.5));
-  const words = posterWords(spec, left ? S : W / 2, width, Math.round(H * (left ? 0.42 : 0.32)), sizes, 3, palette, measure, left ? 'left' : 'center', ps.sub, ps.detail);
+  /* the headline comes straight under the logo: no small label between them */
+  const words = posterWords({ ...spec, eyebrow: '' }, left ? S : W / 2, width, Math.round(H * (left ? 0.42 : 0.32)), sizes, 3, palette, measure, left ? 'left' : 'center', ps.sub, ps.detail);
   const w = words.set(words.size, top);
   L.eyebrow = w.eyebrow;
   L.headline = w.headline;

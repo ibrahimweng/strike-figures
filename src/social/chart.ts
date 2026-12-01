@@ -41,7 +41,7 @@ export interface ChartSpec {
   total: number;
   /** the panel behind the chart: the card's own, or the green gradient */
   panel: 'ground' | 'green';
-  /** a counter or a heading in mono capitals: "About 80 underlyings", "Option chain" */
+  /** the table card's heading in mono capitals, inside the card: "Option chain" */
   stat: string;
 }
 
@@ -67,7 +67,8 @@ export const NOTE_NAME: Partial<Record<ChartKind, string>> = { network: 'Note', 
 /** What the value means in each diagram, for the editor. */
 export const VALUE_NAME: Partial<Record<ChartKind, string>> = { network: 'Size', burst: 'Order', layers: 'Value', flow: 'Value', timeline: 'Hour (0–168)' };
 /** Diagrams that use the stat line. */
-export const USES_STAT: ChartKind[] = ['network', 'table'];
+/* only the table card has a heading (inside the card); no diagram puts a label over itself */
+export const USES_STAT: ChartKind[] = ['table'];
 /** Diagrams that use the caption (the result of a flow). */
 export const USES_CAPTION: ChartKind[] = ['number', 'flow'];
 
@@ -116,7 +117,7 @@ export function exampleChart(kind: ChartKind): Partial<ChartSpec> {
         ],
         prefix: '',
         suffix: '',
-        stat: 'About 80 underlyings',
+        stat: '',
         source: '',
       };
     case 'burst':

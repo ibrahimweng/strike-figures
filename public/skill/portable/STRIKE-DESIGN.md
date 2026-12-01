@@ -172,7 +172,7 @@ Geist for words. Use as few styles as possible: two weights per layout is usuall
 | Family | Use |
 |---|---|
 | Geist (Light, Regular, Medium, SemiBold) | All headlines and text |
-| Geist Mono | Code, wallet addresses, order books; and small capitals for technical details on posters and posts (header details, counters, chips, axis labels), Medium, +4% tracking, 16–20 px on a 1200 px card |
+| Geist Mono | Code, wallet addresses, order books; and small capitals for technical details on posters and posts (header details, chips, axis labels), Medium, +4% tracking, 16–20 px on a 1200 px card |
 | Geist Pixel Circle | Large display type and big numbers on posters ("24%"), where contrast is high. Never body text or company documents |
 | Ciburial | The STRIKE wordmark's typeface. Never set text in it; use the logo files |
 | Arial (Regular, Bold) | The system fallback when web fonts are unavailable (blocked, email newsletters) |
@@ -422,7 +422,7 @@ Every move has a meeting point: the moment shapes come together (or pass through
 - **In posts and posters:** one chart per card, in the picture's place: a big number (with what it counts), bars, a histogram, a line or area, concentric rings (shares of a whole), a wheel (segments sized by value, tickers inside) or rays (labeled points joined to one hub). Up to about 14 bars, 5 rings or 8 segments; more, group them.
 - **One in green:** the bar, point, ring or segment that matters; the rest gray. On the green gradient the marks are white.
 - **Motion:** marks grow in (bars rise, the line draws, rings sweep, the number counts up), hold, and start again; never bounce.
-- **Diagrams in posts** (the poster language: 1 px lines, small nodes, mono capitals, one accent): a *network* (a hub branching to each row, its children around it, a counter such as "ABOUT 80 UNDERLYINGS" with a thin bar); a *ray burst* (rays fanning from one point, each row a labeled dot); *isometric layers* (stacked planes, a side label and a chip each); a *table card* (mono rows, the one that matters marked); a *flow* (the inputs feed into Strike, shown by the logo file itself, which gives one result; the flow keeps to about three quarters of its space); a *week* (lanes across the 168 hours, each row an event chip). They are drawn from rows of data, so typing or pasting rows redraws them.
+- **Diagrams in posts** (the poster language: 1 px lines, small nodes, mono capitals, one accent): a *network* (a hub branching to each row, its children around it); a *ray burst* (rays fanning from one point, each row a labeled dot); *isometric layers* (stacked planes, a side label and a chip each); a *table card* (mono rows, the one that matters marked); a *flow* (the inputs feed into Strike, shown by the logo file itself, which gives one result; the flow keeps to about three quarters of its space); a *week* (lanes across the 168 hours, each row an event chip). They are drawn from rows of data, so typing or pasting rows redraws them.
 - **Wheels:** every segment holds its ticker and value (give small values a minimum size rather than shrinking them to a sliver), the same gap between all segments, values at 4.5:1 or more against their segment, and the wheel filling most of its space, centered.
 
 ## Formats
@@ -451,6 +451,7 @@ Every move has a meeting point: the moment shapes come together (or pass through
   - Variants: *Data poster* (the four zones); *Quiet* (the lockup and a short headline centered at the top, or a statement set large at the top left; open space, or a quiet dot pattern behind the words, or a ray burst filling the space; no stray marks); *Product* (a band of mono capitals across the top, a very large headline under it, the product drawn below as line art: a table card, a flow, a timeline; the lockup at the foot).
   - Ground: always black (#0C0C0C). One accent per poster, Strike Green, on the path or number that matters; everything else faint.
 - **Size from the picture:** a wide screenshot or chart → 16:9; a tall one → 4:5; an illustration or words alone → any, 1:1 by default. Never A4.
+- **No underlined text and no short line under the logo:** never underline words on a poster (no rules or bars under labels), and never leave a small label or short sentence directly under the logo; the headline, or open space, comes next.
 - **Hierarchy:** the headline is the largest, highest-contrast thing on the card. Then the picture, then the sub; the logo, post number and risk line stay quiet. An illustration never outweighs the headline: draw it quieter or crop it off an edge.
 - **Words:** an optional eyebrow (a few words); the headline (required, about 8 words, sentence case); an optional sub (one sentence). In the brand book's layouts one phrase in the headline is highlighted, usually the number or the claim: green on black, deep on light, ground black on the green gradient. In the poster system the headline stays plain and the accent marks the data.
 - **Type:** the headline sets as large as its space allows, with line height and tracking from the chart in the Type section; when the words stand alone they set larger, up to 3 lines.
@@ -613,7 +614,8 @@ Write like the left column, never like the right.
 - [ ] Posts in the poster system: on black, lockup top left, the picture large in the middle (screenshots edge to edge, scene-setting drawings dark and off the right edge), a plain headline sized by its length with the sub under it; mono details top right only on words alone; one accent, in the data
 - [ ] Dot patterns only behind words alone, quiet (dark gray on black, very light gray on white) and clear of the words and the logo; charts with one mark in green and a source line
 - [ ] Illustrations, charts and diagrams are line art (outlines, faces in the ground color, one green focus in lines and dots; no solid fills), whole (never cut), quieter than their titles; nothing tiny (no text under 12 px)
-- [ ] The logo is always the file, never redrawn, inside illustrations too
+- [ ] The logo is always the file, never redrawn, inside illustrations too; no small label or short sentence directly under it
+- [ ] No underlined text anywhere on a poster
 - [ ] Nothing repeats: each action, label and message appears once; nothing contradicts
 - [ ] Motion uses gather (ease-in, 400 ms) and release (ease-out, 320 ms), or the UI ease for plain UI
 - [ ] Your reply to the user is short and direct

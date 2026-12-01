@@ -99,27 +99,14 @@ function node(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, co
   ctx.stroke();
 }
 
-/** The counter at the top left: "24 / 80 REACHED", with a thin bar under it. */
-function counter(ctx: CanvasRenderingContext2D, ink: DiagramInk, stat: string, x: number, y: number, size: number, k: number, share: number) {
-  if (!stat.trim()) return 0;
-  mono(ctx, size);
-  ctx.fillStyle = ink.text;
-  say(ctx, up(stat), x, y + size * 0.75);
-  const w = Math.max(160, ctx.measureText(up(stat)).width);
-  ctx.fillStyle = ink.line;
-  ctx.fillRect(x, y + size * 1.35, w, 2);
-  ctx.fillStyle = ink.hl;
-  ctx.fillRect(x, y + size * 1.35, w * Math.max(0, Math.min(1, share)) * k, 2);
-  return size * 2;
-}
-
 /* ---------- network ---------- */
 
 function network(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: DiagramInk, k: number, label: number, m: number) {
   const n = c.rows.length;
   if (!n) return;
   const hl = highlightOf(c);
-  const top = counter(ctx, ink, c.stat, A.x + m, A.y, label * 0.8, k, 1);
+  /* no counter or underlined label over the diagram: small words never sit under the logo */
+  const top = 0;
   const cs = label * 0.74;
   /* large and a little right of centre, like the reference: it may run off the right edge */
   const R = Math.min(A.w * (m ? 0.47 : 0.45), (A.h - top) / 2);

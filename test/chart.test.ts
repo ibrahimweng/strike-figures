@@ -189,3 +189,28 @@ describe('line style', () => {
     }
   });
 });
+
+describe('nothing small under the logo', () => {
+  it('never puts a label, details or a short line directly under the logo in the poster system', async () => {
+    const { specOf } = await import('../src/social/render');
+    for (const layout of ['poster', 'quiet', 'product'] as const)
+      for (const visual of ['none', 'chart', 'panel', 'screenshot'] as const)
+        for (const side of ['left', 'right'] as const)
+          for (const size of ['portrait', 'square', 'landscape'] as const) {
+            const post = newPost({ layout, visual, side, size, eyebrow: 'Trading hours', details: 'About 80 underlyings\nOpen 168 hours a week', headline: 'Options on every market, every hour.' });
+            const thread: Thread = { kind: 'posts', ground: 'dark', size, numberText: false, numberCards: false, posts: [post] };
+            const L = layoutCard(specOf(thread, post, 0), fake);
+            const g = L.logo;
+            const below = { x0: g.x - g.clear, x1: g.x + g.w + g.clear, y0: g.y + g.h, y1: g.y + g.h + 3 * g.h };
+            for (const [name, b] of [['label', L.eyebrow], ['details', L.details], ['sub', L.sub]] as const) {
+              for (const l of b?.lines ?? []) {
+                const w = l.line.width;
+                const x = b!.align === 'right' ? b!.x - w : b!.align === 'center' ? b!.x - w / 2 : b!.x;
+                const top = l.baseline - 0.75 * b!.font.size;
+                const under = x < below.x1 && x + w > below.x0 && top < below.y1 && top + b!.font.size > below.y0;
+                expect(under, `${layout}/${visual}/${side}/${size}: ${name} under the logo`).toBe(false);
+              }
+            }
+          }
+  });
+});
