@@ -1,3 +1,4 @@
+import lockupGreenUrl from '../../skill/assets/logo/strike-lockup-3d-green.svg?url';
 /* Line icons drawn for the tool, 16px on a 16 grid, in the figures' own isometric angles where they show shapes. */
 import type { ReactNode } from 'react';
 
@@ -117,37 +118,5 @@ export const IconRepeat = () => (
   </Icon>
 );
 
-/** The Strike mark: three chevrons, from the logo on strikelabs.app. */
-export const StrikeMark = ({ size = 20 }: { size?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
-    <defs>
-      <linearGradient id="sm-g0" x1="4" y1="0" x2="60" y2="0" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stopColor="#10b981" />
-        <stop offset="1" stopColor="#047857" />
-      </linearGradient>
-      <linearGradient id="sm-g1" x1="4" y1="0" x2="60" y2="0" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stopColor="#34d399" />
-        <stop offset="1" stopColor="#059669" />
-      </linearGradient>
-      <linearGradient id="sm-g2" x1="4" y1="0" x2="60" y2="0" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stopColor="#6ee7b7" />
-        <stop offset="1" stopColor="#10b981" />
-      </linearGradient>
-    </defs>
-    {(
-      [
-        [22, 'sm-g0', ['#047857', '#065f46', '#064e3b', '#065f46']],
-        [11, 'sm-g1', ['#059669', '#047857', '#065f46', '#047857']],
-        [0, 'sm-g2', ['#10b981', '#059669', '#047857', '#059669']],
-      ] as const
-    ).map(([dy, g, sides]) => (
-      <g key={dy} transform={`translate(0 ${dy})`}>
-        <path d="M32 4 L60 26 L51 33 L32 18 L13 33 L4 26 Z" fill={`url(#${g})`} />
-        <path d="M4 26 L13 33 L13 38 L4 31 Z" fill={sides[0]} />
-        <path d="M13 33 L32 18 L32 23 L13 38 Z" fill={sides[1]} />
-        <path d="M32 18 L51 33 L51 38 L32 23 Z" fill={sides[2]} />
-        <path d="M51 33 L60 26 L60 31 L51 38 Z" fill={sides[3]} />
-      </g>
-    ))}
-  </svg>
-);
+/** The Strike lockup, the logo file itself (3D green mark, white STRIKE), for the dark tool bar: never redrawn or retyped. */
+export const StrikeLockup = ({ height = 20 }: { height?: number }) => <img className="brand-logo" src={lockupGreenUrl} height={height} width={Math.round(height * (547.19 / 126.18))} alt="Strike" />;

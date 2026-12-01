@@ -7,7 +7,7 @@ import { LIBRARY } from '../library';
 import { hasFigure } from './figure';
 import { LOUD, patternContrast, presetSpec } from '../pattern/spec';
 import { chartIssues } from './chart';
-import { type CardLayout, type CardSize, splitHero } from './layout';
+import { CARD_SIZES, type CardLayout, type CardSize, SIZE_ORDER, splitHero } from './layout';
 import { parseHighlight, plainOf } from './text';
 import { groundOfPost, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
 import { avoidedIn, britishIn, isTitleCase, taglineVariant, TAGLINE, toSentenceCase, toUS } from './voice';
@@ -84,7 +84,7 @@ export function sizeForAspect(aspect: number): CardSize {
   return aspect >= 1.45 ? 'landscape' : aspect <= 0.9 ? 'portrait' : 'square';
 }
 
-const SIZE_NAME: Record<CardSize, string> = { landscape: '16:9', square: '1:1', portrait: '4:5' };
+const SIZE_NAME: Record<CardSize, string> = Object.fromEntries(Object.entries(CARD_SIZES).map(([k, v]) => [k, v.short])) as Record<CardSize, string>;
 
 /* ---------- what to highlight ---------- */
 
@@ -149,7 +149,7 @@ export function adviseFor(thread: Thread, post: Post, index: number, ctx: Advice
   }
   if (post.visual === 'screenshot' && post.image) {
     const want = sizeForAspect(post.image.w / post.image.h);
-    if (want !== size)
+    if (want !== size && SIZE_ORDER.includes(size))
       out.push({
         id: `size:shot:${want}`,
         level: 'tip',
@@ -181,7 +181,7 @@ export function adviseFor(thread: Thread, post: Post, index: number, ctx: Advice
     out.push({ id: 'pattern:loud', level: 'tip', about: 'picture', text: 'The dot pattern is loud enough to compete with the headline. Quiet keeps the words first.', apply: { label: 'Make it quiet', patch: { pattern: { ...post.pattern, color: null, opacity: 1 } } } });
 
   /* a size where the headline sets clearly larger, when the picture doesn't decide */
-  if (ctx.headlineSizes && post.visual !== 'screenshot') {
+  if (ctx.headlineSizes && post.visual !== 'screenshot' && SIZE_ORDER.includes(size)) {
     const now = ctx.headlineSizes[size];
     let best: CardSize | null = null;
     for (const s of ['landscape', 'square', 'portrait'] as const) {

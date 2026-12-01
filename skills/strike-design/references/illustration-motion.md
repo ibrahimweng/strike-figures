@@ -13,7 +13,7 @@ Strike's visual language is precise and plain: strong type, line-art illustratio
 - **Fills:** line art first. A partial fill (a pale gray face, a dotted area, one green focus) is fine when it adds contrast or meaning, as in the brand book's feature examples; never fill the whole illustration.
 - **Labels:** Geist, a ticker in Medium over its value in Regular; at most three labels except in infographics.
 - **Grid:** every illustration is built on one shared 50 px grid, so the set stays consistent.
-- **Illustration is not the logo:** an illustration is always line art, flat or in the 2:1 view. Never use the logo files, a solid color block or a screenshot as an illustration. To show the mark in an illustration, draw it as lined plates.
+- **Illustration is not the logo:** an illustration is always line art, flat or in the 2:1 view. Never use a solid color block or a screenshot as an illustration. To show Strike inside an illustration or a diagram, place the logo file itself (the version for the ground), never a drawing of it.
 - **It supports the words:** next to a title, an illustration is quieter than the title: mostly the support line, one subject line, at most one green. The title stays the brightest thing on the card.
 - **Whole:** never cut by a box or the card's edge; clear of the logo and the words. A drawing that only sets the scene is set back (about 60%) and drops its labels.
 - **Never tiny:** no text under 12 px, no labels on small illustrations, no hairline detail that disappears at the size it's shown. Scale the illustration up or leave the detail out.

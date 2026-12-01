@@ -7,10 +7,15 @@ import type { PostLayout } from './layout';
 import type { Post } from './types';
 import { TAGLINE } from './voice';
 
+/** where a template shows in the gallery: posts by what they show, then the formats for profiles and articles */
+export type Shelf = 'data' | 'images' | 'words' | 'coins' | 'article' | 'banner' | 'avatar';
+
 export interface Template {
   id: string;
-  /** the poster system from the reference reel, or a poster from the brand book */
-  group: 'poster' | 'book';
+  /** the poster system from the reference reel, a poster from the brand book, or a profile or article format */
+  group: 'poster' | 'book' | 'format';
+  /** set when its shelf isn't plain from the post (a 16:9 article cover) */
+  shelf?: Shelf;
   /** where it comes from in the brand book */
   ref: string;
   label: string;
@@ -39,7 +44,7 @@ export const TEMPLATES: Template[] = [
     id: 'poster-wheel',
     group: 'poster',
     ref: '',
-    label: 'Data poster, wheel',
+    label: 'Wheel',
     note: 'Numbers by ticker, the one that matters in green.',
     post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('wheel'), headline: 'Options on every market, every hour.', sub: 'Implied volatility by ticker, Oct 2026.', eyebrow: '', details: '', pattern: null },
   },
@@ -47,7 +52,7 @@ export const TEMPLATES: Template[] = [
     id: 'poster-network',
     group: 'poster',
     ref: '',
-    label: 'Data poster, network',
+    label: 'Network',
     note: 'Everything branching from one place.',
     post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('network'), headline: 'Every market, one account.', sub: 'Stocks, indices, crypto and compute from one margin account.', eyebrow: '', details: '', pattern: null },
   },
@@ -55,7 +60,7 @@ export const TEMPLATES: Template[] = [
     id: 'poster-burst',
     group: 'poster',
     ref: '',
-    label: 'Data poster, burst',
+    label: 'Burst',
     note: 'Moments fanning out from one point.',
     post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('burst'), headline: 'Markets move when others are closed.', sub: 'Earnings after the close, policy on a weekend, Asia overnight.', eyebrow: '', details: '', pattern: null },
   },
@@ -63,7 +68,7 @@ export const TEMPLATES: Template[] = [
     id: 'poster-dots',
     group: 'poster',
     ref: '',
-    label: 'Data poster, drawing',
+    label: 'Drawing',
     note: 'Any illustration, whole, set back behind the words.',
     post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'rising-blocks' }, figureStyle: 'lines', headline: 'Options on every market, every hour.', sub: 'Stocks, indices, crypto and compute, on one exchange.', eyebrow: '', details: '', pattern: null },
   },
@@ -71,7 +76,7 @@ export const TEMPLATES: Template[] = [
     id: 'new-token',
     group: 'poster',
     ref: '',
-    label: 'New token',
+    label: 'Coin',
     note: 'A coin with the token on its face: type the ticker or add its logo.',
     post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'Options on XYZ, every hour.', sub: 'Calls and puts on XYZ, settled in USDC.', eyebrow: '', details: '', pattern: null },
   },
@@ -79,15 +84,39 @@ export const TEMPLATES: Template[] = [
     id: 'new-token-dots',
     group: 'poster',
     ref: '',
-    label: 'New token, centered',
+    label: 'Coin, centered',
     note: 'The same coin, the headline centered under it.',
     post: { layout: 'poster', side: 'right', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: 'Calls and puts, settled in USDC, open every hour.', eyebrow: '', details: '', pattern: null },
+  },
+  {
+    id: 'token-quiet',
+    group: 'poster',
+    ref: '',
+    label: 'Coin, headline on top',
+    note: 'The headline under the logo, the coin below it.',
+    post: { layout: 'quiet', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: '', eyebrow: '', details: '', pattern: null },
+  },
+  {
+    id: 'token-product',
+    group: 'poster',
+    ref: '',
+    label: 'Coin, listing',
+    note: 'A row of facts across the top, the headline, the coin below.',
+    post: { layout: 'product', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'Trade XYZ options, every hour.', sub: 'Calls and puts, settled in USDC.', eyebrow: '', details: 'New listing\nXYZ\nCalls and puts\nUSDC', pattern: null },
+  },
+  {
+    id: 'token-strike',
+    group: 'poster',
+    ref: '',
+    label: 'Coin, Strike mark',
+    note: 'The coin with the Strike mark on its face.',
+    post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'strike' }, headline: 'Every market, one account.', sub: 'Collateral in USDC, margin across every position.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'poster-words',
     group: 'poster',
     ref: '',
-    label: 'Words, with details',
+    label: 'Words, details',
     note: 'The words alone, large; details top right; a quiet pattern behind.',
     post: { layout: 'poster', ground: 'dark', visual: 'none', headline: 'Markets close. Strike doesn’t.', sub: 'Options on stocks, crypto and compute, open every hour.', eyebrow: '', details: 'About 80 underlyings\nOpen 168 hours a week', pattern: presetSpec('soft-wave') },
   },
@@ -95,7 +124,7 @@ export const TEMPLATES: Template[] = [
     id: 'quiet',
     group: 'poster',
     ref: '',
-    label: 'Quiet',
+    label: 'Words, pattern',
     note: 'A short line over a quiet dot pattern.',
     post: { layout: 'quiet', ground: 'dark', visual: 'none', headline: 'From signup to trade in minutes', sub: '', eyebrow: '', details: '', pattern: presetSpec('rings') },
   },
@@ -103,7 +132,7 @@ export const TEMPLATES: Template[] = [
     id: 'quiet-statement',
     group: 'poster',
     ref: '',
-    label: 'Quiet, statement',
+    label: 'Statement',
     note: 'One sentence, set large, and room to breathe.',
     post: { layout: 'quiet', side: 'right', ground: 'dark', visual: 'none', headline: 'Strike finds the trade among a thousand charts', sub: '', eyebrow: '', details: '', pattern: presetSpec('discs') },
   },
@@ -111,7 +140,7 @@ export const TEMPLATES: Template[] = [
     id: 'quiet-burst',
     group: 'poster',
     ref: '',
-    label: 'Quiet, burst',
+    label: 'Burst, headline on top',
     note: 'A short line above, the moments fanning out below.',
     post: { layout: 'quiet', ground: 'dark', visual: 'chart', chart: diagram('burst'), headline: 'From signup to trade in minutes', sub: '', eyebrow: '', details: '', pattern: null },
   },
@@ -119,7 +148,7 @@ export const TEMPLATES: Template[] = [
     id: 'product-flow',
     group: 'poster',
     ref: '',
-    label: 'Product, flow',
+    label: 'Flow',
     note: 'What goes in, and what Strike gives back.',
     post: { layout: 'product', ground: 'dark', visual: 'chart', chart: diagram('flow'), headline: 'Every market into one margin account.', sub: 'Collateral in USDC, margin across every position.', eyebrow: '', details: '', pattern: null },
   },
@@ -127,7 +156,7 @@ export const TEMPLATES: Template[] = [
     id: 'product-table',
     group: 'poster',
     ref: '',
-    label: 'Product, table',
+    label: 'Table',
     note: 'A few rows from the product, in mono.',
     post: { layout: 'product', ground: 'dark', visual: 'chart', chart: diagram('table'), headline: 'Every chain, one screen.', sub: 'Every expiry and strike, with margin worked out as you trade.', eyebrow: '', details: '', pattern: null },
   },
@@ -135,7 +164,7 @@ export const TEMPLATES: Template[] = [
     id: 'poster-layers',
     group: 'poster',
     ref: '',
-    label: 'Data poster, layers',
+    label: 'Layers',
     note: 'How the parts stack up.',
     post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('layers'), headline: 'Collateral, margin and settlement in one place.', sub: 'Collateral in USDC, margin across positions, cash settlement.', eyebrow: '', details: '', pattern: null },
   },
@@ -143,7 +172,7 @@ export const TEMPLATES: Template[] = [
     id: 'poster-week',
     group: 'poster',
     ref: '',
-    label: 'Data poster, week',
+    label: 'Week',
     note: 'Events across the 168 hours of a week.',
     post: { layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('timeline'), headline: 'Open all 168 hours of the week.', sub: 'Listed options trade about 32.5 hours a week. Strike is open for all 168.', eyebrow: '', details: '', pattern: null },
   },
@@ -151,7 +180,7 @@ export const TEMPLATES: Template[] = [
     id: 'poster-screenshot',
     group: 'poster',
     ref: '',
-    label: 'Data poster, screenshot',
+    label: 'Screenshot',
     note: 'Your analytics, framed as they are.',
     post: { layout: 'poster', ground: 'dark', visual: 'screenshot', headline: 'Volume, every hour of the week.', sub: 'Source: Strike. Times in ET.', eyebrow: '', details: '', pattern: null },
   },
@@ -204,5 +233,148 @@ export const TEMPLATES: Template[] = [
     label: 'Cover, photo',
     note: 'A photo, the logo large, the tagline small at the foot.',
     post: { layout: 'cover', visual: 'photo', headline: TAGLINE, sub: '', eyebrow: '', details: '', pattern: null },
+  },
+  /* ---- profile headers, article headers and profile pictures ---- */
+  {
+    id: 'x-header-drawing',
+    group: 'format',
+    ref: '',
+    label: 'Drawing',
+    note: 'The tagline, a drawing set back at the right.',
+    post: { size: 'x-banner', layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'rising-blocks' }, figureStyle: 'lines', headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: '', pattern: null, risk: false },
+  },
+  {
+    id: 'x-header-pattern',
+    group: 'format',
+    ref: '',
+    label: 'Pattern',
+    note: 'The tagline over a quiet dot pattern.',
+    post: { size: 'x-banner', layout: 'poster', ground: 'dark', visual: 'none', headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: '', pattern: presetSpec('soft-wave'), risk: false },
+  },
+  {
+    id: 'x-header-coin',
+    group: 'format',
+    ref: '',
+    label: 'New token',
+    note: 'A new listing, with the coin at the right.',
+    post: { size: 'x-banner', layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: 'Calls and puts, settled in USDC.', eyebrow: '', details: '', pattern: null, risk: false },
+  },
+  {
+    id: 'li-header-drawing',
+    group: 'format',
+    ref: '',
+    label: 'Drawing',
+    note: 'The tagline clear of your profile picture, a drawing at the right.',
+    post: { size: 'li-banner', layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'globe' }, figureStyle: 'lines', headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: '', pattern: null, risk: false },
+  },
+  {
+    id: 'li-header-pattern',
+    group: 'format',
+    ref: '',
+    label: 'Pattern',
+    note: 'The tagline over a quiet dot pattern.',
+    post: { size: 'li-banner', layout: 'poster', ground: 'dark', visual: 'none', headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: '', pattern: presetSpec('rings'), risk: false },
+  },
+  {
+    id: 'x-article-drawing',
+    group: 'format',
+    ref: '',
+    label: 'Drawing',
+    note: 'The article title, a drawing set back at the right.',
+    post: { size: 'x-article', layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'globe' }, figureStyle: 'lines', headline: 'How options trade around the clock', sub: 'Why listed markets close, and what changes when they don’t.', eyebrow: '', details: '', pattern: null, risk: false },
+  },
+  {
+    id: 'x-article-data',
+    group: 'format',
+    ref: '',
+    label: 'Data',
+    note: 'The article title with the moments that matter.',
+    post: { size: 'x-article', layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('burst'), headline: 'Markets move when others are closed', sub: '', eyebrow: '', details: '', pattern: null, risk: false },
+  },
+  {
+    id: 'x-article-words',
+    group: 'format',
+    ref: '',
+    label: 'Words, pattern',
+    note: 'The article title over a quiet dot pattern.',
+    post: { size: 'x-article', layout: 'poster', ground: 'dark', visual: 'none', headline: 'Every market, one account', sub: 'A guide to unified margin on Strike.', eyebrow: '', details: '', pattern: presetSpec('discs'), risk: false },
+  },
+  {
+    id: 'li-article',
+    group: 'format',
+    shelf: 'article',
+    ref: '',
+    label: 'Drawing',
+    note: 'A 16:9 cover for a LinkedIn article.',
+    post: { size: 'landscape', layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'rising-blocks' }, figureStyle: 'lines', headline: 'Options on every market, every hour.', sub: 'Stocks, indices, crypto and compute, on one exchange.', eyebrow: '', details: '', pattern: null, risk: false },
+  },
+  {
+    id: 'avatar-black',
+    group: 'format',
+    ref: '',
+    label: 'Black',
+    note: 'The 3D green mark on black.',
+    post: { size: 'avatar', layout: 'poster', ground: 'dark', visual: 'none', headline: 'Strike', sub: '', eyebrow: '', details: '', pattern: null, risk: false },
+  },
+  {
+    id: 'avatar-green',
+    group: 'format',
+    ref: '',
+    label: 'Green',
+    note: 'The flat white mark on the green gradient.',
+    post: { size: 'avatar', layout: 'poster', ground: 'green', visual: 'none', headline: 'Strike', sub: '', eyebrow: '', details: '', pattern: null, risk: false },
+  },
+  {
+    id: 'avatar-white',
+    group: 'format',
+    ref: '',
+    label: 'White',
+    note: 'The 3D black mark on white.',
+    post: { size: 'avatar', layout: 'poster', ground: 'light', visual: 'none', headline: 'Strike', sub: '', eyebrow: '', details: '', pattern: null, risk: false },
+  },
+];
+
+/** Which shelf of the gallery a template sits on. */
+export function shelfOf(t: Template): Shelf {
+  if (t.shelf) return t.shelf;
+  const p = t.post;
+  if (p.size === 'avatar') return 'avatar';
+  if (p.size === 'x-article') return 'article';
+  if (p.size === 'x-banner' || p.size === 'li-banner') return 'banner';
+  if (p.figure?.kind === 'library' && p.figure.id === 'coin') return 'coins';
+  if (p.visual === 'chart') return 'data';
+  if (p.visual === 'none') return 'words';
+  return 'images';
+}
+
+/** Ready-made threads: a few posts that tell one story, numbered, the risk line on the last. */
+export const THREAD_STARTERS: { id: string; label: string; posts: { from: string; headline: string; sub: string }[] }[] = [
+  {
+    id: 'launch',
+    label: 'Launch',
+    posts: [
+      { from: 'poster-words', headline: 'Markets close. Strike doesn’t.', sub: 'Options on stocks, crypto and compute, open every hour.' },
+      { from: 'poster-network', headline: 'Every market, one account.', sub: 'Stocks, indices, crypto and compute from one margin account.' },
+      { from: 'poster-week', headline: 'Open all 168 hours of the week.', sub: 'Listed options trade about 32.5 hours a week. Strike is open for all 168.' },
+      { from: 'quiet', headline: 'From signup to trade in minutes', sub: '' },
+    ],
+  },
+  {
+    id: 'token',
+    label: 'New token',
+    posts: [
+      { from: 'new-token', headline: 'Options on XYZ, every hour.', sub: 'Calls and puts on XYZ, settled in USDC.' },
+      { from: 'poster-burst', headline: 'XYZ moves when others are closed.', sub: 'Trade it at any hour of the week.' },
+      { from: 'quiet-statement', headline: 'Trade XYZ options today.', sub: '' },
+    ],
+  },
+  {
+    id: 'hours',
+    label: 'Market hours',
+    posts: [
+      { from: 'poster-week', headline: 'Open all 168 hours of the week.', sub: 'Listed options trade about 32.5 hours a week.' },
+      { from: 'poster-wheel', headline: 'Volatility doesn’t wait for the open.', sub: 'Implied volatility by ticker, Oct 2026.' },
+      { from: 'quiet', headline: 'Trade when it happens', sub: '' },
+    ],
   },
 ];

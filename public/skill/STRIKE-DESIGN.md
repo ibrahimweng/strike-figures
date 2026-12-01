@@ -358,7 +358,7 @@ Strike's visual language is precise and plain: strong type, line-art illustratio
 - **Fills:** line art first. A partial fill (a pale gray face, a dotted area, one green focus) is fine when it adds contrast or meaning, as in the brand book's feature examples; never fill the whole illustration.
 - **Labels:** Geist, a ticker in Medium over its value in Regular; at most three labels except in infographics.
 - **Grid:** every illustration is built on one shared 50 px grid, so the set stays consistent.
-- **Illustration is not the logo:** an illustration is always line art, flat or in the 2:1 view. Never use the logo files, a solid color block or a screenshot as an illustration. To show the mark in an illustration, draw it as lined plates.
+- **Illustration is not the logo:** an illustration is always line art, flat or in the 2:1 view. Never use a solid color block or a screenshot as an illustration. To show Strike inside an illustration or a diagram, place the logo file itself (the version for the ground), never a drawing of it.
 - **It supports the words:** next to a title, an illustration is quieter than the title: mostly the support line, one subject line, at most one green. The title stays the brightest thing on the card.
 - **Whole:** never cut by a box or the card's edge; clear of the logo and the words. A drawing that only sets the scene is set back (about 60%) and drops its labels.
 - **Never tiny:** no text under 12 px, no labels on small illustrations, no hairline detail that disappears at the size it's shown. Scale the illustration up or leave the detail out.
@@ -433,6 +433,11 @@ Every move has a meeting point: the moment shapes come together (or pass through
 | Post, landscape 16:9 (X, LinkedIn) | 1600 × 900 |
 | Post, square 1:1 | 1200 × 1200 |
 | Post, portrait 4:5 (Instagram) | 1200 × 1500 (or 1080 × 1350) |
+| X profile header | 1500 × 500 (3:1) |
+| X article header | 1500 × 600 (5:2) |
+| LinkedIn profile header | 1584 × 396 (4:1) |
+| LinkedIn article cover | 16:9 |
+| Profile picture (X, LinkedIn) | 400 × 400 or larger, cropped to a circle |
 | Link preview (OG) | 1200 × 630 |
 | Poster | A-series portrait, 50 px grid |
 | Slides | 1920 × 1080 |
@@ -469,6 +474,9 @@ Every move has a meeting point: the moment shapes come together (or pass through
   - *Card* (4.10): the words on a white card over a screenshot or photo; the rest of the sentence continues in gray at the same size.
   - *Cover* (1.5): a photo or a quiet dot pattern, the lockup large in the middle (a third of the width at most), the tagline small and centered at the foot.
 - **Empty card:** words alone can carry a quiet halftone pattern behind them (see the Illustration and motion section). Patterns only behind words alone: never with an illustration, chart, screenshot or photo.
+- **Profile headers:** the headline at the left, clear of where the profile picture covers the header (the lower left on X; the left third on LinkedIn), a drawing set back or a quiet pattern at the right, the lockup small at the bottom right. No risk line, no details.
+- **Article headers:** the article's title and an optional line under it at the left, a drawing, a diagram or a quiet pattern at the right, the lockup at the bottom right.
+- **Profile pictures:** the mark from the logo files alone, centered at about half the width so it sits inside the circle: 3D green on black, flat white on the green gradient, or 3D black on white.
 - **Thread:** 3–7 posts, one idea each, numbered "1/5" at the end. The last post carries the risk line.
 - **Hashtags:** none, or one tag for an event.
 

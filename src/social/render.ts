@@ -254,7 +254,18 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
     if (L.visual === 'chart') drawChart(ctx, post.chart, p, L.card ? PALETTES[L.ground] : pal, t, greenPanel, { mark: assets.mark });
   }
   /* a chart with no panel: behind the hero's number, or the split layout's rays */
-  if (L.visual === 'chart' && L.chartArea) drawChart(ctx, post.chart, L.chartArea, gp, t, false, { mark: assets.mark, ghost: L.chartGhost, hub: L.hub, bare: true, hubGap: L.logo.h / 2 + L.logo.clear, margin: L.chartArea.x <= 0 || L.chartArea.x + L.chartArea.w >= L.width ? posterScale(L.width, L.height).side : 0 });
+  if (L.visual === 'chart' && L.chartArea) {
+    /* on a header the chart keeps to its own part, clear of the words beside it */
+    const header = L.width / L.height > 2.2;
+    if (header) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(L.chartArea.x - GRID / 2, 0, L.width, L.height);
+      ctx.clip();
+    }
+    drawChart(ctx, post.chart, L.chartArea, gp, t, false, { mark: assets.mark, ghost: L.chartGhost, hub: L.hub, bare: true, hubGap: L.logo.h / 2 + L.logo.clear, margin: L.chartArea.x <= 0 || L.chartArea.x + L.chartArea.w >= L.width ? posterScale(L.width, L.height).side : 0 });
+    if (header) ctx.restore();
+  }
 
   /* an illustration in dots */
   if (assets.figTone) drawFigureDots(ctx, L, post, assets.figTone, t);

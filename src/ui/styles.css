@@ -3718,3 +3718,240 @@ span.tp-swatch {
   color: var(--faint);
   font-size: 11px;
 }
+
+/* ---------- the gallery: a menu at the left, a clean grid at the right ---------- */
+.gl {
+  grid-area: main;
+  display: grid;
+  grid-template-columns: 236px minmax(0, 1fr);
+  gap: 3px;
+  min-height: 0;
+}
+.gl-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 10px;
+  background: var(--panel);
+  border-radius: var(--r);
+  overflow-y: auto;
+}
+.gl-group + .gl-group {
+  margin-top: 2px;
+}
+.gl-item {
+  display: flex;
+  align-items: center;
+  border-radius: var(--r-sm);
+}
+.gl-item:hover {
+  background: var(--raised);
+}
+.gl-item.on {
+  background: var(--hover);
+}
+.gl-link {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  font: 500 13px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.gl-link.sub {
+  height: 30px;
+  padding-left: 22px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.gl-link.sub:hover {
+  color: var(--text);
+  background: var(--raised);
+}
+.gl-link.sub.on {
+  color: var(--text);
+  background: var(--hover);
+}
+.gl-out {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 12px;
+}
+.gl-caret {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.gl-caret svg {
+  transition: transform var(--t-base) var(--ease-ui);
+}
+.gl-caret.open svg {
+  transform: rotate(90deg);
+}
+.gl-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 0 6px;
+}
+.gl-main {
+  min-width: 0;
+  padding: 28px 32px 60px;
+  background: var(--panel);
+  border-radius: var(--r);
+  overflow-y: auto;
+}
+.gl-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.gl-head h2 {
+  margin: 0;
+  font: 500 22px/1.2 var(--sans);
+  letter-spacing: -0.01em;
+}
+.gl-shelf + .gl-shelf,
+.gl-h {
+  margin-top: 36px;
+}
+.gl-shelf h3,
+.gl-h {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 0 0 14px;
+  font: 500 14px var(--sans);
+  color: var(--text);
+}
+.gl-shelf h3 span {
+  color: var(--faint);
+  font-weight: 400;
+  font-size: 12px;
+}
+.gl-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 28px 22px;
+}
+.gl-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.gl-pic {
+  display: block;
+  overflow: hidden;
+  border-radius: 6px;
+  outline: 1px solid var(--line);
+  transition:
+    transform var(--t-release) var(--ease-release),
+    outline-color var(--t-base) var(--ease-ui);
+}
+.gl-tile:hover .gl-pic,
+.gl-tile:focus-visible .gl-pic {
+  transform: translateY(-3px);
+  outline-color: var(--accent);
+}
+.gl-tile.round .gl-pic {
+  border-radius: 50%;
+}
+.gl-pic canvas {
+  display: block;
+}
+.gl-fig {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--panel);
+}
+.gl-fig img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.gl-name {
+  font: 500 13px/1.3 var(--sans);
+}
+.gl-note {
+  margin-top: -5px;
+  color: var(--faint);
+  font-size: 12px;
+}
+.gl-thread .gl-strip {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  outline: 1px solid var(--line);
+  background: var(--field);
+  transition:
+    transform var(--t-release) var(--ease-release),
+    outline-color var(--t-base) var(--ease-ui);
+}
+.gl-thread:hover .gl-strip {
+  transform: translateY(-3px);
+  outline-color: var(--accent);
+}
+.gl-sizes {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--r-sm);
+  background: var(--field);
+}
+.gl-sizes button {
+  height: 26px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--muted);
+  font: 500 12px var(--sans);
+  cursor: pointer;
+}
+.gl-sizes button.on {
+  background: var(--hover);
+  color: var(--text);
+}
+.gl-empty {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  color: var(--muted);
+}
+.brand-logo {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl-pic,
+  .gl-thread .gl-strip,
+  .gl-caret svg {
+    transition: none;
+  }
+  .gl-tile:hover .gl-pic,
+  .gl-thread:hover .gl-strip {
+    transform: none;
+  }
+}

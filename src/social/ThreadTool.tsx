@@ -15,12 +15,13 @@ import { useLibraryThumb, useSceneThumb } from '../ui/thumbs';
 import { type Advice, adviseFor, suggestFigures } from './advice';
 import { cardScene, facesOf, figureName, figureSvg, hasFigure, loopFrames, loopSeconds, figureInLines, withIcon, hasIcon, resolveFigure } from './figure';
 import { ACCEPT, addImage, coverRect } from './images';
-import { CARD_SIZES, type CardLayout, type CardSize, layoutCard, PALETTES, type PostGround } from './layout';
+import { CARD_SIZES, type CardLayout, type CardSize, isAvatar, isBanner, layoutCard, PALETTES, type PostGround, SIZE_ORDER, sizeFamily } from './layout';
 import { Picker } from './Picker';
 import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, drawBase, ensureFonts, figureRect, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, specOf } from './render';
 import { importSvg } from '../engine/decal';
 import { PatternCanvas } from '../pattern/PatternTool';
-import { AnotherLook, CardEdit, type Pic, picOf, PICS, StartDialog, TipsBadge, Tour } from './Simple';
+import { AnotherLook, CardEdit, type Pic, picOf, PICS, TipsBadge, Tour } from './Simple';
+import { openGallery } from '../gallery/Gallery';
 import { PRESETS, presetSpec } from '../pattern/spec';
 import { usePattern } from '../pattern/store';
 import { LAYOUT_OPTIONS } from './templates';
@@ -44,6 +45,7 @@ export function ModeSwitch() {
             label: 'Skill',
             title: 'The Strike design skill for AI tools',
           },
+          { value: 'gallery', label: 'Gallery', title: 'Start from a design, or pick up what you were working on' },
           { value: 'figures', label: 'Figures', title: 'Make illustrations' },
           {
             value: 'thread',
@@ -490,7 +492,7 @@ function PostList({ thread, selectedId, category, onNew }: { thread: Thread; sel
             {single ? 'Posts' : 'Thread'} <span className="tp-faint">· {n}</span>
           </span>
           <span className="tp-row-tools">
-            <button className="btn primary small" onClick={onNew} title="Type a headline, then pick a look" data-testid="new-post">
+            <button className="btn primary small" onClick={onNew} title="Pick a design in the gallery" data-testid="new-post">
               <IconPlus /> New post
             </button>
             <button className="btn icon small soft" onClick={addPost} title="A blank post, like this one" aria-label="Add a blank post" data-testid="add-post">
@@ -908,7 +910,7 @@ function PatternChoice({ thread, post }: { thread: Thread; post: Post }) {
         <button
           className="tp-link"
           onClick={() => {
-            usePattern.getState().openFor(post.id, p, 'dark', size);
+            usePattern.getState().openFor(post.id, p, 'dark', size === 'x-banner' ? 'header' : SIZE_ORDER.includes(size) ? (size as 'landscape' | 'square' | 'portrait') : 'landscape');
             useThread.getState().setMode('patterns');
           }}
           data-testid="backdrop-edit"
@@ -1046,6 +1048,9 @@ function Inspector({
   };
   const brandBook = !POSTER_SYSTEM.includes(post.layout);
   const shot = post.visual === 'screenshot';
+  /* posts, headers and profile pictures each show only what they use */
+  const fmt = isAvatar(size) ? 'avatar' : isBanner(size) ? 'banner' : 'post';
+  const pics = fmt === 'banner' ? PICS.filter(p => p.value === 'lines' || p.value === 'chart' || p.value === 'none') : PICS;
 
   return (
     <aside className="tp-side card" data-testid="thread-fields">
@@ -1060,7 +1065,26 @@ function Inspector({
         </span>
       </div>
 
+      {fmt === 'avatar' && (
+        <Section title="Profile picture">
+          <div className="tp-hint">The Strike mark from the logo files, sized to sit inside the circle X and LinkedIn crop it to. Download it as a PNG and upload it as your profile picture.</div>
+          <div className="row">
+            <span className="label">Background</span>
+            <div className="chips" role="radiogroup" aria-label="Background">
+              {GROUND_OPTIONS.filter(g => g.value === 'dark' || g.value === 'green' || g.value === 'light').map(g => (
+                <button key={g.value} className={`chip${ground === g.value ? ' on' : ''}`} onClick={() => set({ ground: g.value })} role="radio" aria-checked={ground === g.value} data-testid={`ground-${g.value}`}>
+                  <span className="sw" style={{ background: g.swatch }} />
+                  {g.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </Section>
+      )}
+
       {/* 1. the words: what the poster says comes first */}
+      {fmt !== 'avatar' && (
+      <>
       <div data-sec="words">
         <Section title="Words">
           <Field label="Headline" hint={<>The biggest thing on the poster. 3–8 words read best. Put *stars* round a phrase to show it in {hlName}.</>}>
@@ -1076,7 +1100,7 @@ function Inspector({
       <div data-sec="picture">
         <Section title="Picture">
           <div className="tp-seg-mini wide tp-picseg" role="radiogroup" aria-label="Picture">
-            {PICS.map(p => (
+            {pics.map(p => (
               <button key={p.value} className={pic === p.value ? 'on' : ''} role="radio" aria-checked={pic === p.value} title={p.title} onClick={() => setPic(p.value)} data-testid={`sp-${p.value}`}>
                 <span>{p.label}</span>
               </button>
@@ -1146,21 +1170,27 @@ function Inspector({
           {post.visual === 'none' && <PatternChoice thread={thread} post={post} />}
         </Section>
       </div>
+      </>
+      )}
 
       {/* 3. the format */}
-      <Section title="Size and layout">
+      {fmt !== 'avatar' && (
+      <Section title={fmt === 'banner' ? 'Size' : 'Size and layout'}>
         <div className="row">
           <span className="label">Size</span>
           <Seg
             value={size}
-            options={SIZE_OPTIONS.map(o => ({
-              value: o.value,
-              label: o.short,
-              title: o.label,
+            options={sizeFamily(size).map(s => ({
+              value: s,
+              label: CARD_SIZES[s].short,
+              title: CARD_SIZES[s].label,
             }))}
             onChange={v => set({ size: v === thread.size ? null : v })}
           />
         </div>
+        {fmt === 'banner' && <div className="tp-hint">The words keep clear of where your profile picture sits.</div>}
+        {fmt === 'post' && (
+        <>
         <div className="row">
           <span className="label">Layout</span>
           <select className="select" value={post.layout} onChange={e => set({ layout: e.target.value as Post['layout'] })} data-testid="layout" title={LAYOUT_OPTIONS.find(o => o.value === post.layout)?.title}>
@@ -1211,7 +1241,9 @@ function Inspector({
             />
           </div>
         )}
-        {brandBook && post.visual !== 'photo' && (
+        </>
+        )}
+        {brandBook && fmt === 'post' && post.visual !== 'photo' && (
           <div className="row">
             <span className="label">Background</span>
             <div className="chips" role="radiogroup" aria-label="Background">
@@ -1226,16 +1258,21 @@ function Inspector({
         )}
       </Section>
 
+      )}
+
       {/* 4. extras: off or quiet by default */}
+      {fmt !== 'avatar' && (
       <Section title="Extras" defaultOpen={false}>
-        {!labelUnderLogo(post) && (
+        {fmt === 'post' && !labelUnderLogo(post) && (
           <Field label="Label above the headline" hint="Optional. A word or two in small capitals.">
             <input className="text" value={post.eyebrow} onChange={e => set({ eyebrow: e.target.value })} placeholder="e.g. Trading hours" data-testid="eyebrow" />
           </Field>
         )}
-        <Field label="Details" hint={post.visual === 'none' ? 'Small capitals in the top corner, one per line.' : 'Small capitals at the bottom, one per line. Leave empty to keep the poster clean.'}>
-          <textarea className="tp-area mono" rows={2} value={post.details} onChange={e => set({ details: e.target.value })} placeholder={'About 80 underlyings\nOpen 168 hours a week'} data-testid="details" />
-        </Field>
+        {fmt === 'post' && (
+          <Field label="Details" hint={post.visual === 'none' ? 'Small capitals in the top corner, one per line.' : 'Small capitals at the bottom, one per line. Leave empty to keep the poster clean.'}>
+            <textarea className="tp-area mono" rows={2} value={post.details} onChange={e => set({ details: e.target.value })} placeholder={'About 80 underlyings\nOpen 168 hours a week'} data-testid="details" />
+          </Field>
+        )}
         {canMove(post) && (
           <>
             <div className="row">
@@ -1252,6 +1289,7 @@ function Inspector({
             {post.animated && <SliderRow label="Loop" value={post.duration ?? (hasFigure(post) ? own : loopOfPost(post, ground))} min={2} max={20} step={1} places={0} unit="s" onChange={v => set({ duration: v })} title="How long one loop lasts" />}
           </>
         )}
+        {fmt === 'post' && (
         <div className="row">
           <span className="label">Logo</span>
           <Seg
@@ -1268,16 +1306,21 @@ function Inspector({
             onChange={logo => set({ logo })}
           />
         </div>
-        <Toggle on={riskOn} onChange={v => set({ risk: v })}>
-          Risk line on the card
-        </Toggle>
-        {(post.ground || post.size || post.risk !== null) && (
+        )}
+        {fmt === 'post' && (
+          <Toggle on={riskOn} onChange={v => set({ risk: v })}>
+            Risk line on the card
+          </Toggle>
+        )}
+        {fmt === 'post' && (post.ground || post.size || post.risk !== null) && (
           <button className="tp-link" onClick={() => set({ ground: null, size: null, risk: null })}>
             This post differs from the {single ? 'others' : 'thread'} · use the usual look
           </button>
         )}
       </Section>
+      )}
 
+      {fmt === 'post' && (
       <Section title="Text for X" defaultOpen={false}>
         <textarea className="tp-area" rows={4} value={post.text} placeholder="What the post says on X" onChange={e => set({ text: e.target.value })} data-testid="post-text" aria-label="Post text" />
         <div className="tp-count">
@@ -1295,6 +1338,7 @@ function Inspector({
           </div>
         )}
       </Section>
+      )}
 
       <Section title={single ? 'All posts' : 'Whole thread'} defaultOpen={false}>
         <div className="tp-hint" style={{ marginTop: -4 }}>
@@ -1610,7 +1654,14 @@ export function ThreadTool() {
   const pal = PALETTES[groundOfPost(thread, post)];
   const { setGuideSeen, setTour } = useThread.getState();
   const advice = useAdvice(thread, post, index, layout);
-  const [start, setStart] = useState(!guideSeen);
+  /* a first visit starts in the gallery: pick a design, then the tour shows the controls */
+  useEffect(() => {
+    if (!guideSeen) {
+      setGuideSeen(true);
+      setTour(0);
+      openGallery(category === 'thread' ? 'threads' : 'posts');
+    }
+  }, [guideSeen, setGuideSeen, setTour, category]);
   const tour = useThread(s => s.tour);
   const [more, setMore] = useState(false);
   const upload = () => fileInput.current?.click();
@@ -1618,15 +1669,20 @@ export function ThreadTool() {
   const saveMain = () => (moving && video !== null ? saveVideo() : savePng());
   return (
     <div className="tp" data-testid="thread-tool">
-      <PostList thread={thread} selectedId={post.id} category={category} onNew={() => setStart(true)} />
+      <PostList thread={thread} selectedId={post.id} category={category} onNew={() => openGallery(category === 'thread' ? 'threads:ready' : 'posts')} />
       <main className="tp-stage" style={{ ['--tp-ground' as string]: pal.ground }}>
         <Stage thread={thread} post={post} index={index} layout={layout} onLayout={onLayout} onFile={f => void takeFile(f)}>
           <TipsBadge post={post} list={advice} onUpload={upload} />
         </Stage>
         <div className="tp-bar">
           <div className="tp-bar-actions" role="toolbar" aria-label="Copy or download this post">
-            <AnotherLook thread={thread} post={post} index={index} />
-            <span className="tp-sep" />
+            {/* another look is for posts: headers and profile pictures have one layout each */}
+            {SIZE_ORDER.includes(sizeOfPost(thread, post)) && (
+              <>
+                <AnotherLook thread={thread} post={post} index={index} />
+                <span className="tp-sep" />
+              </>
+            )}
             <button
               className="btn primary"
               onClick={saveMain}
@@ -1685,20 +1741,7 @@ export function ThreadTool() {
         </div>
       </main>
       <Inspector thread={thread} post={post} index={index} layout={layout} setStatus={setStatus} busy={busy} onUpload={upload} onGuide={() => setTour(0)} />
-      {start && (
-        <StartDialog
-          thread={thread}
-          first={!guideSeen}
-          onClose={() => {
-            setStart(false);
-            if (!guideSeen) {
-              setGuideSeen(true);
-              setTour(0);
-            }
-          }}
-        />
-      )}
-      {!start && guideSeen && tour < 4 && <Tour />}
+      {guideSeen && tour < 4 && <Tour />}
       <input
         ref={fileInput}
         type="file"

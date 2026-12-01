@@ -6,6 +6,11 @@
 | Post, landscape 16:9 (X, LinkedIn) | 1600 × 900 |
 | Post, square 1:1 | 1200 × 1200 |
 | Post, portrait 4:5 (Instagram) | 1200 × 1500 (or 1080 × 1350) |
+| X profile header | 1500 × 500 (3:1) |
+| X article header | 1500 × 600 (5:2) |
+| LinkedIn profile header | 1584 × 396 (4:1) |
+| LinkedIn article cover | 16:9 |
+| Profile picture (X, LinkedIn) | 400 × 400 or larger, cropped to a circle |
 | Link preview (OG) | 1200 × 630 |
 | Poster | A-series portrait, 50 px grid |
 | Slides | 1920 × 1080 |
@@ -42,6 +47,9 @@
   - *Card* (4.10): the words on a white card over a screenshot or photo; the rest of the sentence continues in gray at the same size.
   - *Cover* (1.5): a photo or a quiet dot pattern, the lockup large in the middle (a third of the width at most), the tagline small and centered at the foot.
 - **Empty card:** words alone can carry a quiet halftone pattern behind them (see illustration-motion.md). Patterns only behind words alone: never with an illustration, chart, screenshot or photo.
+- **Profile headers:** the headline at the left, clear of where the profile picture covers the header (the lower left on X; the left third on LinkedIn), a drawing set back or a quiet pattern at the right, the lockup small at the bottom right. No risk line, no details.
+- **Article headers:** the article's title and an optional line under it at the left, a drawing, a diagram or a quiet pattern at the right, the lockup at the bottom right.
+- **Profile pictures:** the mark from the logo files alone, centered at about half the width so it sits inside the circle: 3D green on black, flat white on the green gradient, or 3D black on white.
 - **Thread:** 3–7 posts, one idea each, numbered "1/5" at the end. The last post carries the risk line.
 - **Hashtags:** none, or one tag for an event.
 

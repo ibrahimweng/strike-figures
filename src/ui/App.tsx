@@ -6,9 +6,11 @@ import { useThread } from '../social/store';
 import { PatternActions, PatternTool } from '../pattern/PatternTool';
 import { ModeSwitch, ThreadActions, ThreadTool } from '../social/ThreadTool';
 import { GITHUB, IconGitHub, SkillPage } from '../skill/SkillPage';
+import { Gallery } from '../gallery/Gallery';
+import '../gallery/recent';
 import { Canvas } from './Canvas';
 import { ExportDialog, saveFigure } from './ExportDialog';
-import { IconBox, IconChevron, IconCylinder, IconDownload, IconFin, IconHex, IconRedo, IconSlab, IconUndo, StrikeMark } from './icons';
+import { IconBox, IconChevron, IconCylinder, IconDownload, IconFin, IconHex, IconRedo, IconSlab, IconUndo, StrikeLockup } from './icons';
 import { Inspector } from './Inspector';
 import { LeftPanel } from './Panels';
 import { fitCamera, VIEWS } from './view';
@@ -99,8 +101,7 @@ export function App() {
       <div className="app app-page">
         <header className="top">
           <div className="brand">
-            <StrikeMark size={20} />
-            <span className="word">STRIKE</span>
+            <StrikeLockup height={18} />
           </div>
           <ModeSwitch />
           <span className="spacer" />
@@ -112,14 +113,28 @@ export function App() {
       </div>
     );
 
+  /* Gallery: start from a design, or pick up what you were working on (src/gallery) */
+  if (mode === 'gallery')
+    return (
+      <div className="app app-page">
+        <header className="top">
+          <div className="brand">
+            <StrikeLockup height={18} />
+          </div>
+          <ModeSwitch />
+          <span className="spacer" />
+        </header>
+        <Gallery />
+      </div>
+    );
+
   /* Patterns: halftone dot patterns (src/pattern) */
   if (mode === 'patterns')
     return (
       <div className="app">
         <header className="top">
           <div className="brand">
-            <StrikeMark size={20} />
-            <span className="word">STRIKE</span>
+            <StrikeLockup height={18} />
           </div>
           <ModeSwitch />
           <span className="spacer" />
@@ -135,8 +150,7 @@ export function App() {
       <div className="app">
         <header className="top">
           <div className="brand">
-            <StrikeMark size={20} />
-            <span className="word">STRIKE</span>
+            <StrikeLockup height={18} />
           </div>
           <ModeSwitch />
           <span className="spacer" />
@@ -150,8 +164,7 @@ export function App() {
     <div className="app">
       <header className="top">
         <div className="brand">
-          <StrikeMark size={20} />
-          <span className="word">STRIKE</span>
+          <StrikeLockup height={18} />
         </div>
         <ModeSwitch />
         <input

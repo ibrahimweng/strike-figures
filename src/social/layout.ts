@@ -32,7 +32,8 @@ export type PostGround = 'dark' | 'night' | 'light' | 'mint' | 'green';
 export const figureGround = (g: PostGround): Ground => (g === 'night' ? 'dark' : g === 'mint' ? 'light' : g);
 import { type Line, parseHighlight, ragOf, type Run, strandedOf, widthOf, wrapBalanced, wrapPretty } from './text';
 
-export type CardSize = 'landscape' | 'square' | 'portrait';
+/** posts (16:9, 1:1, 4:5); profile and article headers (X 3:1, X article 5:2, LinkedIn 4:1); a profile picture */
+export type CardSize = 'landscape' | 'square' | 'portrait' | 'x-banner' | 'x-article' | 'li-banner' | 'avatar';
 /** where the picture sits: first (left on a landscape card, top on the others) or second */
 export type Side = 'left' | 'right';
 export type Visual = 'panel' | 'corner' | 'screenshot' | 'photo' | 'chart' | 'none';
@@ -45,9 +46,19 @@ export const CARD_SIZES: Record<CardSize, { width: number; height: number; label
   landscape: { width: 1600, height: 900, label: 'Landscape 16:9', short: '16:9' },
   square: { width: 1200, height: 1200, label: 'Square 1:1', short: '1:1' },
   portrait: { width: 1200, height: 1500, label: 'Portrait 4:5', short: '4:5' },
+  'x-banner': { width: 1500, height: 500, label: 'X profile header 3:1', short: 'X header' },
+  'x-article': { width: 1500, height: 600, label: 'X article header 5:2', short: 'X article' },
+  'li-banner': { width: 1584, height: 396, label: 'LinkedIn profile header 4:1', short: 'LinkedIn' },
+  avatar: { width: 800, height: 800, label: 'Profile picture', short: 'Profile' },
 };
 
+/** the post sizes; headers and profile pictures are their own formats */
 export const SIZE_ORDER: CardSize[] = ['landscape', 'square', 'portrait'];
+export const BANNER_SIZES: CardSize[] = ['x-banner', 'x-article', 'li-banner'];
+export const isBanner = (s: CardSize) => BANNER_SIZES.includes(s);
+export const isAvatar = (s: CardSize) => s === 'avatar';
+/** the sizes a post can switch between: posts among posts, headers among headers */
+export const sizeFamily = (s: CardSize): CardSize[] => (isAvatar(s) ? ['avatar'] : isBanner(s) ? BANNER_SIZES : SIZE_ORDER);
 
 export const GRID = 50;
 
@@ -325,6 +336,11 @@ const SCALES: Record<CardSize, Scale> = {
   landscape: { display: range(150, 98, 4), sizes: range(96, 44, 2), maxLines: 5, sub: 34, eyebrow: 28, number: 26, risk: 24 },
   square: { display: range(170, 108, 4), sizes: range(104, 48, 2), maxLines: 4, sub: 38, eyebrow: 30, number: 26, risk: 24 },
   portrait: { display: range(170, 108, 4), sizes: range(104, 48, 2), maxLines: 5, sub: 38, eyebrow: 30, number: 26, risk: 24 },
+  /* headers and profile pictures have layouts of their own; these only keep the table whole */
+  'x-banner': { display: range(120, 80, 4), sizes: range(96, 44, 2), maxLines: 2, sub: 30, eyebrow: 24, number: 24, risk: 22 },
+  'x-article': { display: range(120, 80, 4), sizes: range(96, 44, 2), maxLines: 2, sub: 30, eyebrow: 24, number: 24, risk: 22 },
+  'li-banner': { display: range(110, 70, 4), sizes: range(84, 40, 2), maxLines: 2, sub: 28, eyebrow: 22, number: 22, risk: 22 },
+  avatar: { display: range(120, 80, 4), sizes: range(96, 44, 2), maxLines: 2, sub: 30, eyebrow: 24, number: 24, risk: 22 },
 };
 
 /* with no picture beside them, the words are the picture: they set larger, on more lines */
@@ -332,6 +348,10 @@ const TYPE_ONLY: Record<CardSize, Partial<Scale>> = {
   landscape: { sizes: range(130, 56, 2), maxLines: 4 },
   square: { display: range(190, 120, 4), sizes: range(140, 60, 2), maxLines: 5 },
   portrait: { display: range(190, 120, 4), sizes: range(140, 60, 2), maxLines: 6 },
+  'x-banner': {},
+  'x-article': {},
+  'li-banner': {},
+  avatar: {},
 };
 
 function range(from: number, to: number, step: number) {
@@ -503,6 +523,8 @@ function lineOf(text: string, width: number): Line {
 
 /** Where everything on a card goes. Pure: give it a measure function (canvas measureText, or a fake in tests). */
 export function layoutCard(spec: CardSpec, measure: Measure): CardLayout {
+  if (isAvatar(spec.size)) return avatarLayout(spec);
+  if (isBanner(spec.size)) return bannerLayout(spec, measure);
   const { width: W, height: H } = CARD_SIZES[spec.size];
   const palette = spec.visual === 'photo' ? PHOTO_PALETTE : PALETTES[spec.ground];
   const scale = SCALES[spec.size];
@@ -1228,10 +1250,10 @@ export function tierSizes(headline: string, W: number, H: number): number[] {
 /** The line under the headline: about a third of its size, never smaller than the poster's body size. */
 const subFor = (size: number, ps: PosterScale) => Math.max(ps.sub, Math.min(Math.round(ps.sub * 1.5), Math.round(size * 0.3)));
 
-/** A drawing that only sets the scene: in lines set back toward the ground, so the words stay first. Whole: never cut by a box or an edge. */
-const QUIET_FIGURE = 0.6;
+/** A drawing that only sets the scene: dark, close to the ground, so the words stay first. Large, running off the right edge; never cut at the top or over the logo. */
+const QUIET_FIGURE = 0.4;
 
-/** Put the picture into a poster: a diagram large, running off the edges (`bleed`); a chart, a screenshot or a drawing inside the margins (`inner`). A drawing is always whole; one that only sets the scene is set back. */
+/** Put the picture into a poster: a diagram large, running off the edges (`bleed`); a chart or a screenshot inside the margins (`inner`). A featured drawing (the coin) is whole inside the margins; one that only sets the scene is dark, larger, and runs off the right edge (never the top, never over the logo). */
 function placePicture(L: CardLayout, spec: CardSpec, inner: Rect, bleed: Rect, quiet = false) {
   if (inner.w < 3 * GRID || inner.h < 3 * GRID) return;
   switch (spec.visual) {
@@ -1241,11 +1263,17 @@ function placePicture(L: CardLayout, spec: CardSpec, inner: Rect, bleed: Rect, q
       break;
     case 'panel':
     case 'corner':
-      /* whole, as large as its space allows, inside the margins and clear of the logo: nothing clips it */
-      L.figureArea = inner;
       L.figureClip = { x: 0, y: 0, w: L.width, h: L.height };
-      L.figureOpacity = spec.featured && !quiet ? 1 : QUIET_FIGURE;
       L.figureMax = 8;
+      if (spec.featured) {
+        /* the coin and its token: whole, at full strength, inside the margins, in any layout */
+        L.figureArea = inner;
+        L.figureOpacity = 1;
+      } else {
+        /* its space runs on past the right edge, so the drawing grows and the edge cuts it; top and left stay inside */
+        L.figureArea = { x: inner.x, y: inner.y, w: Math.round((L.width - inner.x) * 1.4), h: inner.h };
+        L.figureOpacity = QUIET_FIGURE;
+      }
       break;
     case 'screenshot':
       L.frame = fitAspect(inner, spec.aspect ?? 1.6);
@@ -1407,6 +1435,63 @@ function screenshotPoster(spec: CardSpec, measure: Measure, wordsTop: boolean): 
   const y0 = Math.round(y + S * 0.8);
   L.frame = { x: 0, y: y0, w: W, h: H - y0 };
   return L;
+}
+
+/* A profile picture: the mark from the logo files, centered, sized to sit well inside the circle the platforms crop it to. Nothing else. */
+function avatarLayout(spec: CardSpec): CardLayout {
+  const { width: W, height: H } = CARD_SIZES[spec.size];
+  const palette = PALETTES[spec.ground];
+  const m = Math.round(W * 0.5);
+  const L = emptyLayout(spec, palette, { kind: 'mark', x: Math.round((W - m) / 2), y: Math.round((H - m) / 2), w: m, h: m, clear: Math.ceil(CLEAR * m) });
+  return { ...L, visual: 'none' };
+}
+
+/* What a platform lays over a profile header: the profile picture covers its lower left. The words keep out of it. */
+const COVERED: Partial<Record<CardSize, { x: number; y: number }>> = {
+  'x-banner': { x: 0.3, y: 0.62 },
+  'li-banner': { x: 0.33, y: 0.3 },
+};
+
+/* A header (X profile 3:1, X article 5:2, LinkedIn profile 4:1): the words at the left, clear of where the profile picture sits; a drawing (dark, off the right edge) or a quiet pattern behind the words; the lockup small at the bottom right. No risk line, no details. */
+function bannerLayout(spec: CardSpec, measure: Measure): CardLayout {
+  const { width: W, height: H } = CARD_SIZES[spec.size];
+  const palette = PALETTES[spec.ground];
+  const S = Math.round(H * 0.12);
+  const lh = Math.round(H * 0.075);
+  const lw = lh * LOCKUP_RATIO;
+  const clear = Math.ceil(CLEAR * lh);
+  const logo: LogoPlace = { kind: 'lockup', x: Math.round(W - S - lw), y: Math.round(H - S * 0.85 - lh), w: lw, h: lh, clear };
+  const L = emptyLayout(spec, palette, logo);
+  const cov = COVERED[spec.size];
+  /* LinkedIn's picture covers most of the left: the words start after it; on X it covers only the bottom, so they sit above it */
+  const x0 = cov && cov.y < 0.5 ? Math.round(W * cov.x + S * 0.5) : S;
+  const bottom = cov && cov.y >= 0.5 ? Math.round(H * cov.y - S * 0.25) : H - S;
+  const colW = Math.round(W * (spec.size === 'li-banner' ? 0.4 : 0.5));
+  const room = bottom - S;
+  const sizes = range(Math.round(H * 0.2), Math.round(H * 0.09), 2);
+  const sub = Math.max(22, Math.round(H * 0.058));
+  const words = posterWords({ ...spec, eyebrow: '' }, x0, colW, room, sizes, 2, palette, measure, 'left', sub, 16);
+  const top = Math.round(S + (room - words.height) / 2);
+  const w = words.set(words.size, top);
+  L.headline = w.headline;
+  L.sub = w.sub;
+  L.overflow = words.overflow;
+  L.column = { x: x0, y: top, w: colW, h: words.height };
+  /* the picture: from after the words to past the right edge, above the logo */
+  const px = x0 + colW + GRID;
+  const inner: Rect = { x: px, y: Math.round(S * 0.5), w: W - S - px, h: Math.round(logo.y - clear - S * 0.5) - Math.round(S * 0.5) };
+  if (spec.visual === 'panel' || spec.visual === 'corner') {
+    L.figureClip = { x: 0, y: 0, w: W, h: H };
+    L.figureMax = 8;
+    if (spec.featured) {
+      L.figureArea = inner;
+      L.figureOpacity = 1;
+    } else {
+      L.figureArea = { x: inner.x, y: inner.y, w: Math.round((W - inner.x) * 1.4), h: inner.h };
+      L.figureOpacity = QUIET_FIGURE;
+    }
+  } else if (spec.visual === 'chart') L.chartArea = inner;
+  return { ...L, visual: spec.visual === 'screenshot' || spec.visual === 'photo' ? 'none' : spec.visual };
 }
 
 /* Quiet poster: the lockup and a short headline centred at the top, open space below. */

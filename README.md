@@ -64,11 +64,21 @@ The **Advanced** switch in the top bar shows every setting:
 - exact positions and rotations;
 - per-face fills, decals and label placement.
 
+## The gallery
+
+Switch the top bar to **Gallery**: one page to start from or pick up from. The menu at the left:
+- **Recent** (first): everything you've worked on, newest first: posts, your thread, your figures and your pattern. Click one to open it.
+- **Posts:** designs by what they show: **Data**, **Images**, **Words only** and **Coins** (the coin with a token on its face, in five layouts). Pick 16:9, 1:1 or 4:5 at the top.
+- **Threads and profiles:** **Ready-made threads** (a few posts that tell one story), **Article headers** (X 1500 × 600, LinkedIn 16:9), **Profile headers** (X 1500 × 500, LinkedIn 1584 × 396, the words kept clear of your profile picture) and **Profile pictures** (the Strike mark on black, green or white).
+- **Patterns** (the looks), **Pattern maker** (opens the tool) and **Figures** (the library by category, and My figures).
+
+Point at a design to see it move; click it to open it in its editor.
+
 ## Making posts and threads
 
 Switch the top bar to **Thread**. Pick **Posts** (single posts) or **Thread** (one numbered X thread).
 
-1. **New post:** type your headline, and the line under it if you want one, then pick one of the finished looks; each shows your own words. (The first visit starts here, then a four-step tour points at the controls.)
+1. **New post:** opens the gallery: pick a design, then change the words. (A first visit starts there, then a four-step tour points at the controls.)
 2. **Change it on the card:** click the headline to change the words; click **+ Add a line under the headline** to add the smaller line; click **Change the picture** to pick another one. Each jumps to its field in the panel on the right.
 3. **The panel on the right** holds every setting once, the most used at the top: the words; the picture (drawing, dots, data, screenshot, photo, or words alone) and its settings; size and layout; then **Extras** (label above, details, motion, logo, risk line).
 4. **Coins for new tokens:** pick the coin drawing, then type the ticker or upload the token's logo as an SVG (PNG and JPG logos can't be redrawn in the brand's one color, so the tool asks for the SVG).

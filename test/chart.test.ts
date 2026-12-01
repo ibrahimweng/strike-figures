@@ -161,7 +161,7 @@ describe('coin', () => {
 });
 
 describe('line style', () => {
-  it('draws every poster drawing whole: inside the card, clear of the logo, never clipped, with no labels', async () => {
+  it('draws every poster drawing clear of the logo, never cut at the top or left, with no labels; only scene-setting ones run off the right edge', async () => {
     const { specOf } = await import('../src/social/render');
     const { postScene } = await import('../src/social/figure');
     const hits = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -174,7 +174,9 @@ describe('line style', () => {
         const L = layoutCard(specOf(thread, post, 0), fake);
         const A = L.figureArea!;
         const where = `${t.id} ${size}`;
-        expect(A.x >= 0 && A.y >= 0 && A.x + A.w <= L.width && A.y + A.h <= L.height, `${where} inside`).toBe(true);
+        expect(A.x >= 0 && A.y >= 0 && A.y + A.h <= L.height, `${where} top, left and bottom inside`).toBe(true);
+        const featured = t.post.figure?.kind === 'library' && t.post.figure.id === 'coin';
+        expect(A.x + A.w <= L.width, `${where} ${featured ? 'whole' : 'runs off the right'}`).toBe(featured);
         expect(L.figureClip, `${where} not clipped`).toEqual({ x: 0, y: 0, w: L.width, h: L.height });
         const g = L.logo;
         expect(hits(A, { x: g.x - g.clear, y: g.y - g.clear, w: g.w + 2 * g.clear, h: g.h + 2 * g.clear }), `${where} logo`).toBe(false);
@@ -212,5 +214,80 @@ describe('nothing small under the logo', () => {
               }
             }
           }
+  });
+});
+
+describe('the logo is the file', () => {
+  it('draws the Strike mark on a coin from the official flat logo file, shape for shape', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { STRIKE_MARK_SHAPES } = await import('../src/engine/decal');
+    const svg = readFileSync(new URL('../skill/assets/logo/strike-mark-flat-white.svg', import.meta.url), 'utf8');
+    const paths = [...svg.matchAll(/<path[^>]* d="([^"]+)"/g)].map(m => m[1]);
+    const pts = /<polygon[^>]* points="([^"]+)"/.exec(svg)![1]!.trim().split(/\s+/);
+    let poly = `M${pts[0]} ${pts[1]}`;
+    for (let i = 2; i + 1 < pts.length; i += 2) poly += `L${pts[i]} ${pts[i + 1]}`;
+    expect(STRIKE_MARK_SHAPES).toEqual([...paths, `${poly}Z`]);
+  });
+});
+
+describe('headers and profile pictures', () => {
+  const hits = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  const linesOf = (b: { x: number; align?: string; font: { size: number }; lines: { baseline: number; line: { width: number } }[] } | null) =>
+    (b?.lines ?? []).map(l => ({ x: b!.align === 'right' ? b!.x - l.line.width : b!.x, y: l.baseline - 0.8 * b!.font.size, w: l.line.width, h: b!.font.size }));
+
+  it('keeps a header’s words clear of the profile picture, the logo and the picture, and inside the card', async () => {
+    const { specOf } = await import('../src/social/render');
+    const { CARD_SIZES } = await import('../src/social/layout');
+    for (const t of TEMPLATES.filter(t => t.post.size === 'x-banner' || t.post.size === 'li-banner' || t.post.size === 'x-article'))
+      for (const headline of ['Options on every market, every hour.', 'A much longer headline that has to wrap over two lines on the header']) {
+        const post = newPost({ ...(JSON.parse(JSON.stringify(t.post)) as object), headline });
+        const thread: Thread = { kind: 'posts', ground: 'dark', size: 'portrait', numberText: false, numberCards: false, posts: [post] };
+        const L = layoutCard(specOf(thread, post, 0), fake);
+        const { width: W, height: H } = CARD_SIZES[post.size!];
+        const words = [...linesOf(L.headline), ...linesOf(L.sub)];
+        expect(words.length, t.id).toBeGreaterThan(0);
+        const covered = post.size === 'x-banner' ? { x: 0, y: H * 0.62, w: W * 0.3, h: H } : post.size === 'li-banner' ? { x: 0, y: H * 0.3, w: W * 0.33, h: H } : null;
+        const g = L.logo;
+        for (const w of words) {
+          expect(w.x >= 0 && w.x + w.w <= W && w.y >= 0 && w.y + w.h <= H, `${t.id} inside`).toBe(true);
+          if (covered) expect(hits(w, covered), `${t.id} clear of the profile picture`).toBe(false);
+          expect(hits(w, { x: g.x - g.clear, y: g.y - g.clear, w: g.w + 2 * g.clear, h: g.h + 2 * g.clear }), `${t.id} logo`).toBe(false);
+          if (L.figureArea) expect(hits(w, L.figureArea), `${t.id} drawing`).toBe(false);
+          if (L.chartArea) expect(hits(w, L.chartArea), `${t.id} chart`).toBe(false);
+        }
+        expect(L.risk, `${t.id} no risk line`).toBeNull();
+      }
+  });
+
+  it('puts only the mark on a profile picture, centered, inside the circle it is cropped to', async () => {
+    const { specOf } = await import('../src/social/render');
+    for (const t of TEMPLATES.filter(t => t.post.size === 'avatar')) {
+      const post = newPost(JSON.parse(JSON.stringify(t.post)) as object);
+      const thread: Thread = { kind: 'posts', ground: 'dark', size: 'portrait', numberText: false, numberCards: false, posts: [post] };
+      const L = layoutCard(specOf(thread, post, 0), fake);
+      expect(L.logo.kind).toBe('mark');
+      expect(L.headline).toBeNull();
+      const r = L.width / 2;
+      const corner = Math.hypot(L.logo.x + L.logo.w - r, L.logo.y - r);
+      expect(corner, t.id).toBeLessThan(r * 0.95);
+      expect(Math.abs(L.logo.x + L.logo.w / 2 - r)).toBeLessThan(1);
+    }
+    const { groundOfPost } = await import('../src/social/types');
+    const green = newPost(JSON.parse(JSON.stringify(TEMPLATES.find(t => t.id === 'avatar-green')!.post)) as object);
+    expect(groundOfPost({ kind: 'posts', ground: 'dark', size: 'portrait', numberText: false, numberCards: false, posts: [green] }, green)).toBe('green');
+  });
+
+  it('sorts every template onto a gallery shelf, and builds the ready-made threads from real templates', async () => {
+    const { shelfOf, THREAD_STARTERS } = await import('../src/social/templates');
+    const shelves = new Map<string, number>();
+    for (const t of TEMPLATES) shelves.set(shelfOf(t), (shelves.get(shelfOf(t)) ?? 0) + 1);
+    for (const s of ['data', 'images', 'words', 'coins', 'article', 'banner', 'avatar']) expect(shelves.get(s) ?? 0, s).toBeGreaterThan(0);
+    expect(shelves.get('coins')!).toBeGreaterThanOrEqual(4);
+    for (const s of THREAD_STARTERS) {
+      expect(s.posts.length, s.id).toBeGreaterThan(1);
+      for (const p of s.posts) expect(TEMPLATES.some(t => t.id === p.from), `${s.id}: ${p.from}`).toBe(true);
+    }
+    const ids = TEMPLATES.map(t => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 });

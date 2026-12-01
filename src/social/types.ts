@@ -71,7 +71,8 @@ export interface Thread {
 
 /** The poster system (data, quiet and product posters) is always on black. */
 export const POSTER_SYSTEM: Post['layout'][] = ['poster', 'quiet', 'product'];
-export const blackOnly = (p: Post) => POSTER_SYSTEM.includes(p.layout);
+/** the poster system is always black; a profile picture may sit on black, green or white */
+export const blackOnly = (p: Post) => POSTER_SYSTEM.includes(p.layout) && p.size !== 'avatar';
 export const groundOfPost = (t: Thread, p: Post): PostGround => (blackOnly(p) ? 'dark' : p.ground ?? t.ground);
 export const sizeOfPost = (t: Thread, p: Post): CardSize => p.size ?? t.size;
 /** single posts stand alone: no numbers, and each carries the risk line */

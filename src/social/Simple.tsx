@@ -1,122 +1,17 @@
-/* The simple way in, for people who don't design: type a headline and pick
-   a finished look; click the words or the picture on the card to change
-   them in the panel; try another look; a few tips in a badge; a short tour
-   that points at the real controls. */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+/* The simple way in, for people who don't design: pick a design in the
+   gallery; click the words or the picture on the card to change them in the
+   panel; try another look; a few tips in a badge; a short tour that points
+   at the real controls. */
+import { useLayoutEffect, useMemo, useState } from 'react';
 import { presetSpec } from '../pattern/spec';
 import type { Advice } from './advice';
-import { CARD_SIZES, type CardLayout, type CardSize, layoutCard, type PostLayout, type Rect } from './layout';
+import { type CardLayout, layoutCard, type PostLayout, type Rect } from './layout';
 import { measure, specOf } from './render';
-import { newPost, SIZE_OPTIONS, useThread } from './store';
-import { TEMPLATES } from './templates';
-import { plainOf } from './text';
-import { CardView, Suggestions } from './ThreadTool';
+import { useThread } from './store';
+import { Suggestions } from './ThreadTool';
 import type { Post, Thread } from './types';
 
 const set = (id: string, patch: Partial<Post>) => useThread.getState().updatePost(id, patch);
-
-/* ---------- start: type the headline, pick a look ---------- */
-
-export function StartDialog({ thread, onClose, first }: { thread: Thread; onClose: () => void; first: boolean }) {
-  const [headline, setHeadline] = useState('');
-  const [sub, setSub] = useState('');
-  const [size, setSize] = useState<CardSize>(thread.size);
-  const input = useRef<HTMLInputElement>(null);
-  useEffect(() => input.current?.focus(), []);
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  /* each look, with the words typed so far (debounced so the previews don't redraw on every key) */
-  const [words, setWords] = useState({ headline: '', sub: '' });
-  useEffect(() => {
-    const t = setTimeout(() => setWords({ headline, sub }), 250);
-    return () => clearTimeout(t);
-  }, [headline, sub]);
-  const looks = useMemo(
-    () =>
-      TEMPLATES.map(t => {
-        const post = newPost({
-          ...(JSON.parse(JSON.stringify(t.post)) as Partial<Post>),
-          size,
-          ...(words.headline.trim() ? { headline: words.headline.trim() } : {}),
-          ...(words.sub.trim() ? { sub: words.sub.trim() } : {}),
-        });
-        return {
-          t,
-          post,
-          thread: { ...thread, kind: 'posts' as const, posts: [post] },
-        };
-      }),
-    [thread, size, words],
-  );
-  const pick = (p: Post) => {
-    const { id: _id, ...rest } = p;
-    useThread.getState().addFrom({ ...rest, text: plainOf(p.headline) });
-    onClose();
-  };
-  return (
-    <div className="scrim" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <div className="tp-picker tp-start" role="dialog" aria-label="Start a post" data-testid="start">
-        <div className="tp-start-top">
-          <h2>{first ? 'Make your first post' : 'Start a post'}</h2>
-          <button className="btn small soft" onClick={onClose} data-testid="start-close">
-            {first ? 'Skip' : 'Close'}
-          </button>
-        </div>
-        <label className="tp-start-ask">
-          <span>What’s your headline?</span>
-          <input ref={input} className="text tp-start-input" value={headline} onChange={e => setHeadline(e.target.value)} placeholder="Options on every market, every hour." data-testid="start-headline" />
-          <span className="tp-faint">3–8 words read best. Then pick a look below.</span>
-        </label>
-        <label className="tp-start-ask tp-start-sub">
-          <span>
-            A line under it <span className="tp-faint">(optional)</span>
-          </span>
-          <input className="text" value={sub} onChange={e => setSub(e.target.value)} placeholder="One sentence: what it means, or where a number comes from" data-testid="start-sub" />
-        </label>
-        <div className="tp-start-sizes">
-          <span className="tp-faint">Size</span>
-          {SIZE_OPTIONS.map(o => (
-            <button key={o.value} className={`chip${size === o.value ? ' on' : ''}`} onClick={() => setSize(o.value)} data-testid={`start-size-${o.value}`}>
-              <SizeIcon size={o.value} /> {o.short}
-            </button>
-          ))}
-        </div>
-        <div className="tp-templates-grid tp-start-grid">
-          {looks.map(({ t, post, thread: th }) => (
-            <button key={t.id} className="tp-template" onClick={() => pick(post)} data-testid={`look-${t.id}`} title={t.note}>
-              <span
-                className="tp-template-pic"
-                style={{
-                  aspectRatio: `${CARD_SIZES[size].width} / ${CARD_SIZES[size].height}`,
-                }}
-              >
-                <CardView thread={th} post={post} index={0} width={220} fluid />
-              </span>
-              <span className="tp-template-name">
-                {t.label}
-                {t.ref && <span className="tp-faint"> · brand book {t.ref}</span>}
-              </span>
-              <span className="tp-faint">{t.note}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export const SizeIcon = ({ size }: { size: CardSize }) => {
-  const { width, height } = CARD_SIZES[size];
-  const k = 12 / Math.max(width, height);
-  return (
-    <svg width={14} height={14} viewBox="0 0 14 14" aria-hidden>
-      <rect x={7 - (width * k) / 2} y={7 - (height * k) / 2} width={width * k} height={height * k} rx={1.5} fill="none" stroke="currentColor" strokeWidth={1.2} />
-    </svg>
-  );
-};
 
 /* ---------- the style bar under the card ---------- */
 

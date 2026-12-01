@@ -3,18 +3,19 @@
 import { create } from 'zustand';
 import { uid } from '../model/defaults';
 import { fillPattern } from '../pattern/spec';
-import { DEFAULT_CHART, exampleChart, fillChart } from './chart';
+import { DEFAULT_CHART, fillChart } from './chart';
 import { type CardSize, LAYOUTS, type PostGround } from './layout';
 import { plainOf, postText } from './text';
 import type { Post, Thread } from './types';
+import { TEMPLATES, THREAD_STARTERS } from './templates';
 
 const STORAGE = 'strike-figures:thread';
 const STORAGE_POSTS = 'strike-figures:posts';
 const STORAGE_PREFS = 'strike-figures:post-prefs';
 
 /** The three parts of the tool: the design skill (where everyone lands), the figure editor, and the post and thread maker. */
-export type Mode = 'skill' | 'figures' | 'thread' | 'patterns';
-const MODES: Mode[] = ['skill', 'figures', 'thread', 'patterns'];
+export type Mode = 'skill' | 'gallery' | 'figures' | 'thread' | 'patterns';
+const MODES: Mode[] = ['skill', 'gallery', 'figures', 'thread', 'patterns'];
 
 /** Single posts, or one numbered thread. */
 export type Category = Thread['kind'];
@@ -49,44 +50,25 @@ export function newPost(p: Partial<Post> = {}): Post {
   };
 }
 
-/** A first thread in Strike's voice: calm, exact, the fact first. */
+const fromTemplate = (id: string, patch: Partial<Post> = {}) => {
+  const t = TEMPLATES.find(x => x.id === id)!;
+  return newPost({ ...(JSON.parse(JSON.stringify(t.post)) as Partial<Post>), ...patch });
+};
+
+/** A first thread in Strike's voice: calm, exact, the fact first (the "Launch" ready-made thread). */
 export function exampleThread(): Thread {
+  const starter = THREAD_STARTERS[0]!;
   return {
     kind: 'thread',
     ground: 'dark',
     size: 'landscape',
     numberText: true,
     numberCards: true,
-    posts: [
-      newPost({
-        headline: 'Options on every market, *every hour.*',
-        sub: 'Stocks, indices, pre-IPO companies, GPU compute and crypto, on one exchange.',
-        text: 'Options on every market, every hour.\n\nStrike is an options exchange that never closes: stocks, indices, pre-IPO companies, GPU compute and crypto.',
-        figure: { kind: 'library', id: 'every-market' },
-        animated: true,
-        side: 'left',
-      }),
-      newPost({
-        eyebrow: 'Trading hours',
-        headline: 'Open 168 hours a week. Not *32.5.*',
-        sub: 'Listed options trade about 32.5 hours a week. Strike never closes.',
-        text: 'Listed options trade about 32.5 hours a week. Strike is open all 168.\n\nPositions can be hedged when events happen, not when markets reopen.',
-        figure: { kind: 'library', id: 'always-open' },
-        side: 'right',
-      }),
-      newPost({
-        eyebrow: 'Margin',
-        headline: 'About 80 underlyings. *One margin account.*',
-        sub: 'Hedge a stock position with a crypto option, from the same balance.',
-        text: 'About 80 underlyings, one self-custodial margin account.\n\nOptions involve risk. Closed beta, invite required.',
-        figure: { kind: 'library', id: 'unified-margin' },
-        side: 'left',
-      }),
-    ],
+    posts: starter.posts.map(x => fromTemplate(x.from, { headline: x.headline, sub: x.sub, size: null, risk: null, text: `${x.headline}${x.sub ? `\n\n${x.sub}` : ''}` })),
   };
 }
 
-/** First single posts: one of each kind of picture. */
+/** First single posts, from the gallery's designs: a chart, a diagram, the coin. */
 export function examplePosts(): Thread {
   return {
     kind: 'posts',
@@ -95,29 +77,9 @@ export function examplePosts(): Thread {
     numberText: false,
     numberCards: false,
     posts: [
-      newPost({
-        headline: 'Options on every market, every hour.',
-        text: 'Options on every market, every hour.\n\nOptions involve risk. Closed beta, invite required.',
-        visual: 'chart',
-        chart: { ...DEFAULT_CHART, kind: 'wheel', ...exampleChart('wheel') },
-        details: 'Implied volatility\nOct 2026',
-      }),
-      newPost({
-        headline: 'Every market, one account.',
-        text: 'Stocks, indices, crypto and compute, all from one margin account.',
-        visual: 'chart',
-        chart: { ...DEFAULT_CHART, kind: 'network', ...exampleChart('network') },
-        details: 'Stocks, crypto, compute\nOne margin account',
-      }),
-      newPost({
-        headline: 'Listed options are closed 81% of the week.',
-        text: 'Listed options are closed 81% of the week. Strike is open 168 hours.',
-        visual: 'panel',
-        figure: { kind: 'library', id: 'drawn-mark' },
-        figureStyle: 'dots',
-        size: 'landscape',
-        details: 'Strike\nClosed beta',
-      }),
+      fromTemplate('poster-wheel', { text: 'Options on every market, every hour.\n\nOptions involve risk. Closed beta, invite required.' }),
+      fromTemplate('poster-network', { text: 'Stocks, indices, crypto and compute, all from one margin account.' }),
+      fromTemplate('new-token', { text: 'Options on XYZ, every hour. Calls and puts, settled in USDC.' }),
     ],
   };
 }
@@ -217,6 +179,8 @@ interface ThreadState {
   addPost: () => void;
   /** a new post after the selected one, from a template */
   addFrom: (patch: Partial<Post>) => void;
+  /** the list's posts replaced (a ready-made thread) */
+  setPosts: (posts: Post[]) => void;
   duplicatePost: (id: string) => void;
   removePost: (id: string) => void;
   movePost: (id: string, by: -1 | 1) => void;
@@ -267,6 +231,9 @@ export const useThread = create<ThreadState>((set, get) => {
       const posts = thread.posts.slice();
       posts.splice(i < 0 ? posts.length : i + 1, 0, post);
       setList({ ...thread, posts }, post.id);
+    },
+    setPosts: posts => {
+      if (posts.length) setList({ ...get().thread, posts }, posts[0]!.id);
     },
     addPost: () => {
       const { thread, selectedId } = get();
