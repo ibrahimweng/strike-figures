@@ -2,7 +2,7 @@
    camera and colours. With an object selected it edits its shape, place,
    lines, shadow, faces (solid colours and dotted fills) and decal. */
 import { useState } from 'react';
-import { importSvg } from '../engine/decal';
+import { importLogo } from '../engine/logo';
 import { shapeOf } from '../engine/render';
 import { segNormal } from '../engine/shapes';
 import { defaultDots, defaultGradient, emptyFace, THEMES } from '../model/defaults';
@@ -596,14 +596,17 @@ function DecalEditor({ obj, up, theme }: { obj: SceneObject; up: (fn: (o: SceneO
   })();
   const loadSvg = (file: File) => {
     file.text().then(text => {
-      const paths = importSvg(text);
-      if (!paths.length) {
-        notify('No shapes found in that SVG');
-        setTimeout(() => notify(null), 2400);
+      let logo: ReturnType<typeof importLogo>;
+      try {
+        logo = importLogo(text);
+      } catch (e) {
+        notify(e instanceof Error ? e.message : 'No shapes found in that SVG');
+        setTimeout(() => notify(null), 4000);
         return;
       }
+      const { paths, cut, evenodd } = logo;
       up(o => {
-        o.decal = { kind: 'svg', text: '', paths, source: file.name, x: 0, y: 0, size, rotation: -45, mode: 'fill', color: null, width: null, opacity: 1 };
+        o.decal = { kind: 'svg', text: '', paths, cut, evenodd, source: file.name, x: 0, y: 0, size, rotation: -45, mode: 'fill', color: null, width: null, opacity: 1 };
       });
     });
   };

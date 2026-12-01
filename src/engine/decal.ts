@@ -73,6 +73,16 @@ export function parsePath(d: string): Cmd[] {
   let lastQ: P2 | null = null;
   let cmd = '';
   const n = () => Number(tokens[i++]);
+  /* an arc's flags are single digits and may run into what follows ("01.4" is 0, 1, .4) */
+  const flag = () => {
+    const t = tokens[i] ?? '0';
+    if (t.length > 1 && (t[0] === '0' || t[0] === '1')) {
+      tokens[i] = t.slice(1);
+      return t[0] === '1';
+    }
+    i++;
+    return Number(t) !== 0;
+  };
   const isNum = () => i < tokens.length && !/^[a-zA-Z]$/.test(tokens[i]!);
   while (i < tokens.length) {
     if (/^[a-zA-Z]$/.test(tokens[i]!)) cmd = tokens[i++]!;
@@ -157,8 +167,8 @@ export function parsePath(d: string): Cmd[] {
         const rx = n();
         const ry = n();
         const rot = n();
-        const large = n() !== 0;
-        const sweep = n() !== 0;
+        const large = flag();
+        const sweep = flag();
         const p = { x: ox + n(), y: oy + n() };
         out.push(...arcToCubics(cur, rx, ry, rot, large, sweep, p));
         cur = p;
@@ -236,7 +246,7 @@ export function strikeLogoPaths(): string[] {
   return parsed.map(cmds => cmdsToPath(cmds, q => ({ x: (q.x - cx) / size, y: (q.y - cy) / size }), 5));
 }
 
-type Affine = [number, number, number, number, number, number];
+export type Affine = [number, number, number, number, number, number];
 const IDENT: Affine = [1, 0, 0, 1, 0, 0];
 const compose = (m: Affine, n: Affine): Affine => [
   m[0] * n[0] + m[2] * n[1],
@@ -270,54 +280,8 @@ export function parseTransform(t: string | null): Affine {
 
 const applyAffine = (m: Affine, p: P2): P2 => ({ x: m[0] * p.x + m[2] * p.y + m[4], y: m[1] * p.x + m[3] * p.y + m[5] });
 
-function mapCmds(cmds: Cmd[], m: Affine): Cmd[] {
+export function mapCmds(cmds: Cmd[], m: Affine): Cmd[] {
   return cmds.map(c =>
     c.k === 'Z' ? c : c.k === 'C' ? { k: 'C', c1: applyAffine(m, c.c1), c2: applyAffine(m, c.c2), p: applyAffine(m, c.p) } : { ...c, p: applyAffine(m, c.p) },
   );
-}
-
-/**
- * Read an SVG file's shapes into path data normalised to a 1×1 box centred on 0.
- * Paths, rects, circles, ellipses, lines, polylines and polygons are read, with their transforms and their groups'.
- */
-export function importSvg(text: string): string[] {
-  const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
-  const ds: string[] = [];
-  const mats: Affine[] = [];
-  const attr = (el: Element, a: string) => Number(el.getAttribute(a) ?? 0);
-  doc.querySelectorAll('path, rect, circle, ellipse, line, polyline, polygon').forEach(el => {
-    if (el.closest('defs, clipPath, mask')) return;
-    let m: Affine = IDENT;
-    for (let e: Element | null = el; e && e.tagName.toLowerCase() !== 'svg'; e = e.parentElement) m = compose(parseTransform(e.getAttribute('transform')), m);
-    const before = ds.length;
-    const tag = el.tagName.toLowerCase();
-    if (tag === 'path') ds.push(el.getAttribute('d') ?? '');
-    else if (tag === 'rect') {
-      const [x, y, w, h] = [attr(el, 'x'), attr(el, 'y'), attr(el, 'width'), attr(el, 'height')];
-      ds.push(`M${x} ${y}H${x + w}V${y + h}H${x}Z`);
-    } else if (tag === 'circle' || tag === 'ellipse') {
-      const cx = attr(el, 'cx');
-      const cy = attr(el, 'cy');
-      const rx = tag === 'circle' ? attr(el, 'r') : attr(el, 'rx');
-      const ry = tag === 'circle' ? attr(el, 'r') : attr(el, 'ry');
-      ds.push(`M${cx - rx} ${cy}A${rx} ${ry} 0 1 0 ${cx + rx} ${cy}A${rx} ${ry} 0 1 0 ${cx - rx} ${cy}Z`);
-    } else if (tag === 'line') {
-      ds.push(`M${attr(el, 'x1')} ${attr(el, 'y1')}L${attr(el, 'x2')} ${attr(el, 'y2')}`);
-    } else {
-      const pts = (el.getAttribute('points') ?? '').trim().split(/[\s,]+/).map(Number);
-      if (pts.length < 4) return;
-      let d = `M${pts[0]} ${pts[1]}`;
-      for (let i = 2; i + 1 < pts.length; i += 2) d += `L${pts[i]} ${pts[i + 1]}`;
-      ds.push(tag === 'polygon' ? `${d}Z` : d);
-    }
-    if (ds.length > before) mats.push(m);
-  });
-  const parsed = ds.map((d, i) => mapCmds(parsePath(d), mats[i] ?? IDENT)).filter(c => c.length);
-  const all = parsed.flat();
-  if (!all.length) return [];
-  const b = cmdsBounds(all);
-  const size = Math.max(b.maxX - b.minX, b.maxY - b.minY) || 1;
-  const cx = (b.minX + b.maxX) / 2;
-  const cy = (b.minY + b.maxY) / 2;
-  return parsed.map(cmds => cmdsToPath(cmds, p => ({ x: (p.x - cx) / size, y: (p.y - cy) / size }), 5));
 }

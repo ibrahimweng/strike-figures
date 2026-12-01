@@ -148,6 +148,30 @@ describe('coin', () => {
     expect(hasIcon(other)).toBe(false);
     expect(withIcon(other, { kind: 'strike' })).toBe(other);
   });
+
+  it('centers cards on the coin, the stack it leans on behind it, and paints an uploaded logo shape by shape', async () => {
+    const { resolveFigure, contentBox, withIcon } = await import('../src/social/figure');
+    const { renderScene } = await import('../src/engine/render');
+    const coin = resolveFigure({ kind: 'library', id: 'coin' })!;
+    const model = renderScene(coin);
+    const of = (re: RegExp) => model.layers.filter(l => re.test(coin.objects.find(o => o.id === l.objectId)!.name));
+    const face = of(/\(icon\)$/);
+    const fx = (Math.min(...face.map(l => l.bbox.minX)) + Math.max(...face.map(l => l.bbox.maxX))) / 2;
+    const b = contentBox(coin);
+    /* the framing box is even on both sides of the coin (over its rocking loop), so the coin is the picture's center */
+    expect(Math.abs((b.minX + b.maxX) / 2 - fx)).toBeLessThan(0.01 * (b.maxX - b.minX));
+    /* the stack is behind the coin: the coin overlaps it, and it shows only on one side */
+    const stack = of(/^Stack/);
+    const sx0 = Math.min(...stack.map(l => l.bbox.minX));
+    const cx1 = Math.max(...face.map(l => l.bbox.maxX));
+    expect(sx0).toBeLessThan(cx1);
+    expect(sx0).toBeGreaterThan(Math.min(...face.map(l => l.bbox.minX)));
+    /* a logo's shapes are drawn one by one, cut-outs in the face's color */
+    const logo = withIcon(coin, { kind: 'svg', source: 'x.svg', paths: ['M-0.5 -0.5H0.5V0.5H-0.5Z', 'M-0.2 -0.2H0.2V0.2H-0.2Z'], cut: [false, true], evenodd: [false, false] });
+    const dc = renderScene(logo).layers.map(l => l.decal).find(Boolean)!;
+    expect(dc.parts?.map(p => p.cut)).toEqual([false, true]);
+    expect(dc.cutColor).not.toBe(dc.color);
+  });
   it('suggests the ticker the post names, and the coin for token posts', async () => {
     const { suggestFigures } = await import('../src/social/advice');
     expect(suggestFigures('New listing: options on SOL tokens', 3)[0]!.id).toBe('coin');

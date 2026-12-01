@@ -140,7 +140,11 @@ export function buildSvg(model: RenderModel, opts: SvgOptions = {}): El {
       if (grp.opacity < 1) attrs['fill-opacity'] = num(grp.opacity, 2);
       g.push({ tag: 'path', attrs });
     }
-    if (layer.decal && layer.decal.d) {
+    if (layer.decal?.parts?.length && layer.decal.mode === 'fill') {
+      const dc = layer.decal;
+      const children: El[] = dc.parts!.map(p => ({ tag: 'path', attrs: { d: p.d, fill: p.cut ? dc.cutColor ?? theme.background : dc.color, ...(p.evenodd ? { 'fill-rule': 'evenodd' } : {}) } }));
+      g.push({ tag: 'g', attrs: dc.opacity < 1 ? { opacity: num(dc.opacity, 2) } : {}, children });
+    } else if (layer.decal && layer.decal.d) {
       const dc = layer.decal;
       const attrs: El['attrs'] =
         dc.mode === 'stroke'

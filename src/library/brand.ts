@@ -13,8 +13,10 @@ import type { Label, Line, Scene, SceneObject } from '../model/types';
 
 /** The object whose face carries a changeable icon: posts can swap it (see social/figure.ts). */
 export const COIN_ICON = 'Coin (icon)';
-/** How far the icon is turned on the coin's face so it reads level. */
-export const COIN_TURN = -22;
+/** How far the icon is turned on the coin's face so it reads level (with the coin turned COIN_FACE toward you). */
+export const COIN_TURN = -12;
+/** How far the coin is turned toward you: its face reads nearly round, so a logo on it keeps its shape. */
+const COIN_FACE = 20;
 import {
   band,
   box,
@@ -464,11 +466,11 @@ export const BRAND: Entry[] = [
     id: 'coin',
     title: 'Coin',
     tags: ['coin', 'token', 'tokens', 'crypto', 'listing', 'new token', 'asset', 'currency', 'brand'],
-    /* a coin standing and turned toward you, its edge milled in dots; the icon on its face is the token's, and changes per post */
+    /* a coin standing, leaning back on a stack of the same coins and turned toward you, its edge milled in dots; the icon on its face is the token's, and changes per post. Cards center on the coin (see contentBox). */
     make: () => {
       const r = 64;
       const h = 14;
-      const tilt: V = [70, 0, 0];
+      const tilt: V = [70, COIN_FACE, 0];
       const at: V = [0, r * 0.98, 0];
       const coin = cyl(r, h, at, { tier: 'subject', name: COIN_ICON, rot: tilt });
       onSides(coin, greyDots({ spacing: 1.5, size: 0.42, opacity: 0.55, inset: 0.6 }));
@@ -477,9 +479,9 @@ export const BRAND: Entry[] = [
       const R = rotation(tilt[0], tilt[1], tilt[2]);
       const face = apply3(R, [0, h + 0.05, 0]);
       const rim = ring([at[0] + face[0], at[1] + face[1], at[2] + face[2]], r * 0.84, { tier: 'subject', rot: tilt, color: C.mid });
-      /* a stack of the same coins lying behind it to the right, partly hidden by it, so the pair reads as one balanced group and the token stays clear */
+      /* a stack of the same coins lying right behind it, the coin leaning on it; it shows to the right of the coin, the token stays clear */
       const stack = [0, 1, 2].map(i => {
-        const c = cyl(r, h, [r * 1.05, i * (h + 1), -r * 1.15], { tier: 'support', name: `Stack ${i + 1}` });
+        const c = cyl(r, h, [-r * 0.15, i * (h + 1), -r * 1.1], { tier: 'support', name: `Stack ${i + 1}` });
         onSides(c, greyDots({ spacing: 1.5, size: 0.42, opacity: 0.45, inset: 0.6 }));
         return c;
       });

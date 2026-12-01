@@ -18,7 +18,7 @@ import { ACCEPT, addImage, coverRect } from './images';
 import { CARD_SIZES, type CardLayout, type CardSize, isArticle, isAvatar, isBanner, layoutCard, PALETTES, type PostGround, SIZE_ORDER, sizeFamily } from './layout';
 import { Picker } from './Picker';
 import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, drawBase, ensureFonts, figureRect, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, specOf } from './render';
-import { importSvg } from '../engine/decal';
+import { importLogo, LogoError } from '../engine/logo';
 import { PatternCanvas } from '../pattern/PatternTool';
 import { AnotherLook, CardEdit, type Pic, picOf, PICS, TipsBadge, Tour } from './Simple';
 import { openGallery } from '../gallery/Gallery';
@@ -907,12 +907,11 @@ export async function iconFromFile(f: File): Promise<{ icon: FigureIcon } | { er
       error: `${f.name} is a ${f.type.replace('image/', '').toUpperCase() || 'picture'} file. ${NEED_SVG}`,
     };
   try {
-    const paths = importSvg(await f.text());
-    if (!paths.length) throw new Error('no shapes');
-    return { icon: { kind: 'svg', paths, source: f.name } };
-  } catch {
+    const { paths, cut, evenodd, dropped } = importLogo(await f.text());
+    return { icon: { kind: 'svg', paths, cut, evenodd, dropped, source: f.name } };
+  } catch (e) {
     return {
-      error: `${f.name} has no shapes to draw. Use an SVG made of paths or shapes.`,
+      error: `${f.name}: ${e instanceof LogoError ? e.message : 'it has no shapes to draw. Use an SVG made of paths or shapes.'}`,
     };
   }
 }
@@ -941,7 +940,10 @@ export function IconField({ post, onChange }: { post: Post; onChange: (icon: Fig
         </button>
       </div>
       <span className={note?.warn ? 'tp-warn' : 'tp-faint'}>
-        {note?.text ?? (icon?.kind === 'svg' ? `Using ${icon.source}, in the highlight color.` : 'Type the ticker, or upload the token’s logo as an SVG.')}
+        {note?.text ??
+          (icon?.kind === 'svg'
+            ? `Using ${icon.source}, in the highlight color.${icon.dropped ? ` The ${icon.dropped} it sat on is taken away: the coin is its badge.` : ''}`
+            : 'Type the ticker, or upload the token’s logo as an SVG.')}
         {icon?.kind !== 'strike' && (
           <>
             {' '}

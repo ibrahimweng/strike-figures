@@ -71,6 +71,9 @@ export interface FillGroup {
 
 export interface DecalDraw {
   d: string;
+  /** a filled logo, shape by shape in paint order, so overlaps never cancel; cut-outs in `cutColor` (the face's) */
+  parts?: { d: string; cut: boolean; evenodd: boolean }[];
+  cutColor?: string;
   mode: 'stroke' | 'fill';
   color: string;
   width: number;
@@ -559,8 +562,12 @@ function buildObject(o: Placed, view: View, theme: Theme, caps: CapInfo[], all: 
           dc.kind === 'text'
             ? cmdsToPath(textCmds(dc.text, 'middle'), f)
             : (dc.kind === 'strike' ? STRIKE_LOGO : dc.paths).map(p => cmdsToPath(cmdsOf(p), f)).join('');
+        const face = obj.faces.top.fill ?? (seeThrough ? theme.background : baseFill);
         decal = {
           d,
+          ...(dc.kind === 'svg' && dc.mode === 'fill'
+            ? { parts: dc.paths.map((p, i) => ({ d: cmdsToPath(cmdsOf(p), f), cut: !!dc.cut?.[i], evenodd: !!dc.evenodd?.[i] })), cutColor: face === 'none' ? theme.background : face }
+            : {}),
           mode: dc.mode,
           color: dc.color ?? (dc.mode === 'stroke' ? obj.style.crease ?? theme.crease : theme.accent),
           width: dc.width ?? width,

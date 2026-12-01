@@ -95,8 +95,12 @@ export interface Decal {
   kind: 'strike' | 'svg' | 'text';
   /** text: the words, in Geist Mono */
   text: string;
-  /** svg: the path data, normalised to a 1×1 box centred on 0 */
+  /** svg: the path data, normalised to a 1×1 box centred on 0, in paint order */
   paths: string[];
+  /** svg: which paths are the logo's cut-outs, painted in the face's color */
+  cut?: boolean[];
+  /** svg: which paths fill by the even-odd rule */
+  evenodd?: boolean[];
   /** the name of the file it came from */
   source: string;
   /** centre on the top face, in plan units from the object's centre */

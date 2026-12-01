@@ -40,7 +40,7 @@ export function withIcon(sc: Scene, icon: FigureIcon | null): Scene {
       if (icon.kind === 'text') {
         const text = icon.text.replace(/\s+/g, ' ').trim().slice(0, 6) || 'XYZ';
         Object.assign(d, { kind: 'text', text, source: text, paths: [], size: TEXT_SIZE[text.length] ?? 12, mode: 'fill' });
-      } else if (icon.kind === 'svg' && icon.paths.length) Object.assign(d, { kind: 'svg', paths: icon.paths, source: icon.source, size: LOGO_SIZE, mode: 'fill' });
+      } else if (icon.kind === 'svg' && icon.paths.length) Object.assign(d, { kind: 'svg', paths: icon.paths, cut: icon.cut, evenodd: icon.evenodd, source: icon.source, size: LOGO_SIZE, mode: 'fill' });
       else if (icon.kind === 'strike') Object.assign(d, { kind: 'strike', paths: [], source: 'Strike logo', size: MARK_SIZE, mode: 'fill' });
     }
     if (m.size > 12) m.delete(m.keys().next().value!);
@@ -161,15 +161,31 @@ export function contentBox(src: Scene): Box {
     if (![x0, y0, x1, y1].every(Number.isFinite)) return;
     b = { minX: Math.min(b.minX, x0), minY: Math.min(b.minY, y0), maxX: Math.max(b.maxX, x1), maxY: Math.max(b.maxY, y1) };
   };
+  /* the object carrying the token (the coin) is the focus: the box is widened to be even on both sides of it, so cards center on it */
+  let fx0 = Infinity;
+  let fx1 = -Infinity;
   for (const t of ts) {
-    const model = renderScene(sceneAt(sc, t));
-    for (const l of model.layers) add(l.bbox.minX, l.bbox.minY, l.bbox.maxX, l.bbox.maxY);
+    const at = sceneAt(sc, t);
+    const focus = new Set(at.objects.filter(holdsIcon).map(o => o.id));
+    const model = renderScene(at);
+    for (const l of model.layers) {
+      add(l.bbox.minX, l.bbox.minY, l.bbox.maxX, l.bbox.maxY);
+      if (focus.has(l.objectId)) {
+        fx0 = Math.min(fx0, l.bbox.minX);
+        fx1 = Math.max(fx1, l.bbox.maxX);
+      }
+    }
     /* construction lines and labels, where the renderer reports them, count too */
     const loose = model as unknown as { linesUnder?: { pts?: { x: number; y: number }[] }[]; linesOver?: { pts?: { x: number; y: number }[] }[]; labels?: { ink?: Box }[]; groundLabels?: { ink?: Box }[] };
     for (const l of [...(loose.linesUnder ?? []), ...(loose.linesOver ?? [])]) for (const q of l.pts ?? []) add(q.x, q.y, q.x, q.y);
     for (const l of [...(loose.labels ?? []), ...(loose.groundLabels ?? [])]) if (l.ink) add(l.ink.minX, l.ink.minY, l.ink.maxX, l.ink.maxY);
   }
   if (!Number.isFinite(b.minX) || b.maxX - b.minX < 1 || b.maxY - b.minY < 1) b = { minX: 0, minY: 0, maxX: src.artboard.width, maxY: src.artboard.height };
+  else if (Number.isFinite(fx0)) {
+    const fx = (fx0 + fx1) / 2;
+    const half = Math.max(fx - b.minX, b.maxX - fx);
+    b = { ...b, minX: fx - half, maxX: fx + half };
+  }
   boxes.set(src, b);
   return b;
 }

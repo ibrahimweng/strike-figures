@@ -8,7 +8,11 @@ import type { PostImage } from './images';
 import type { CardSize, LogoChoice, PostLayout, Side, Visual, PostGround } from './layout';
 
 /** An icon for an illustration's face: a ticker in Geist, a logo (SVG paths), or the Strike mark. */
-export type FigureIcon = { kind: 'text'; text: string } | { kind: 'svg'; paths: string[]; source: string } | { kind: 'strike' };
+/** The icon on a coin: a ticker, a logo from an SVG file (its shapes in paint order; `cut` ones are painted in the face's color; `dropped` is the background it sat on, taken away), or the Strike mark. */
+export type FigureIcon =
+  | { kind: 'text'; text: string }
+  | { kind: 'svg'; paths: string[]; source: string; cut?: boolean[]; evenodd?: boolean[]; dropped?: 'square' | 'circle' | null }
+  | { kind: 'strike' };
 
 export type FigureRef =
   | { kind: 'library'; id: string }
