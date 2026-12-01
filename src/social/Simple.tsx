@@ -181,7 +181,10 @@ export function focusField(selector: string) {
 
 /** Click on the card to change it: the words, the line under them, or the picture open in the panel. Nothing here is drawn on the poster itself. */
 export function CardEdit({ thread, post, index, layout, scale }: { thread: Thread; post: Post; index: number; layout: CardLayout | null; scale: number }) {
-  const ghost = useMemo(() => (layout && !post.sub.trim() ? ghostLine(thread, post, index, layout, scale) : null), [thread, post, index, layout, scale]);
+  /* a profile header has no line under its title, so it isn't offered there */
+  const size = post.size ?? thread.size;
+  const titleOnly = size === 'x-banner' || size === 'li-banner' || size === 'avatar';
+  const ghost = useMemo(() => (layout && !titleOnly && !post.sub.trim() ? ghostLine(thread, post, index, layout, scale) : null), [thread, post, index, layout, scale, titleOnly]);
   if (!layout) return null;
   const W = wordsRect(layout);
   const P = pictureRect(layout);

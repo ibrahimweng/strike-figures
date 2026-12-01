@@ -15,7 +15,7 @@ import { useLibraryThumb, useSceneThumb } from '../ui/thumbs';
 import { type Advice, adviseFor, suggestFigures } from './advice';
 import { cardScene, facesOf, figureName, figureSvg, hasFigure, loopFrames, loopSeconds, figureInLines, withIcon, hasIcon, resolveFigure } from './figure';
 import { ACCEPT, addImage, coverRect } from './images';
-import { CARD_SIZES, type CardLayout, type CardSize, isAvatar, isBanner, layoutCard, PALETTES, type PostGround, SIZE_ORDER, sizeFamily } from './layout';
+import { CARD_SIZES, type CardLayout, type CardSize, isArticle, isAvatar, isBanner, layoutCard, PALETTES, type PostGround, SIZE_ORDER, sizeFamily } from './layout';
 import { Picker } from './Picker';
 import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, drawBase, ensureFonts, figureRect, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, specOf } from './render';
 import { importSvg } from '../engine/decal';
@@ -1061,9 +1061,13 @@ function Inspector({
           <Field label="Headline" hint={<>The biggest thing on the poster. 3–8 words read best. Put *stars* round a phrase to show it in {hlName}.</>}>
             <textarea className="tp-area" rows={3} value={post.headline} onChange={e => set({ headline: e.target.value })} placeholder="The big words" data-testid="headline" />
           </Field>
-          <Field label="Line under the headline" hint="Optional, smaller and quieter: one sentence on what it means, or where a number comes from.">
-            <textarea className="tp-area" rows={2} value={post.sub} onChange={e => set({ sub: e.target.value })} placeholder="A sentence under the headline" data-testid="sub" />
-          </Field>
+          {fmt === 'banner' && !isArticle(size) ? (
+            <div className="tp-hint">A profile header carries its title only: no line under it, no small words on the picture.</div>
+          ) : (
+            <Field label="Line under the headline" hint="Optional, smaller and quieter: one sentence on what it means, or where a number comes from.">
+              <textarea className="tp-area" rows={2} value={post.sub} onChange={e => set({ sub: e.target.value })} placeholder="A sentence under the headline" data-testid="sub" />
+            </Field>
+          )}
         </Section>
       </div>
 
@@ -1102,6 +1106,7 @@ function Inspector({
               {!hasIcon(src) && POSTER_SYSTEM.includes(post.layout) && <div className="tp-hint">The drawing sits back, darker and running off the edge, so the words lead.</div>}
             </>
           )}
+          {post.visual === 'chart' && fmt === 'banner' && <div className="tp-hint">On a header the chart is drawn as shapes only: its labels and numbers would be too small to read.</div>}
           {post.visual === 'chart' && <ChartEditor chart={post.chart} onChange={chart => set({ chart })} panel={!POSTER_SYSTEM.includes(post.layout)} />}
           {(shot || post.visual === 'photo') && (
             <>

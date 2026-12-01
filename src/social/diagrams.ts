@@ -33,6 +33,8 @@ export interface DiagramInk {
   ground: string;
   /** the Strike mark from the logo files (never drawn by hand); null while it loads */
   mark: CanvasImageSource | null;
+  /** leave out the tags (chips): drawn with no words they'd be empty boxes */
+  noTags?: boolean;
 }
 
 /** Dots filling the current clip: the one green focus, or tone. Skips the rects in `keep` (labels stay on a clear ground). */
@@ -72,6 +74,7 @@ const up = (s: string) => s.toUpperCase();
 
 /** A filled chip with mono capitals: like CRM-DB on the posters. */
 function chip(ctx: CanvasRenderingContext2D, ink: DiagramInk, label: string, x: number, y: number, size: number, on: boolean, align: 'left' | 'center' = 'left') {
+  if (ink.noTags) return 0;
   mono(ctx, size);
   const w = ctx.measureText(up(label)).width + size * 0.9;
   const h = size * 1.6;

@@ -33,7 +33,7 @@ export const figureGround = (g: PostGround): Ground => (g === 'night' ? 'dark' :
 import { type Line, parseHighlight, ragOf, type Run, strandedOf, widthOf, wrapBalanced, wrapPretty } from './text';
 
 /** posts (16:9, 1:1, 4:5); profile and article headers (X 3:1, X article 5:2, LinkedIn 4:1); a profile picture */
-export type CardSize = 'landscape' | 'square' | 'portrait' | 'x-banner' | 'x-article' | 'li-banner' | 'avatar';
+export type CardSize = 'landscape' | 'square' | 'portrait' | 'x-banner' | 'x-article' | 'li-banner' | 'li-article' | 'avatar';
 /** where the picture sits: first (left on a landscape card, top on the others) or second */
 export type Side = 'left' | 'right';
 export type Visual = 'panel' | 'corner' | 'screenshot' | 'photo' | 'chart' | 'none';
@@ -46,19 +46,22 @@ export const CARD_SIZES: Record<CardSize, { width: number; height: number; label
   landscape: { width: 1600, height: 900, label: 'Landscape 16:9', short: '16:9' },
   square: { width: 1200, height: 1200, label: 'Square 1:1', short: '1:1' },
   portrait: { width: 1200, height: 1500, label: 'Portrait 4:5', short: '4:5' },
-  'x-banner': { width: 1500, height: 500, label: 'X profile header 3:1', short: 'X header' },
-  'x-article': { width: 1500, height: 600, label: 'X article header 5:2', short: 'X article' },
+  'x-banner': { width: 1500, height: 500, label: 'X profile header 3:1', short: 'X' },
+  'x-article': { width: 1500, height: 600, label: 'X article header 5:2', short: 'X' },
   'li-banner': { width: 1584, height: 396, label: 'LinkedIn profile header 4:1', short: 'LinkedIn' },
+  'li-article': { width: 1600, height: 900, label: 'LinkedIn article cover 16:9', short: 'LinkedIn' },
   avatar: { width: 800, height: 800, label: 'Profile picture', short: 'Profile' },
 };
 
 /** the post sizes; headers and profile pictures are their own formats */
 export const SIZE_ORDER: CardSize[] = ['landscape', 'square', 'portrait'];
-export const BANNER_SIZES: CardSize[] = ['x-banner', 'x-article', 'li-banner'];
+export const BANNER_SIZES: CardSize[] = ['x-banner', 'li-banner', 'x-article', 'li-article'];
 export const isBanner = (s: CardSize) => BANNER_SIZES.includes(s);
 export const isAvatar = (s: CardSize) => s === 'avatar';
-/** the sizes a post can switch between: posts among posts, headers among headers */
-export const sizeFamily = (s: CardSize): CardSize[] => (isAvatar(s) ? ['avatar'] : isBanner(s) ? BANNER_SIZES : SIZE_ORDER);
+/** an article's header (it may keep a line under its title); a profile header carries its title only */
+export const isArticle = (s: CardSize) => s === 'x-article' || s === 'li-article';
+/** the sizes a post can switch between: posts among posts, profile headers between X and LinkedIn, article headers likewise */
+export const sizeFamily = (s: CardSize): CardSize[] => (isAvatar(s) ? ['avatar'] : isArticle(s) ? ['x-article', 'li-article'] : isBanner(s) ? ['x-banner', 'li-banner'] : SIZE_ORDER);
 
 export const GRID = 50;
 
@@ -247,6 +250,8 @@ export interface CardLayout {
   hub: { x: number; y: number } | null;
   /** the mono details (top right), or the row across a product poster */
   details: TextBlock | null;
+  /** a header: its chart is drawn as shapes only, no words */
+  quietData?: boolean;
   /** the card layout's photo underneath, and the strip its quiet dot screen covers */
   backdrop?: Rect | null;
   screen?: Rect | null;
@@ -343,6 +348,7 @@ const SCALES: Record<CardSize, Scale> = {
   'x-banner': { display: range(120, 80, 4), sizes: range(96, 44, 2), maxLines: 2, sub: 30, eyebrow: 24, number: 24, risk: 22 },
   'x-article': { display: range(120, 80, 4), sizes: range(96, 44, 2), maxLines: 2, sub: 30, eyebrow: 24, number: 24, risk: 22 },
   'li-banner': { display: range(110, 70, 4), sizes: range(84, 40, 2), maxLines: 2, sub: 28, eyebrow: 22, number: 22, risk: 22 },
+  'li-article': { display: range(150, 98, 4), sizes: range(96, 44, 2), maxLines: 3, sub: 34, eyebrow: 28, number: 26, risk: 24 },
   avatar: { display: range(120, 80, 4), sizes: range(96, 44, 2), maxLines: 2, sub: 30, eyebrow: 24, number: 24, risk: 22 },
 };
 
@@ -354,6 +360,7 @@ const TYPE_ONLY: Record<CardSize, Partial<Scale>> = {
   'x-banner': {},
   'x-article': {},
   'li-banner': {},
+  'li-article': {},
   avatar: {},
 };
 
@@ -858,6 +865,7 @@ const emptyLayout = (spec: CardSpec, palette: Palette, logo: LogoPlace) => ({
   frame: null as Rect | null,
   backdrop: null as Rect | null,
   screen: null as Rect | null,
+  quietData: false,
   photo: spec.visual === 'photo',
   column: { x: MARGIN, y: MARGIN, w: 0, h: 0 } as Rect,
   eyebrow: null as TextBlock | null,
@@ -1467,8 +1475,10 @@ const COVERED: Partial<Record<CardSize, { x: number; y: number }>> = {
 function bannerLayout(spec: CardSpec, measure: Measure): CardLayout {
   const { width: W, height: H } = CARD_SIZES[spec.size];
   const palette = PALETTES[spec.ground];
-  const S = Math.round(H * 0.12);
-  const lh = Math.round(H * 0.075);
+  /* a 16:9 cover is taller than a strip: smaller margins and logo in proportion */
+  const tall = H / W > 0.45;
+  const S = Math.round(H * (tall ? 0.075 : 0.12));
+  const lh = Math.round(H * (tall ? 0.045 : 0.075));
   const lw = lh * LOCKUP_RATIO;
   const clear = Math.ceil(CLEAR * lh);
   const logo: LogoPlace = { kind: 'lockup', x: Math.round(W - S - lw), y: Math.round(H - S * 0.85 - lh), w: lw, h: lh, clear };
@@ -1479,9 +1489,10 @@ function bannerLayout(spec: CardSpec, measure: Measure): CardLayout {
   const bottom = cov && cov.y >= 0.5 ? Math.round(H * cov.y - S * 0.25) : H - S;
   const colW = Math.round(W * (spec.size === 'li-banner' ? 0.4 : 0.5));
   const room = bottom - S;
-  const sizes = range(Math.round(H * 0.2), Math.round(H * 0.09), 2);
-  const sub = Math.max(22, Math.round(H * 0.058));
-  const words = posterWords({ ...spec, eyebrow: '' }, x0, colW, room, sizes, 2, palette, measure, 'left', sub, 16);
+  const sizes = tall ? range(Math.round(H * 0.12), Math.round(H * 0.06), 2) : range(Math.round(H * 0.2), Math.round(H * 0.09), 2);
+  const sub = Math.max(22, Math.round(H * (tall ? 0.034 : 0.058)));
+  /* a profile header carries its title only; an article header may keep the line under it */
+  const words = posterWords({ ...spec, eyebrow: '', sub: isArticle(spec.size) ? spec.sub : '' }, x0, colW, room, sizes, tall ? 3 : 2, palette, measure, 'left', sub, 16);
   const top = Math.round(S + (room - words.height) / 2);
   const w = words.set(words.size, top);
   L.headline = w.headline;
@@ -1502,7 +1513,37 @@ function bannerLayout(spec: CardSpec, measure: Measure): CardLayout {
       L.figureOpacity = QUIET_FIGURE;
     }
   } else if (spec.visual === 'chart') L.chartArea = inner;
+  L.quietData = true;
   return { ...L, visual: spec.visual === 'screenshot' || spec.visual === 'photo' ? 'none' : spec.visual };
+}
+
+/** How a card is arranged, coarsely: the ground, where the logo sits, where the headline sits and how it's aligned, and what the picture is and where. Two designs with the same arrangement look alike at a glance (a wheel and a network in the same place), so the gallery shows only one. */
+export function arrangementOf(L: CardLayout): string {
+  const W = L.width;
+  const H = L.height;
+  const zone = (r: Rect | null | undefined) => {
+    if (!r) return '-';
+    const x0 = Math.max(0, r.x);
+    const y0 = Math.max(0, r.y);
+    const x1 = Math.min(W, r.x + r.w);
+    const y1 = Math.min(H, r.y + r.h);
+    if (x1 - x0 >= W * 0.9 && y1 - y0 >= H * 0.9) return 'all';
+    const cx = (x0 + x1) / 2 / W;
+    const cy = (y0 + y1) / 2 / H;
+    return `${cx < 0.4 ? 'l' : cx > 0.6 ? 'r' : 'c'}${cy < 0.4 ? 't' : cy > 0.6 ? 'b' : 'm'}`;
+  };
+  /* words by where they're anchored, not how long they run: the side they start from, and whether they sit at the top, the foot or between */
+  const block = (b: TextBlock | null) => {
+    if (!b || !b.lines.length) return '-';
+    const ax = b.x / W;
+    const side = ax < 0.4 ? 'l' : ax > 0.6 ? 'r' : 'c';
+    const top = (b.lines[0]!.baseline - b.font.size) / H;
+    const bottom = b.lines.at(-1)!.baseline / H;
+    const place = bottom > 0.7 ? 'b' : top < 0.3 ? 't' : 'm';
+    return `${side}${place}${(b.align ?? 'left')[0]}`;
+  };
+  const picture = L.photo ? 'photo' : L.frame ? `shot ${zone(L.frame)}` : L.figureArea ? `drawing ${zone(L.figureArea)}` : L.chartArea || L.panel ? `data ${zone(L.chartArea ?? L.panel)}` : 'words';
+  return [L.palette.gradient ? 'gradient' : L.palette.ground, `logo ${zone(L.logo)}`, `head ${block(L.headline)}`, picture, L.card ? 'card' : '', L.big ? 'big' : ''].join('|');
 }
 
 /* Quiet poster: the lockup and a short headline centred at the top, open space below. */

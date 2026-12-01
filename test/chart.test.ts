@@ -238,9 +238,12 @@ describe('headers and profile pictures', () => {
   it('keeps a header’s words clear of the profile picture, the logo and the picture, and inside the card', async () => {
     const { specOf } = await import('../src/social/render');
     const { CARD_SIZES } = await import('../src/social/layout');
-    for (const t of TEMPLATES.filter(t => t.post.size === 'x-banner' || t.post.size === 'li-banner' || t.post.size === 'x-article'))
+    const { sizesOf } = await import('../src/social/templates');
+    const cases = TEMPLATES.filter(t => t.post.size && t.post.size !== 'avatar').flatMap(t => sizesOf(t).map(size => ({ t, size })));
+    expect(cases.length).toBeGreaterThan(4);
+    for (const { t, size } of cases)
       for (const headline of ['Options on every market, every hour.', 'A much longer headline that has to wrap over two lines on the header']) {
-        const post = newPost({ ...(JSON.parse(JSON.stringify(t.post)) as object), headline });
+        const post = newPost({ ...(JSON.parse(JSON.stringify(t.post)) as object), headline, size });
         const thread: Thread = { kind: 'posts', ground: 'dark', size: 'portrait', numberText: false, numberCards: false, posts: [post] };
         const L = layoutCard(specOf(thread, post, 0), fake);
         const { width: W, height: H } = CARD_SIZES[post.size!];
@@ -277,18 +280,33 @@ describe('headers and profile pictures', () => {
     expect(groundOfPost({ kind: 'posts', ground: 'dark', size: 'portrait', numberText: false, numberCards: false, posts: [green] }, green)).toBe('green');
   });
 
-  it('sorts every template onto a gallery shelf, and builds the ready-made threads from real templates', async () => {
-    const { shelfOf, THREAD_STARTERS } = await import('../src/social/templates');
-    const shelves = new Map<string, number>();
-    for (const t of TEMPLATES) shelves.set(shelfOf(t), (shelves.get(shelfOf(t)) ?? 0) + 1);
-    for (const s of ['data', 'images', 'words', 'coins', 'article', 'banner', 'avatar']) expect(shelves.get(s) ?? 0, s).toBeGreaterThan(0);
-    expect(shelves.get('coins')!).toBeGreaterThanOrEqual(4);
+  it('shows each look once per size: look-alikes in a shelf hidden, every shelf filled, the ready-made threads from real templates', async () => {
+    const { THREAD_STARTERS, shelfOf, sizesOf } = await import('../src/social/templates');
+    const { distinctAt } = await import('../src/gallery/Gallery');
+    const ids = (shelf: Parameters<typeof distinctAt>[0], size: Parameters<typeof distinctAt>[1]) => distinctAt(shelf, size, fake).map(t => t.id);
+    for (const t of TEMPLATES) expect(sizesOf(t).length, t.id).toBeGreaterThan(0);
+    for (const s of ['data', 'images', 'words', 'coins', 'banner', 'avatar'] as const) expect(TEMPLATES.some(t => shelfOf(t) === s), s).toBe(true);
+    /* the charts that share the data poster's arrangement show once: the wheel */
+    for (const size of ['portrait', 'square', 'landscape'] as const) {
+      const data = ids('data', size);
+      expect(data, size).toContain('poster-wheel');
+      for (const twin of ['poster-network', 'poster-burst', 'poster-layers', 'poster-week']) expect(data, `${size}: ${twin}`).not.toContain(twin);
+    }
+    /* the coin with its words centered is its own look on a tall card, the same as the coin on a wide one */
+    expect(ids('coins', 'portrait')).toContain('new-token-dots');
+    expect(ids('coins', 'landscape')).not.toContain('new-token-dots');
+    /* the coin with the Strike mark is the coin with another icon */
+    expect(ids('coins', 'portrait')).not.toContain('token-strike');
+    /* a coin is its own kind of picture, not a drawing: the new-token header stays */
+    expect(ids('banner', 'x-banner')).toEqual(expect.arrayContaining(['x-header-pattern', 'x-header-drawing', 'x-header-data', 'x-header-coin']));
+    /* article headers live with the posts, at X's and LinkedIn's sizes */
+    for (const size of ['x-article', 'li-article'] as const) expect(ids('data', size).length + ids('images', size).length + ids('words', size).length, size).toBeGreaterThan(2);
     for (const s of THREAD_STARTERS) {
       expect(s.posts.length, s.id).toBeGreaterThan(1);
       for (const p of s.posts) expect(TEMPLATES.some(t => t.id === p.from), `${s.id}: ${p.from}`).toBe(true);
     }
-    const ids = TEMPLATES.map(t => t.id);
-    expect(new Set(ids).size).toBe(ids.length);
+    const all = TEMPLATES.map(t => t.id);
+    expect(new Set(all).size).toBe(all.length);
   });
 });
 
@@ -319,5 +337,19 @@ describe('the card over two pictures', () => {
     }
     const { sampleImage } = await import('../src/social/images');
     expect(sampleImage('terminal').id).toBe('sample:terminal');
+  });
+});
+
+describe('headers stay quiet', () => {
+  it('gives a profile header its title only, and an article header its line under the title', async () => {
+    const { specOf } = await import('../src/social/render');
+    for (const size of ['x-banner', 'li-banner', 'x-article', 'li-article'] as const) {
+      const post = newPost({ size, layout: 'poster', visual: 'none', headline: 'Options on every market, every hour.', sub: 'A line under it.' });
+      const thread: Thread = { kind: 'posts', ground: 'dark', size: 'portrait', numberText: false, numberCards: false, posts: [post] };
+      const L = layoutCard(specOf(thread, post, 0), fake);
+      expect(!!L.sub, size).toBe(size === 'x-article' || size === 'li-article');
+      expect(L.quietData, `${size}: charts without words`).toBe(true);
+    }
+    for (const t of TEMPLATES.filter(t => t.post.size === 'x-banner')) expect(t.post.sub ?? '', t.id).toBe('');
   });
 });

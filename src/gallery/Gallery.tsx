@@ -11,9 +11,10 @@ import type { Scene } from '../model/types';
 import { PatternCanvas } from '../pattern/PatternTool';
 import { PRESETS, presetSpec } from '../pattern/spec';
 import { usePattern } from '../pattern/store';
-import { CARD_SIZES, type CardSize, isAvatar, isBanner, SIZE_ORDER } from '../social/layout';
+import { arrangementOf, CARD_SIZES, type CardSize, isAvatar, isBanner, layoutCard, type Measure } from '../social/layout';
+import { measure, specOf } from '../social/render';
 import { newPost, useThread } from '../social/store';
-import { type Shelf, shelfOf, type Template, TEMPLATES, THREAD_STARTERS } from '../social/templates';
+import { type Shelf, shelfOf, sizesOf, type Template, TEMPLATES, THREAD_STARTERS } from '../social/templates';
 import { sampleImage } from '../social/images';
 import { plainOf } from '../social/text';
 import { CardView } from '../social/ThreadTool';
@@ -26,20 +27,29 @@ import { ago, type RecentItem, useRecent } from './recent';
 type SectionId = string;
 interface GalleryState {
   section: SectionId;
+  /** the size the posts are shown at */
   size: CardSize;
+  /** the size profile headers are shown at */
+  headerSize: CardSize;
   /** where a picked design goes: a new single post, or the end of your thread */
   target: 'posts' | 'thread';
   go: (section: SectionId) => void;
-  setSize: (size: CardSize) => void;
   setTarget: (target: 'posts' | 'thread') => void;
+  setSize: (size: CardSize) => void;
+  setHeaderSize: (size: CardSize) => void;
 }
 const KEY = 'strike-figures:gallery';
-function loadView(): Pick<GalleryState, 'section' | 'size'> {
-  const base = { section: 'recent', size: 'portrait' as CardSize };
+const POST_SIZES: CardSize[] = ['landscape', 'square', 'portrait', 'x-article', 'li-article'];
+function loadView(): Pick<GalleryState, 'section' | 'size' | 'headerSize'> {
+  const base = { section: 'recent', size: 'portrait' as CardSize, headerSize: 'x-banner' as CardSize };
   try {
     const raw = localStorage.getItem(KEY);
-    const v = raw ? (JSON.parse(raw) as Partial<typeof base>) : {};
-    return { section: typeof v.section === 'string' ? v.section : base.section, size: v.size && SIZE_ORDER.includes(v.size) ? v.size : base.size };
+    const v = raw ? (JSON.parse(raw) as { section?: unknown; size?: CardSize; headerSize?: CardSize }) : {};
+    return {
+      section: typeof v.section === 'string' && !v.section.startsWith('threads:article') ? v.section : base.section,
+      size: v.size && POST_SIZES.includes(v.size) ? v.size : base.size,
+      headerSize: v.headerSize === 'li-banner' ? 'li-banner' : base.headerSize,
+    };
   } catch {
     return base;
   }
@@ -49,11 +59,12 @@ export const useGallery = create<GalleryState>(set => ({
   target: 'posts',
   go: section => set({ section }),
   setSize: size => set({ size }),
+  setHeaderSize: headerSize => set({ headerSize }),
   setTarget: target => set({ target }),
 }));
 useGallery.subscribe(st => {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ section: st.section, size: st.size }));
+    localStorage.setItem(KEY, JSON.stringify({ section: st.section, size: st.size, headerSize: st.headerSize }));
   } catch {
     /* a convenience only */
   }
@@ -88,7 +99,7 @@ interface MenuItem {
   tool?: () => void;
 }
 
-const SHELF_LABEL: Record<Shelf, string> = { data: 'Data', images: 'Images', words: 'Words only', coins: 'Coins', article: 'Article headers', banner: 'Profile headers', avatar: 'Profile pictures' };
+const SHELF_LABEL: Record<Shelf, string> = { data: 'Data', images: 'Images', words: 'Words only', coins: 'Coins', banner: 'Profile headers', avatar: 'Profile pictures' };
 
 const MENU: MenuItem[] = [
   { id: 'recent', label: 'Recent' },
@@ -98,14 +109,14 @@ const MENU: MenuItem[] = [
     label: 'Threads and profiles',
     children: [
       { id: 'threads:ready', label: 'Ready-made threads' },
-      { id: 'threads:article', label: 'Article headers' },
       { id: 'threads:banner', label: 'Profile headers' },
       { id: 'threads:avatar', label: 'Profile pictures' },
     ],
   },
   { id: 'patterns', label: 'Patterns' },
   { id: 'pattern-maker', label: 'Pattern maker', tool: () => useThread.getState().setMode('patterns') },
-  { id: 'figures', label: 'Figures', children: [...CATEGORIES.map(c => ({ id: `figures:${c.id}`, label: c.label })), { id: 'figures:mine', label: 'My figures' }] },
+  /* the figures filter on their own page, so the menu doesn't repeat them */
+  { id: 'figures', label: 'Figures' },
 ];
 
 function Menu() {
@@ -206,9 +217,10 @@ function toEditor() {
 function startPost(t: Template, size: CardSize) {
   const st = useThread.getState();
   const g = useGallery.getState();
+  /* the size picked on the tile wins; a post for the thread takes the thread's size */
   const intoThread = g.target === 'thread' && !t.post.size;
   st.setCategory(intoThread ? 'thread' : 'posts');
-  st.addFrom({ ...clone(t.post), size: intoThread ? null : (t.post.size ?? size) });
+  st.addFrom({ ...clone(t.post), size: intoThread ? null : size });
   g.setTarget('posts');
   toEditor();
 }
@@ -232,7 +244,7 @@ function startThread(id: string) {
 /* ---------- tiles ---------- */
 
 /** How wide a preview is drawn, by its shape. */
-const tileWidth = (size: CardSize) => (isAvatar(size) ? 200 : isBanner(size) ? 520 : size === 'landscape' ? 360 : 248);
+const tileWidth = (size: CardSize) => (isAvatar(size) ? 200 : isBanner(size) ? (size === 'li-article' ? 360 : 460) : size === 'landscape' ? 360 : 248);
 
 function PostTile({ post, size, label, note, onOpen, testid }: { post: Post; size: CardSize; label: string; note?: string; onOpen: () => void; testid?: string }) {
   const [hot, setHot] = useState(false);
@@ -264,42 +276,63 @@ function Grid({ title, aside, children }: { title?: string; aside?: string; chil
   );
 }
 
-function TemplateShelf({ shelf, title, aside, size, only }: { shelf: Shelf; title?: string; aside?: string; size: CardSize; only?: (t: Template) => boolean }) {
-  const list = TEMPLATES.filter(t => shelfOf(t) === shelf && (!only || only(t)));
+/* ---------- the shelves: one size at a time, every design on it different ---------- */
+
+const SIZE_LABEL: Partial<Record<CardSize, string>> = { 'x-article': 'X article', 'li-article': 'LinkedIn article', 'x-banner': 'X', 'li-banner': 'LinkedIn' };
+
+/** A template's preview post at a size, with sample pictures where it needs them. */
+const previewOf = (t: Template, size: CardSize) => withSamples(newPost({ ...clone(t.post), id: `gl-${t.id}-${size}`, size } as Partial<Post>));
+
+/** The templates on a shelf at a size, keeping only the first of any that are arranged alike (the same logo place, headline place and alignment, and the same kind of picture in the same place). */
+export function distinctAt(shelf: Shelf, size: CardSize, measure: Measure): Template[] {
+  const seen = new Set<string>();
+  const out: Template[] = [];
+  for (const t of TEMPLATES) {
+    if (shelfOf(t) !== shelf || !sizesOf(t).includes(size)) continue;
+    const post = previewOf(t, size);
+    const L = layoutCard(specOf(previewThread(post, size), post, 0), measure);
+    /* what the picture is counts too: a pattern behind the words, or the coin (a token's own picture) rather than a drawing */
+    const coin = (post.visual === 'panel' || post.visual === 'corner') && post.figure.kind === 'library' && post.figure.id === 'coin';
+    const key = `${arrangementOf(L)}|${post.visual === 'none' && post.pattern ? 'pattern' : ''}|${coin ? 'coin' : ''}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(t);
+  }
+  return out;
+}
+
+function Shelf({ shelf, size, title }: { shelf: Shelf; size: CardSize; title?: string }) {
+  const list = useMemo(() => distinctAt(shelf, size, measure), [shelf, size]);
+  if (!list.length) return null;
   return (
-    <Grid title={title} aside={aside}>
-      {list.map(t => {
-        const s = t.post.size ?? size;
-        const post = withSamples(newPost({ ...clone(t.post), id: `gl-${t.id}`, size: s } as Partial<Post>));
-        return <PostTile key={t.id} post={post} size={s} label={t.label} onOpen={() => startPost(t, size)} testid={`tpl-${t.id}`} />;
-      })}
+    <Grid title={title}>
+      {list.map(t => (
+        <PostTile key={t.id} post={previewOf(t, size)} size={size} label={t.label} onOpen={() => startPost(t, size)} testid={`tpl-${t.id}`} />
+      ))}
     </Grid>
   );
 }
 
-function SizeSwitch() {
-  const size = useGallery(s => s.size);
+function SizeSwitch({ sizes, value, onChange }: { sizes: CardSize[]; value: CardSize; onChange: (s: CardSize) => void }) {
   return (
     <div className="gl-sizes" role="radiogroup" aria-label="Size">
-      {SIZE_ORDER.map(s => (
-        <button key={s} className={size === s ? 'on' : ''} role="radio" aria-checked={size === s} onClick={() => useGallery.getState().setSize(s)} title={CARD_SIZES[s].label} data-testid={`gl-size-${s}`}>
-          {CARD_SIZES[s].short}
+      {sizes.map(s => (
+        <button key={s} className={value === s ? 'on' : ''} role="radio" aria-checked={value === s} onClick={() => onChange(s)} title={CARD_SIZES[s].label} data-testid={`gl-size-${s}`}>
+          {SIZE_LABEL[s] ?? CARD_SIZES[s].short}
         </button>
       ))}
     </div>
   );
 }
 
-/* ---------- the shelves ---------- */
-
 function Posts({ shelf }: { shelf: Shelf | null }) {
   const size = useGallery(s => s.size);
   const shelves: Shelf[] = shelf ? [shelf] : ['data', 'images', 'words', 'coins'];
   return (
     <>
-      <Head title={shelf ? SHELF_LABEL[shelf] : 'Posts'} tools={<SizeSwitch />} />
+      <Head title={shelf ? SHELF_LABEL[shelf] : 'Posts'} tools={<SizeSwitch sizes={POST_SIZES} value={size} onChange={s => useGallery.getState().setSize(s)} />} />
       {shelves.map(s => (
-        <TemplateShelf key={s} shelf={s} title={shelf ? undefined : SHELF_LABEL[s]} size={size} />
+        <Shelf key={s} shelf={s} size={size} title={shelf ? undefined : SHELF_LABEL[s]} />
       ))}
     </>
   );
@@ -327,28 +360,26 @@ function ReadyThreads() {
 
 function Threads({ part }: { part: string | null }) {
   const show = (p: string) => !part || part === p;
+  const headerSize = useGallery(s => s.headerSize);
   return (
     <>
-      <Head title={part === 'ready' ? 'Ready-made threads' : part === 'article' ? 'Article headers' : part === 'banner' ? 'Profile headers' : part === 'avatar' ? 'Profile pictures' : 'Threads and profiles'} />
+      <Head title={part === 'ready' ? 'Ready-made threads' : part === 'banner' ? 'Profile headers' : part === 'avatar' ? 'Profile pictures' : 'Threads and profiles'} />
       {show('ready') && (
         <>
           {!part && <h3 className="gl-h">Ready-made threads</h3>}
           <ReadyThreads />
         </>
       )}
-      {show('article') && (
-        <>
-          <TemplateShelf shelf="article" title="X article header" aside="1500 × 600" size="x-article" only={t => t.post.size === 'x-article'} />
-          <TemplateShelf shelf="article" title="LinkedIn article cover" aside="16:9" size="landscape" only={t => t.post.size !== 'x-article'} />
-        </>
-      )}
       {show('banner') && (
-        <>
-          <TemplateShelf shelf="banner" title="X profile header" aside="1500 × 500" size="x-banner" only={t => t.post.size === 'x-banner'} />
-          <TemplateShelf shelf="banner" title="LinkedIn profile header" aside="1584 × 396" size="li-banner" only={t => t.post.size === 'li-banner'} />
-        </>
+        <section className="gl-shelf">
+          <div className="gl-shelfhead">
+            <h3>Profile headers</h3>
+            <SizeSwitch sizes={['x-banner', 'li-banner']} value={headerSize} onChange={s => useGallery.getState().setHeaderSize(s)} />
+          </div>
+          <Shelf shelf="banner" size={headerSize} />
+        </section>
       )}
-      {show('avatar') && <TemplateShelf shelf="avatar" title="Profile picture" aside="X and LinkedIn · 800 × 800" size="avatar" />}
+      {show('avatar') && <Shelf shelf="avatar" size="avatar" title="Profile pictures" />}
     </>
   );
 }
@@ -426,26 +457,52 @@ function SceneTile({ sc, note }: { sc: Scene; note?: string }) {
   );
 }
 
+/** The figures, filtered from the top: all of the library by category, your own, or one category; and a search across names and tags. */
 function Figures({ cat }: { cat: string | null }) {
   const scenes = useStore(s => s.scenes);
-  const cats = cat && cat !== 'mine' ? CATEGORIES.filter(c => c.id === cat) : cat ? [] : CATEGORIES;
+  const [filter, setFilter] = useState<string>(cat ?? 'all');
+  const [q, setQ] = useState('');
+  useEffect(() => setFilter(cat ?? 'all'), [cat]);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = (text: string) => words.every(w => text.toLowerCase().includes(w));
+  const mine = [...scenes].sort((a, b) => a.name.localeCompare(b.name)).filter(sc => hit(sc.name));
+  const chips = [{ id: 'all', label: 'All' }, ...CATEGORIES.map(c => ({ id: c.id as string, label: c.label })), { id: 'mine', label: 'My figures' }];
+  const cats = filter === 'all' ? CATEGORIES : CATEGORIES.filter(c => c.id === filter);
+  const shown = (c: (typeof CATEGORIES)[number]) => LIBRARY.filter(it => it.category === c.id && hit(`${it.title} ${it.tags.join(' ')}`));
+  const none = filter === 'mine' ? !mine.length : cats.every(c => !shown(c).length);
   return (
     <>
-      <Head title={cat === 'mine' ? 'My figures' : cat ? (CATEGORIES.find(c => c.id === cat)?.label ?? 'Figures') : 'Figures'} />
-      {(cat === 'mine' || !cat) && (
-        <Grid title={cat ? undefined : 'My figures'}>
-          {scenes.map(sc => (
+      <Head title="Figures" />
+      <div className="gl-filter">
+        <div className="gl-chips" role="radiogroup" aria-label="Show">
+          {chips.map(c => (
+            <button key={c.id} className={filter === c.id ? 'on' : ''} role="radio" aria-checked={filter === c.id} onClick={() => setFilter(c.id)} data-testid={`fig-filter-${c.id}`}>
+              {c.label}
+              <span className="n">{c.id === 'all' ? LIBRARY.length : c.id === 'mine' ? scenes.length : LIBRARY.filter(it => it.category === c.id).length}</span>
+            </button>
+          ))}
+        </div>
+        <input className="text gl-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search: globe, margin, chart…" aria-label="Search the figures" data-testid="fig-search" />
+      </div>
+      {filter === 'mine' ? (
+        <Grid>
+          {mine.map(sc => (
             <SceneTile key={sc.id} sc={sc} />
           ))}
         </Grid>
+      ) : (
+        cats.map(c => {
+          const list = shown(c);
+          return list.length ? (
+            <Grid key={c.id} title={filter === 'all' ? c.label : undefined}>
+              {list.map(it => (
+                <LibTile key={it.id} id={it.id} title={it.title} />
+              ))}
+            </Grid>
+          ) : null;
+        })
       )}
-      {cats.map(c => (
-        <Grid key={c.id} title={cat ? undefined : c.label}>
-          {LIBRARY.filter(it => it.category === c.id).map(it => (
-            <LibTile key={it.id} id={it.id} title={it.title} />
-          ))}
-        </Grid>
-      ))}
+      {none && <p className="gl-none">No figures match “{q}”.</p>}
     </>
   );
 }

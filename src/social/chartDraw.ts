@@ -143,10 +143,23 @@ export interface ChartOptions {
   margin?: number;
   /** the Strike mark from the logo files, for diagrams that show Strike */
   mark?: CanvasImageSource | null;
+  /** no words or numbers at all: the shapes only (headers, where they'd be too small to read) */
+  noText?: boolean;
 }
 
 /** Draw `c` into panel `P`. */
 export function drawChart(ctx: CanvasRenderingContext2D, c: ChartSpec, P: Rect, pal: Palette, t: number | null, greenPanel = false, opts: ChartOptions = {}) {
+  if (opts.noText) {
+    /* the same drawing with every word and number left out, and no empty tags */
+    const fill = ctx.fillText;
+    ctx.fillText = () => {};
+    try {
+      drawChart(ctx, { ...c, source: '' }, P, pal, t, greenPanel, { ...opts, noText: false, bareTags: true } as ChartOptions);
+    } finally {
+      ctx.fillText = fill;
+    }
+    return;
+  }
   if (opts.ghost) {
     /* drawn whole on a layer of its own, then laid down faint */
     const m = ctx.getTransform();
@@ -180,7 +193,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, c: ChartSpec, P: Rect, 
   const label = Math.round(Math.max(24, Math.min(32, P.w / 26)));
 
   if (isDiagram(c.kind)) {
-    drawDiagram(ctx, c, inner, diagramInk(pal, greenPanel, opts.mark ?? null), k, label, opts.margin ?? 0);
+    drawDiagram(ctx, c, inner, { ...diagramInk(pal, greenPanel, opts.mark ?? null), noTags: !!(opts as { bareTags?: boolean }).bareTags }, k, label, opts.margin ?? 0);
     if (hasSource) {
       font(ctx, 400, srcSize, SANS, 0);
       ctx.fillStyle = ink.muted;

@@ -3,19 +3,17 @@
    a post's look and words; the words are examples to replace. */
 import { presetSpec } from '../pattern/spec';
 import { type ChartKind, DEFAULT_CHART, exampleChart } from './chart';
-import type { PostLayout } from './layout';
+import type { CardSize, PostLayout } from './layout';
 import type { Post } from './types';
 import { TAGLINE } from './voice';
 
 /** where a template shows in the gallery: posts by what they show, then the formats for profiles and articles */
-export type Shelf = 'data' | 'images' | 'words' | 'coins' | 'article' | 'banner' | 'avatar';
+export type Shelf = 'data' | 'images' | 'words' | 'coins' | 'banner' | 'avatar';
 
 export interface Template {
   id: string;
   /** the poster system from the reference reel, a poster from the brand book, or a profile or article format */
   group: 'poster' | 'book' | 'format';
-  /** set when its shelf isn't plain from the post (a 16:9 article cover) */
-  shelf?: Shelf;
   /** where it comes from in the brand book */
   ref: string;
   label: string;
@@ -257,23 +255,15 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'New token',
     note: 'A new listing, with the coin at the right.',
-    post: { size: 'x-banner', layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: 'Calls and puts, settled in USDC.', eyebrow: '', details: '', pattern: null, risk: false },
+    post: { size: 'x-banner', layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: '', eyebrow: '', details: '', pattern: null, risk: false },
   },
   {
-    id: 'li-header-drawing',
+    id: 'x-header-data',
     group: 'format',
     ref: '',
-    label: 'Drawing',
-    note: 'The tagline clear of your profile picture, a drawing at the right.',
-    post: { size: 'li-banner', layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'globe' }, figureStyle: 'lines', headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: '', pattern: null, risk: false },
-  },
-  {
-    id: 'li-header-pattern',
-    group: 'format',
-    ref: '',
-    label: 'Pattern',
-    note: 'The tagline over a quiet dot pattern.',
-    post: { size: 'li-banner', layout: 'poster', ground: 'dark', visual: 'none', headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: '', pattern: presetSpec('rings'), risk: false },
+    label: 'Data',
+    note: 'The tagline, a ray burst at the right: shapes only, no labels.',
+    post: { size: 'x-banner', layout: 'poster', ground: 'dark', visual: 'chart', chart: diagram('burst'), headline: 'Options on every market, every hour.', sub: '', eyebrow: '', details: '', pattern: null, risk: false },
   },
   {
     id: 'x-article-drawing',
@@ -300,15 +290,6 @@ export const TEMPLATES: Template[] = [
     post: { size: 'x-article', layout: 'poster', ground: 'dark', visual: 'none', headline: 'Every market, one account', sub: 'A guide to unified margin on Strike.', eyebrow: '', details: '', pattern: presetSpec('discs'), risk: false },
   },
   {
-    id: 'li-article',
-    group: 'format',
-    shelf: 'article',
-    ref: '',
-    label: 'Drawing',
-    note: 'A 16:9 cover for a LinkedIn article.',
-    post: { size: 'landscape', layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'rising-blocks' }, figureStyle: 'lines', headline: 'Options on every market, every hour.', sub: 'Stocks, indices, crypto and compute, on one exchange.', eyebrow: '', details: '', pattern: null, risk: false },
-  },
-  {
     id: 'avatar-black',
     group: 'format',
     ref: '',
@@ -333,19 +314,6 @@ export const TEMPLATES: Template[] = [
     post: { size: 'avatar', layout: 'poster', ground: 'light', visual: 'none', headline: 'Strike', sub: '', eyebrow: '', details: '', pattern: null, risk: false },
   },
 ];
-
-/** Which shelf of the gallery a template sits on. */
-export function shelfOf(t: Template): Shelf {
-  if (t.shelf) return t.shelf;
-  const p = t.post;
-  if (p.size === 'avatar') return 'avatar';
-  if (p.size === 'x-article') return 'article';
-  if (p.size === 'x-banner' || p.size === 'li-banner') return 'banner';
-  if (p.figure?.kind === 'library' && p.figure.id === 'coin') return 'coins';
-  if (p.visual === 'chart') return 'data';
-  if (p.visual === 'none') return 'words';
-  return 'images';
-}
 
 /** Ready-made threads: a few posts that tell one story, numbered, the risk line on the last. */
 export const THREAD_STARTERS: { id: string; label: string; posts: { from: string; headline: string; sub: string }[] }[] = [
@@ -378,3 +346,23 @@ export const THREAD_STARTERS: { id: string; label: string; posts: { from: string
     ],
   },
 ];
+
+/** Which shelf of the gallery a template sits on: posts (and article headers) by what they show; profile headers and pictures apart. */
+export function shelfOf(t: Template): Shelf {
+  const p = t.post;
+  if (p.size === 'avatar') return 'avatar';
+  if (p.size === 'x-banner' || p.size === 'li-banner') return 'banner';
+  if (p.figure?.kind === 'library' && p.figure.id === 'coin') return 'coins';
+  if (p.visual === 'chart') return 'data';
+  if (p.visual === 'none') return 'words';
+  return 'images';
+}
+
+/** The sizes a template comes in: posts at 16:9, 1:1 and 4:5; article headers at X's and LinkedIn's; profile headers likewise. */
+export function sizesOf(t: Template): CardSize[] {
+  const s = t.post.size;
+  if (!s) return ['landscape', 'square', 'portrait'];
+  if (s === 'x-article' || s === 'li-article') return ['x-article', 'li-article'];
+  if (s === 'x-banner' || s === 'li-banner') return ['x-banner', 'li-banner'];
+  return [s];
+}
