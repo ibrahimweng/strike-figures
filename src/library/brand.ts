@@ -7,7 +7,7 @@
    plates, so turning it to the 2:1 view gives its isometric version with
    the same look. Infographics may use the brand's data colours, each for
    one meaning (see DATA_COLOURS in kit.ts). */
-import { allDots, bump, ease, envelope, inout, named, one, swing } from '../anim/kit';
+import { allDots, bump, ease, envelope, fade, inout, named, one, swing } from '../anim/kit';
 import { apply3, rotation } from '../engine/math';
 import type { Label, Line, Scene, SceneObject } from '../model/types';
 
@@ -467,7 +467,7 @@ export const BRAND: Entry[] = [
     title: 'Coin',
     tags: ['coin', 'token', 'tokens', 'crypto', 'listing', 'new token', 'asset', 'currency', 'brand'],
     /* a stack of the same coins face to face, like a roll, the front one turned up and to the right with the token on its face; grooves
-       between the coins and their milled edges in dots. Cards center on the front coin (see contentBox). */
+       between the coins and their milled edges in dots; the coins behind fade evenly to 20%. Cards center on the front coin (see contentBox). */
     make: () => {
       const r = 64;
       const h = 18;
@@ -479,14 +479,21 @@ export const BRAND: Entry[] = [
       const coin = cyl(r, h, base, { tier: 'subject', name: COIN_ICON, rot: COIN_ROT });
       onSides(coin, greyDots({ spacing: 1.5, size: 0.42, opacity: 0.55, inset: 0.6 }));
       coin.decal = { kind: 'text', text: 'XYZ', paths: [], source: 'XYZ', x: 0, y: 0, size: 21, rotation: COIN_TURN, mode: 'fill', color: C.emerald, width: null, opacity: 1 };
+      /* the coins behind fade evenly, the last one to 20% */
+      const N = 3;
+      const LAST = 0.2;
+      const k = (i: number) => 1 - ((1 - LAST) * i) / N;
       const stack: SceneObject[] = [];
       let d = 0;
-      for (let i = 1; i <= 3; i++) {
+      for (let i = 1; i <= N; i++) {
         d += groove;
-        stack.push(cyl(r * 0.93, groove, back(d), { tier: 'support', name: `Groove ${i}`, rot: COIN_ROT }));
+        const g = cyl(r * 0.93, groove, back(d), { tier: 'subject', name: `Groove ${i}`, rot: COIN_ROT });
+        fade(g, (k(i - 1) + k(i)) / 2);
+        stack.push(g);
         d += h;
-        const c = cyl(r, h, back(d), { tier: 'support', name: `Stack ${i}`, rot: COIN_ROT });
-        onSides(c, greyDots({ spacing: 1.5, size: 0.42, opacity: 0.45, inset: 0.6 }));
+        const c = cyl(r, h, back(d), { tier: 'subject', name: `Stack ${i}`, rot: COIN_ROT });
+        onSides(c, greyDots({ spacing: 1.5, size: 0.42, opacity: 0.55, inset: 0.6 }));
+        fade(c, k(i));
         stack.push(c);
       }
       /* the raised rim, a line on the face */
