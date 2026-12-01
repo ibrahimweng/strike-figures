@@ -4256,6 +4256,79 @@ span.tp-swatch {
 .gl-none {
   color: var(--muted);
 }
+/* ---------- gallery: threads and profiles ---------- */
+.gl-platform {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 12px;
+}
+.gl-partnote {
+  margin: -10px 0 18px;
+  color: var(--faint);
+  font-size: 12px;
+}
+.gl-rows {
+  display: grid;
+  gap: 12px;
+}
+.gl-row {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px 28px;
+  width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t-base) var(--ease-ui);
+}
+.gl-row:hover,
+.gl-row:focus-visible {
+  border-color: var(--accent);
+}
+.gl-row-text {
+  display: grid;
+  gap: 6px;
+  width: 190px;
+}
+.gl-row-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.gl-row-n {
+  color: var(--faint);
+  font-size: 12px;
+}
+/* four even columns, so the posts line up from thread to thread and a row never wraps */
+.gl-row .gl-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 220px));
+  gap: 8px;
+}
+.gl-strip-cell canvas {
+  display: block;
+  border-radius: 4px;
+  outline: 1px solid var(--line);
+}
+@media (max-width: 1280px) {
+  .gl-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gl-row-text {
+    width: auto;
+  }
+}
+.gl-two {
+  max-width: 944px;
+}
 .gl-shelfhead {
   display: flex;
   align-items: center;

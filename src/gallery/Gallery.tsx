@@ -108,7 +108,7 @@ const MENU: MenuItem[] = [
     id: 'threads',
     label: 'Threads and profiles',
     children: [
-      { id: 'threads:ready', label: 'Ready-made threads' },
+      { id: 'threads:ready', label: 'Threads' },
       { id: 'threads:banner', label: 'Profile headers' },
       { id: 'threads:avatar', label: 'Profile pictures' },
     ],
@@ -244,7 +244,7 @@ function startThread(id: string) {
 /* ---------- tiles ---------- */
 
 /** How wide a preview is drawn, by its shape. */
-const tileWidth = (size: CardSize) => (isAvatar(size) ? 200 : isBanner(size) ? (size === 'li-article' ? 360 : 460) : size === 'landscape' ? 360 : 248);
+const tileWidth = (size: CardSize) => (isAvatar(size) ? 150 : isBanner(size) ? (size === 'li-article' ? 360 : 460) : size === 'landscape' ? 360 : 248);
 
 function PostTile({ post, size, label, note, onOpen, testid }: { post: Post; size: CardSize; label: string; note?: string; onOpen: () => void; testid?: string }) {
   const [hot, setHot] = useState(false);
@@ -338,48 +338,114 @@ function Posts({ shelf }: { shelf: Shelf | null }) {
   );
 }
 
-function ReadyThreads() {
+/** The ready-made threads, one to a row: its name and what it is for on the left, its posts in order on the right, all at one size. */
+function ThreadRows() {
   return (
-    <Grid>
+    <div className="gl-rows">
       {THREAD_STARTERS.map(s => (
-        <button key={s.id} className="gl-tile gl-thread" onClick={() => startThread(s.id)} data-testid={`thread-${s.id}`}>
+        <button key={s.id} className="gl-row" onClick={() => startThread(s.id)} data-testid={`thread-${s.id}`}>
+          <span className="gl-row-text">
+            <span className="gl-name">{s.label}</span>
+            <span className="gl-row-note">{s.note}</span>
+            <span className="gl-row-n">{s.posts.length} posts</span>
+          </span>
           <span className="gl-strip">
             {s.posts.map((x, i) => {
               const t = TEMPLATES.find(tt => tt.id === x.from)!;
               const post = withSamples(newPost({ ...clone(t.post), id: `gl-${s.id}-${i}`, headline: x.headline, sub: x.sub, size: 'landscape' } as Partial<Post>));
-              return <CardView key={i} thread={previewThread(post, 'landscape')} post={post} index={0} width={170} />;
+              return (
+                <span key={i} className="gl-strip-cell">
+                  <CardView thread={previewThread(post, 'landscape')} post={post} index={0} width={220} fluid />
+                </span>
+              );
             })}
           </span>
-          <span className="gl-name">{s.label}</span>
-          <span className="gl-note">{s.posts.length} posts</span>
         </button>
       ))}
-    </Grid>
+    </div>
   );
 }
 
+type ThreadPart = 'all' | 'ready' | 'banner' | 'avatar';
+const THREAD_PARTS: { id: ThreadPart; label: string; note: string }[] = [
+  { id: 'all', label: 'All', note: '' },
+  { id: 'ready', label: 'Threads', note: 'Start from a whole thread: every post stays yours to change.' },
+  { id: 'banner', label: 'Profile headers', note: 'The wide picture at the top of your profile: the title only.' },
+  { id: 'avatar', label: 'Profile pictures', note: 'The Strike mark on each of its grounds.' },
+];
+
+/** Threads and profiles, filtered from the top: threads, profile headers (for X or LinkedIn) and profile pictures. */
 function Threads({ part }: { part: string | null }) {
-  const show = (p: string) => !part || part === p;
+  const filter: ThreadPart = part === 'ready' || part === 'banner' || part === 'avatar' ? part : 'all';
   const headerSize = useGallery(s => s.headerSize);
+  const headers = useMemo(() => distinctAt('banner', headerSize, measure).length, [headerSize]);
+  const pictures = useMemo(() => distinctAt('avatar', 'avatar', measure).length, []);
+  const count: Record<ThreadPart, number> = { all: THREAD_STARTERS.length + headers + pictures, ready: THREAD_STARTERS.length, banner: headers, avatar: pictures };
+  const show = (p: ThreadPart) => filter === 'all' || filter === p;
+  /* in the list of everything, each part has its heading and a line on what it is for; filtered, the chip says it */
+  const head = (p: ThreadPart) => {
+    const it = THREAD_PARTS.find(x => x.id === p)!;
+    return filter === 'all' ? (
+      <h3>
+        {it.label}
+        <span>{it.note}</span>
+      </h3>
+    ) : (
+      <p className="gl-partnote">{it.note}</p>
+    );
+  };
   return (
     <>
-      <Head title={part === 'ready' ? 'Ready-made threads' : part === 'banner' ? 'Profile headers' : part === 'avatar' ? 'Profile pictures' : 'Threads and profiles'} />
+      <Head title="Threads and profiles" />
+      <div className="gl-filter">
+        <div className="gl-chips" role="radiogroup" aria-label="Show">
+          {THREAD_PARTS.map(c => (
+            <button
+              key={c.id}
+              className={filter === c.id ? 'on' : ''}
+              role="radio"
+              aria-checked={filter === c.id}
+              onClick={() => useGallery.getState().go(c.id === 'all' ? 'threads' : `threads:${c.id}`)}
+              data-testid={`th-filter-${c.id}`}
+            >
+              {c.label}
+              <span className="n">{count[c.id]}</span>
+            </button>
+          ))}
+        </div>
+        {show('banner') && (
+          <div className="gl-platform">
+            <span>Headers for</span>
+            <SizeSwitch sizes={['x-banner', 'li-banner']} value={headerSize} onChange={s => useGallery.getState().setHeaderSize(s)} />
+          </div>
+        )}
+      </div>
       {show('ready') && (
-        <>
-          {!part && <h3 className="gl-h">Ready-made threads</h3>}
-          <ReadyThreads />
-        </>
+        <section className="gl-shelf">
+          {head('ready')}
+          <ThreadRows />
+        </section>
       )}
       {show('banner') && (
         <section className="gl-shelf">
-          <div className="gl-shelfhead">
-            <h3>Profile headers</h3>
-            <SizeSwitch sizes={['x-banner', 'li-banner']} value={headerSize} onChange={s => useGallery.getState().setHeaderSize(s)} />
+          {head('banner')}
+          <div className="gl-grid gl-two">
+            {distinctAt('banner', headerSize, measure).map(t => (
+              <PostTile key={t.id} post={previewOf(t, headerSize)} size={headerSize} label={t.label} onOpen={() => startPost(t, headerSize)} testid={`tpl-${t.id}`} />
+            ))}
           </div>
-          <Shelf shelf="banner" size={headerSize} />
         </section>
       )}
-      {show('avatar') && <Shelf shelf="avatar" size="avatar" title="Profile pictures" />}
+      {show('avatar') && (
+        <section className="gl-shelf">
+          {head('avatar')}
+          <div className="gl-grid">
+            {distinctAt('avatar', 'avatar', measure).map(t => (
+              <PostTile key={t.id} post={previewOf(t, 'avatar')} size="avatar" label={t.label} note={t.note} onOpen={() => startPost(t, 'avatar')} testid={`tpl-${t.id}`} />
+            ))}
+          </div>
+        </section>
+      )}
     </>
   );
 }

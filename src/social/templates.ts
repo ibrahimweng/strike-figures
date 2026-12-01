@@ -316,10 +316,11 @@ export const TEMPLATES: Template[] = [
 ];
 
 /** Ready-made threads: a few posts that tell one story, numbered, the risk line on the last. */
-export const THREAD_STARTERS: { id: string; label: string; posts: { from: string; headline: string; sub: string }[] }[] = [
+export const THREAD_STARTERS: { id: string; label: string; note: string; posts: { from: string; headline: string; sub: string }[] }[] = [
   {
     id: 'launch',
     label: 'Launch',
+    note: 'Say what Strike is, then how to start.',
     posts: [
       { from: 'poster-words', headline: 'Markets close. Strike doesn’t.', sub: 'Options on stocks, crypto and compute, open every hour.' },
       { from: 'poster-network', headline: 'Every market, one account.', sub: 'Stocks, indices, crypto and compute from one margin account.' },
@@ -330,6 +331,7 @@ export const THREAD_STARTERS: { id: string; label: string; posts: { from: string
   {
     id: 'token',
     label: 'New token',
+    note: 'A new listing: the coin, its hours, the call to trade.',
     posts: [
       { from: 'new-token', headline: 'Options on XYZ, every hour.', sub: 'Calls and puts on XYZ, settled in USDC.' },
       { from: 'poster-burst', headline: 'XYZ moves when others are closed.', sub: 'Trade it at any hour of the week.' },
@@ -339,6 +341,7 @@ export const THREAD_STARTERS: { id: string; label: string; posts: { from: string
   {
     id: 'hours',
     label: 'Market hours',
+    note: 'Show that the markets are open around the clock.',
     posts: [
       { from: 'poster-week', headline: 'Open all 168 hours of the week.', sub: 'Listed options trade about 32.5 hours a week.' },
       { from: 'poster-wheel', headline: 'Volatility doesn’t wait for the open.', sub: 'Implied volatility by ticker, Oct 2026.' },
