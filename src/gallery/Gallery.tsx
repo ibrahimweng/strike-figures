@@ -14,6 +14,7 @@ import { usePattern } from '../pattern/store';
 import { CARD_SIZES, type CardSize, isAvatar, isBanner, SIZE_ORDER } from '../social/layout';
 import { newPost, useThread } from '../social/store';
 import { type Shelf, shelfOf, type Template, TEMPLATES, THREAD_STARTERS } from '../social/templates';
+import { sampleImage } from '../social/images';
 import { plainOf } from '../social/text';
 import { CardView } from '../social/ThreadTool';
 import type { Post, Thread } from '../social/types';
@@ -183,6 +184,15 @@ function Menu() {
 /* ---------- opening things ---------- */
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
+
+/** The gallery shows every design finished: a picture a design needs comes from the brand kit's samples. The editor starts with empty frames for your own. */
+export function withSamples(p: Post): Post {
+  const out = { ...p };
+  if (p.visual === 'screenshot' && !p.image) out.image = sampleImage('terminal');
+  if (p.visual === 'photo' && !p.image) out.image = sampleImage('soil');
+  if (p.layout === 'card' && p.visual === 'screenshot' && !p.backdrop) out.backdrop = sampleImage('tower');
+  return out;
+}
 const previewThread = (post: Post, size: CardSize): Thread => ({ kind: 'posts', ground: 'dark', size, numberText: false, numberCards: false, posts: [post] });
 
 /** Open the post editor. Coming from the gallery counts as having started, so the editor doesn't send a first-time visitor back here. */
@@ -260,7 +270,7 @@ function TemplateShelf({ shelf, title, aside, size, only }: { shelf: Shelf; titl
     <Grid title={title} aside={aside}>
       {list.map(t => {
         const s = t.post.size ?? size;
-        const post = newPost({ ...clone(t.post), id: `gl-${t.id}`, size: s } as Partial<Post>);
+        const post = withSamples(newPost({ ...clone(t.post), id: `gl-${t.id}`, size: s } as Partial<Post>));
         return <PostTile key={t.id} post={post} size={s} label={t.label} onOpen={() => startPost(t, size)} testid={`tpl-${t.id}`} />;
       })}
     </Grid>
@@ -303,7 +313,7 @@ function ReadyThreads() {
           <span className="gl-strip">
             {s.posts.map((x, i) => {
               const t = TEMPLATES.find(tt => tt.id === x.from)!;
-              const post = newPost({ ...clone(t.post), id: `gl-${s.id}-${i}`, headline: x.headline, sub: x.sub, size: 'landscape' } as Partial<Post>);
+              const post = withSamples(newPost({ ...clone(t.post), id: `gl-${s.id}-${i}`, headline: x.headline, sub: x.sub, size: 'landscape' } as Partial<Post>));
               return <CardView key={i} thread={previewThread(post, 'landscape')} post={post} index={0} width={170} />;
             })}
           </span>

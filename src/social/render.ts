@@ -134,6 +134,8 @@ export interface CardAssets {
   tone: ToneMap | null;
   /** the Strike mark, from the logo files, for a diagram that shows Strike (the flow's hub): never redrawn */
   mark: HTMLImageElement | null;
+  /** the card layout's photo underneath */
+  backdrop: HTMLImageElement | null;
 }
 
 /** Load what a card draws, at `px` device pixels per card pixel. */
@@ -151,7 +153,8 @@ export async function cardAssets(L: CardLayout, post: Post, px: number): Promise
   const svg = sc && r ? iconOnlySvg(sc, L.ground) : null;
   if (svg && r) figIcon = await svgImage(svg, Math.max(1, Math.round(r.w * px)), Math.max(1, Math.round(r.h * px))).catch(() => null);
   const mark = L.visual === 'chart' && post.chart.kind === 'flow' ? await logoImage(L.palette.logo, 'mark', 128 * px, 128 * px).catch(() => null) : null;
-  return { logo, picture, tone, figTone, figIcon, mark };
+  const backdrop = L.backdrop && post.backdrop ? await imageOf(post.backdrop.id) : null;
+  return { logo, picture, tone, figTone, figIcon, mark, backdrop };
 }
 
 /** What a pattern keeps clear of: the words, the number, the risk line and the logo with its clear space. */
@@ -274,6 +277,29 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
     if (r) drawFigure(ctx, L, assets.figIcon, r);
   }
 
+  /* the card layout's photo underneath, toned down, with a quiet halftone screen down the strip beside the card */
+  if (L.backdrop) {
+    const b = L.backdrop;
+    const im = post.backdrop;
+    if (assets.backdrop && im) {
+      const r = coverRect(b, im);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(b.x, b.y, b.w, b.h);
+      ctx.clip();
+      if ('filter' in ctx) ctx.filter = 'saturate(0.8)';
+      ctx.drawImage(assets.backdrop, r.x, r.y, r.w, r.h);
+      ctx.restore();
+      ctx.fillStyle = 'rgba(12, 12, 12, 0.16)';
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+    } else if (L.card) {
+      /* where it goes, until one is added: the part that shows below the card */
+      const below = L.card.y + L.card.h;
+      drawMissing(ctx, b, gp, L.height - below > 120 ? 'Add a photo' : '', L.height - below > 120 ? (below + L.height) / 2 : undefined, { x: 0, w: L.card.x + L.card.w });
+    }
+  }
+  if (L.screen) drawScreen(ctx, L.screen, L.height);
+
   /* a screenshot, at true colors, in a frame that hugs it */
   if (L.frame) {
     const f = L.frame;
@@ -323,6 +349,29 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
   drawBlock(ctx, L.details);
   drawBlock(ctx, L.number);
   drawBlock(ctx, L.risk);
+}
+
+/** A quiet halftone screen: light dots on a square grid, largest at the top, fading out two thirds of the way down. */
+function drawScreen(ctx: CanvasRenderingContext2D, r: Rect, H: number) {
+  const step = Math.max(18, Math.round(H / 58));
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(r.x, r.y, r.w, r.h);
+  ctx.clip();
+  ctx.fillStyle = '#FFFFFF';
+  for (let y = r.y + step / 2; y < r.y + r.h; y += step) {
+    const k = 1 - (y - r.y) / (r.h * 0.72);
+    if (k <= 0) break;
+    ctx.globalAlpha = 0.07 + 0.16 * k;
+    const rad = step * (0.16 + 0.2 * k);
+    ctx.beginPath();
+    for (let x = r.x + step / 2; x < r.x + r.w; x += step) {
+      ctx.moveTo(x + rad, y);
+      ctx.arc(x, y, rad, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+  ctx.restore();
 }
 
 /** Where a picture will go, until one is added. */

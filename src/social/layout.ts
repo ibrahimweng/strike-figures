@@ -247,6 +247,9 @@ export interface CardLayout {
   hub: { x: number; y: number } | null;
   /** the mono details (top right), or the row across a product poster */
   details: TextBlock | null;
+  /** the card layout's photo underneath, and the strip its quiet dot screen covers */
+  backdrop?: Rect | null;
+  screen?: Rect | null;
   /** the band the details sit in, across the top of a product poster */
   band: Rect | null;
   /** how large a drawing may be scaled to fill its area (a quiet drawing runs large, off the edge); null: the usual */
@@ -853,6 +856,8 @@ const emptyLayout = (spec: CardSpec, palette: Palette, logo: LogoPlace) => ({
   figureClip: null as Rect | null,
   figureOpacity: 1,
   frame: null as Rect | null,
+  backdrop: null as Rect | null,
+  screen: null as Rect | null,
   photo: spec.visual === 'photo',
   column: { x: MARGIN, y: MARGIN, w: 0, h: 0 } as Rect,
   eyebrow: null as TextBlock | null,
@@ -1073,7 +1078,8 @@ function cardLayout(spec: CardSpec, measure: Measure): CardLayout {
   /* the headline, then the line below at the same size in gray: one sentence in two voices */
   const colW = card.w - 2 * pad;
   let chosen: { size: number; h: number } | null = null;
-  for (const size of range(wide ? 96 : 104, 40, 2)) {
+  /* sized as the brand book sets it: about 7.5% of the width, so a short headline keeps to one line */
+  for (const size of range(Math.round(Math.min(wide ? 84 : 104, W * 0.075)), 40, 2)) {
     const a = setBlock(runsOf(spec.headline), headlineFont(size), row.x, 0, colW, ink.text, ink.hl, measure);
     const b = setBlock(runsOf(spec.sub), headlineFont(size), row.x, 0, colW, ink.muted, ink.text, measure);
     const h = a.height + (b.block ? size * 0.12 + b.height : 0);
@@ -1097,7 +1103,12 @@ function cardLayout(spec: CardSpec, measure: Measure): CardLayout {
   L.column = { x: row.x, y: top, w: colW, h: chosen?.h ?? 0 };
   /* the picture behind: a screenshot or chart to the right of the card, a figure there too, a photo everywhere */
   const right: Rect = wide ? { x: card.x + card.w + GRID, y: MARGIN, w: W - (card.x + card.w + GRID) - MARGIN, h: H - 2 * MARGIN } : { x: card.x + GRID, y: MARGIN, w: W - card.x - GRID - MARGIN, h: card.y - GRID - MARGIN };
-  if (spec.visual === 'screenshot') L.frame = wide ? { x: card.x + card.w - 2 * GRID, y: MARGIN, w: W - (card.x + card.w - 2 * GRID), h: H - MARGIN } : { x: card.x + 2 * GRID, y: 0, w: W - card.x - 2 * GRID, h: card.y + card.h - 2 * GRID };
+  if (spec.visual === 'screenshot') {
+    L.frame = wide ? { x: card.x + card.w - 2 * GRID, y: MARGIN, w: W - (card.x + card.w - 2 * GRID), h: H - MARGIN } : { x: card.x, y: 0, w: W - card.x, h: card.y + card.h - GRID };
+    /* the brand book's terminal poster: a photo fills the lower left under the card, and a quiet halftone screen runs down the strip left of the card, over the ground and the photo */
+    L.backdrop = wide ? { x: 0, y: Math.round(card.y + card.h * 0.3), w: card.x + card.w, h: H - Math.round(card.y + card.h * 0.3) } : { x: 0, y: card.y, w: card.x + card.w, h: H - card.y };
+    L.screen = { x: 0, y: 0, w: card.x, h: H };
+  }
   else if (spec.visual === 'chart') L.panel = right;
   else if (spec.visual === 'panel' || spec.visual === 'corner') {
     L.figureArea = wide ? { x: card.x + card.w, y: 0, w: W - card.x - card.w + 2 * GRID, h: H } : { x: card.x, y: -GRID, w: W - card.x + GRID, h: card.y + GRID };

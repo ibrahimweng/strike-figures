@@ -979,6 +979,7 @@ function Inspector({
   setStatus,
   busy,
   onUpload,
+  onUploadBackdrop,
   onGuide,
 }: {
   thread: Thread;
@@ -988,6 +989,7 @@ function Inspector({
   setStatus: (s: Status | null) => void;
   busy: boolean;
   onUpload: () => void;
+  onUploadBackdrop: () => void;
   onGuide: () => void;
 }) {
   const { updatePost, setDefaults, reset } = useThread.getState();
@@ -1132,6 +1134,22 @@ function Inspector({
                   <button className="tp-link" onClick={() => set({ image: null })}>
                     Remove the picture
                   </button>
+                </>
+              )}
+              {shot && post.layout === 'card' && (
+                <>
+                  <button className="tp-upload" onClick={onUploadBackdrop} data-testid="upload-backdrop">
+                    <IconUpload />
+                    <span>
+                      <strong>{post.backdrop ? 'Replace the photo underneath' : 'Add a photo underneath'}</strong>
+                      <span className="tp-faint">{post.backdrop ? post.backdrop.name : 'It fills the lower left, under the card, with a quiet dot screen over it'}</span>
+                    </span>
+                  </button>
+                  {post.backdrop && (
+                    <button className="tp-link" onClick={() => set({ backdrop: null })}>
+                      Remove the photo
+                    </button>
+                  )}
                 </>
               )}
             </>
@@ -1636,6 +1654,18 @@ export function ThreadTool() {
   const tour = useThread(s => s.tour);
   const [more, setMore] = useState(false);
   const upload = () => fileInput.current?.click();
+  /* the card layout's second picture: the photo under the card */
+  const backInput = useRef<HTMLInputElement>(null);
+  const uploadBackdrop = () => backInput.current?.click();
+  const takeBackdrop = async (f: File) => {
+    try {
+      const backdrop = await addImage(f);
+      useThread.getState().updatePost(post.id, { backdrop });
+      setStatus({ text: `Added ${f.name || 'the photo'} under the card.`, tone: 'ok' });
+    } catch (e) {
+      setStatus({ text: e instanceof Error ? e.message : String(e), tone: 'warn' });
+    }
+  };
 
   const saveMain = () => (moving && video !== null ? saveVideo() : savePng());
   return (
@@ -1730,7 +1760,19 @@ export function ThreadTool() {
           </div>
         </div>
       </main>
-      <Inspector thread={thread} post={post} index={index} layout={layout} setStatus={setStatus} busy={busy} onUpload={upload} onGuide={() => setTour(0)} />
+      <Inspector thread={thread} post={post} index={index} layout={layout} setStatus={setStatus} busy={busy} onUpload={upload} onUploadBackdrop={uploadBackdrop} onGuide={() => setTour(0)} />
+      <input
+        ref={backInput}
+        type="file"
+        accept={ACCEPT}
+        hidden
+        data-testid="backdrop-file"
+        onChange={e => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) void takeBackdrop(f);
+        }}
+      />
       {guideSeen && tour < 4 && <Tour />}
       <input
         ref={fileInput}

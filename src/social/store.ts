@@ -34,6 +34,7 @@ export function newPost(p: Partial<Post> = {}): Post {
     figureStyle: 'lines',
     figureIcon: null,
     image: null,
+    backdrop: null,
     chart: { ...DEFAULT_CHART },
     pattern: null,
     patternClear: true,

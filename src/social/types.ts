@@ -34,6 +34,8 @@ export interface Post {
   figureIcon: FigureIcon | null;
   /** the screenshot or photo, when the picture is one */
   image: PostImage | null;
+  /** the photo under the white card (card layout), screened with quiet dots */
+  backdrop: PostImage | null;
   /** the chart, when the picture is one */
   chart: ChartSpec;
   /** a halftone dot pattern behind everything, or none */

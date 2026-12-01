@@ -72,7 +72,7 @@ Click **Gallery** in the top bar: one page to start from or pick up from. The me
 - **Threads and profiles:** **Ready-made threads** (a few posts that tell one story), **Article headers** (X 1500 × 600, LinkedIn 16:9), **Profile headers** (X 1500 × 500, LinkedIn 1584 × 396, the words kept clear of your profile picture) and **Profile pictures** (the Strike mark on black, green or white).
 - **Patterns** (the looks), **Pattern maker** (opens the tool) and **Figures** (the library by category, and My figures).
 
-Click a collection's name to see all of it, or one of its parts to see just that. Point at a design to see it move; click it to open it in its editor.
+Click a collection's name to see all of it, or one of its parts to see just that. Point at a design to see it move; click it to open it in its editor. Designs that need your pictures show finished samples from the brand kit in the gallery (a Strike terminal screenshot, two photos); they open with empty frames for your own. The **Card** takes two: a screenshot at the top and a photo underneath (**Add a photo underneath**, under Picture).
 
 ## Making posts and threads
 

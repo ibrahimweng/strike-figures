@@ -291,3 +291,33 @@ describe('headers and profile pictures', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 });
+
+describe('the card over two pictures', () => {
+  it('puts a photo under the card and a quiet dot screen beside it, at every size', async () => {
+    const { specOf } = await import('../src/social/render');
+    const t = TEMPLATES.find(x => x.id === 'campaign-card')!;
+    for (const size of ['portrait', 'square', 'landscape'] as const) {
+      const post = newPost({ ...(JSON.parse(JSON.stringify(t.post)) as object), size });
+      const thread: Thread = { kind: 'posts', ground: 'dark', size, numberText: false, numberCards: false, posts: [post] };
+      const L = layoutCard(specOf(thread, post, 0), fake);
+      const card = L.card!;
+      const b = L.backdrop!;
+      const s = L.screen!;
+      expect(b, size).toBeTruthy();
+      expect(b.x, size).toBe(0);
+      expect(b.y + b.h, size).toBe(L.height);
+      expect(b.x + b.w, size).toBe(card.x + card.w);
+      expect(s.x + s.w, `${size} screen stops at the card`).toBe(card.x);
+      expect(L.frame!.x + L.frame!.w, `${size} screenshot to the right edge`).toBe(L.width);
+    }
+  });
+
+  it('shows samples only in the gallery: no template carries a picture into the editor', async () => {
+    for (const t of TEMPLATES) {
+      expect(t.post.image ?? null, t.id).toBeNull();
+      expect(t.post.backdrop ?? null, t.id).toBeNull();
+    }
+    const { sampleImage } = await import('../src/social/images');
+    expect(sampleImage('terminal').id).toBe('sample:terminal');
+  });
+});

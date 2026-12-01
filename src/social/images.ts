@@ -3,6 +3,10 @@
    keeps only the picture's id, its size and how it is cropped. Where
    IndexedDB is blocked (some private windows), pictures live for the tab. */
 
+import soilUrl from './samples/soil.jpg?url';
+import terminalUrl from './samples/terminal.jpg?url';
+import towerUrl from './samples/tower.jpg?url';
+
 export interface PostImage {
   id: string;
   /** pixels */
@@ -16,6 +20,19 @@ export interface PostImage {
   fx: number;
   fy: number;
 }
+
+/* Sample pictures from the brand kit (the brand book's terminal poster), so the gallery can show each design finished. Never saved into a post. */
+const SAMPLES: Record<string, { url: string; w: number; h: number; name: string; fy: number }> = {
+  terminal: { url: terminalUrl, w: 1266, h: 1946, name: 'Sample: the Strike terminal', fy: 0.2 },
+  tower: { url: towerUrl, w: 761, h: 1048, name: 'Sample: a tower', fy: 0.5 },
+  soil: { url: soilUrl, w: 687, h: 1060, name: 'Sample: hands and soil', fy: 0.5 },
+};
+export type SampleName = keyof typeof SAMPLES;
+/** A sample picture, as a post's picture. */
+export const sampleImage = (name: 'terminal' | 'tower' | 'soil'): PostImage => {
+  const s = SAMPLES[name]!;
+  return { id: `sample:${name}`, w: s.w, h: s.h, name: s.name, zoom: 1, fx: 0.5, fy: s.fy };
+};
 
 const DB = 'strike-figures';
 const STORE = 'images';
@@ -120,6 +137,17 @@ const loaded = new Map<string, Promise<HTMLImageElement>>();
 /** A post's picture, ready to draw, or null if it is gone (another browser, or cleared storage). */
 export function imageOf(id: string): Promise<HTMLImageElement | null> {
   let p = loaded.get(id);
+  if (!p && id.startsWith('sample:')) {
+    const s = SAMPLES[id.slice(7)];
+    if (!s) return Promise.resolve(null);
+    p = new Promise<HTMLImageElement>((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => rej(new Error('missing'));
+      im.src = s.url;
+    });
+    loaded.set(id, p);
+  }
   if (!p) {
     p = get(id).then(b => {
       if (!b) throw new Error('missing');
