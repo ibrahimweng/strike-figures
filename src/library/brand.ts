@@ -13,10 +13,10 @@ import type { Label, Line, Scene, SceneObject } from '../model/types';
 
 /** The object whose face carries a changeable icon: posts can swap it (see social/figure.ts). */
 export const COIN_ICON = 'Coin (icon)';
-/** How far the icon is turned on the coin's face so it reads level (with the coin turned COIN_FACE toward you). */
-export const COIN_TURN = -12;
-/** How far the coin is turned toward you: its face reads nearly round, so a logo on it keeps its shape. */
-const COIN_FACE = 20;
+/** How far the icon is turned on the coin's face so it reads level (with the coin turned as COIN_ROT). */
+export const COIN_TURN = 22;
+/** The coin's turn: its face tipped up and turned to the right, the stack behind it running down to the left. */
+const COIN_ROT: V = [45, 80, 0];
 import {
   band,
   box,
@@ -466,44 +466,58 @@ export const BRAND: Entry[] = [
     id: 'coin',
     title: 'Coin',
     tags: ['coin', 'token', 'tokens', 'crypto', 'listing', 'new token', 'asset', 'currency', 'brand'],
-    /* a coin standing, leaning back on a stack of the same coins and turned toward you, its edge milled in dots; the icon on its face is the token's, and changes per post. Cards center on the coin (see contentBox). */
+    /* a stack of the same coins face to face, like a roll, the front one turned up and to the right with the token on its face; grooves
+       between the coins and their milled edges in dots. Cards center on the front coin (see contentBox). */
     make: () => {
       const r = 64;
-      const h = 14;
-      const tilt: V = [70, COIN_FACE, 0];
-      const at: V = [0, r * 0.98, 0];
-      const coin = cyl(r, h, at, { tier: 'subject', name: COIN_ICON, rot: tilt });
+      const h = 18;
+      const groove = 3;
+      const R = rotation(COIN_ROT[0], COIN_ROT[1], COIN_ROT[2]);
+      const A = apply3(R, [0, 1, 0]);
+      const base: V = [0, r * 1.2, 0];
+      const back = (d: number): V => [base[0] - A[0] * d, base[1] - A[1] * d, base[2] - A[2] * d];
+      const coin = cyl(r, h, base, { tier: 'subject', name: COIN_ICON, rot: COIN_ROT });
       onSides(coin, greyDots({ spacing: 1.5, size: 0.42, opacity: 0.55, inset: 0.6 }));
       coin.decal = { kind: 'text', text: 'XYZ', paths: [], source: 'XYZ', x: 0, y: 0, size: 21, rotation: COIN_TURN, mode: 'fill', color: C.emerald, width: null, opacity: 1 };
-      /* the raised rim, a line on the face */
-      const R = rotation(tilt[0], tilt[1], tilt[2]);
-      const face = apply3(R, [0, h + 0.05, 0]);
-      const rim = ring([at[0] + face[0], at[1] + face[1], at[2] + face[2]], r * 0.84, { tier: 'subject', rot: tilt, color: C.mid });
-      /* a stack of the same coins lying right behind it, the coin leaning on it; it shows to the right of the coin, the token stays clear */
-      const stack = [0, 1, 2].map(i => {
-        const c = cyl(r, h, [-r * 0.15, i * (h + 1), -r * 1.1], { tier: 'support', name: `Stack ${i + 1}` });
+      const stack: SceneObject[] = [];
+      let d = 0;
+      for (let i = 1; i <= 3; i++) {
+        d += groove;
+        stack.push(cyl(r * 0.93, groove, back(d), { tier: 'support', name: `Groove ${i}`, rot: COIN_ROT }));
+        d += h;
+        const c = cyl(r, h, back(d), { tier: 'support', name: `Stack ${i}`, rot: COIN_ROT });
         onSides(c, greyDots({ spacing: 1.5, size: 0.42, opacity: 0.45, inset: 0.6 }));
-        return c;
-      });
-      onTop(stack[2]!, greyDots({ spacing: 2.6, size: 0.5, opacity: 0.35, stagger: true }));
-      /* its shadow line on the ground, drawn under the coins so it never crosses a face */
-      const ground = ring([0, 0, 0], r * 0.9, { tier: 'ghost', dash: true, under: true });
-      return figure('Coin', [coin, ...stack], [], { lines: [ground, rim] });
+        stack.push(c);
+      }
+      /* the raised rim, a line on the face */
+      const face = apply3(R, [0, h + 0.05, 0]);
+      const rim = ring([base[0] + face[0], base[1] + face[1], base[2] + face[2]], r * 0.84, { tier: 'subject', rot: COIN_ROT, color: C.mid });
+      return figure('Coin', [coin, ...stack], [], { lines: [rim] });
     },
     loop: (sc, t) => {
-      /* the coin rocks a little on its edge and the light runs round the milling; the top of the stack lifts and lands */
+      /* the whole stack rocks a little, turning about its front coin, and the light runs round the milling */
       const coin = sc.objects.find(o => o.name === COIN_ICON);
       if (coin) {
-        const a = 9 * Math.sin(2 * Math.PI * t);
-        coin.rotation = [coin.rotation[0], coin.rotation[1] + a, coin.rotation[2]];
+        const a = 7 * Math.sin(2 * Math.PI * t);
+        const base = coin.position;
+        const rot: V = [coin.rotation[0], coin.rotation[1] + a, coin.rotation[2]];
+        const A0 = apply3(rotation(coin.rotation[0], coin.rotation[1], coin.rotation[2]), [0, 1, 0]);
+        const A = apply3(rotation(rot[0], rot[1], rot[2]), [0, 1, 0]);
+        for (const o of sc.objects) {
+          if (o === coin) continue;
+          /* how far back along the stack it sits */
+          const d = -((o.position[0] - base[0]) * A0[0] + (o.position[1] - base[1]) * A0[1] + (o.position[2] - base[2]) * A0[2]);
+          o.position = [base[0] - A[0] * d, base[1] - A[1] * d, base[2] - A[2] * d];
+          o.rotation = [...rot] as V;
+        }
+        coin.rotation = rot;
         const rim = lines(sc).find(l => l.kind === 'circle' && l.color === C.mid);
         if (rim) {
-          rim.rotation = [...coin.rotation] as V;
-          const f = apply3(rotation(coin.rotation[0], coin.rotation[1], coin.rotation[2]), [0, coin.height + 0.05, 0]);
-          rim.center = [coin.position[0] + f[0], coin.position[1] + f[1], coin.position[2] + f[2]];
+          rim.rotation = [...rot] as V;
+          const f = apply3(rotation(rot[0], rot[1], rot[2]), [0, coin.height + 0.05, 0]);
+          rim.center = [base[0] + f[0], base[1] + f[1], base[2] + f[2]];
         }
       }
-      named(sc, 'Stack 3').forEach(o => (o.position = [o.position[0], o.position[1] + 16 * bump(t, 0.15, 0.6), o.position[2]]));
       allDots(sc, (d, o) => {
         if (o.name === COIN_ICON) d.sweep = { phase: t, amount: 0.55 * envelope(t) };
       });
