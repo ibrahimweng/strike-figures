@@ -3660,9 +3660,94 @@ span.tp-swatch {
 }
 
 .tp-icon {
+  --tile: #16171a;
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+}
+.tp-icon-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.tp-icon-tile {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  width: 58px;
+  height: 62px;
+  padding: 6px 4px 5px;
+  background: var(--tile);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  font: 10px/1 var(--mono);
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.tp-icon-tile svg {
+  width: 32px;
+  height: 32px;
+}
+.tp-icon-tile b {
+  height: 32px;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  font: 600 12px/1 var(--mono);
+  letter-spacing: 0.04em;
+}
+.tp-icon-tile:hover {
+  border-color: var(--line-2);
+  color: var(--text);
+}
+.tp-icon-tile.on {
+  border-color: var(--accent);
+  color: var(--text);
+}
+.tp-logofix {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.tp-logofix > svg {
+  width: 112px;
+  height: 112px;
+  background: var(--tile);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.tp-logofix-side {
   display: grid;
   gap: 6px;
-  font-size: 12px;
+}
+.tp-logofix-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.tp-part {
+  cursor: pointer;
+  vector-effect: non-scaling-stroke;
+  stroke-width: 1px;
+}
+.tp-part.logo {
+  fill: var(--accent);
+}
+.tp-part.hole {
+  fill: var(--tile);
+}
+.tp-part.off {
+  fill: transparent;
+  stroke: var(--muted);
+  stroke-dasharray: 3 3;
+  pointer-events: all;
+}
+.tp-part:hover {
+  stroke: var(--text);
+  stroke-width: 1.5px;
 }
 .tp-icon-title {
   color: var(--text);

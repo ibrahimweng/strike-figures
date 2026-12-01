@@ -3,6 +3,7 @@
    word and number rules. Each one says what was noticed and offers the next
    step; none is forced, and each can be dismissed. Pure: no canvas, so it is
    tested directly. */
+import { iconForTicker } from '../coins/shelf';
 import { LIBRARY } from '../library';
 import { hasFigure } from './figure';
 import { LOUD, patternContrast, presetSpec } from '../pattern/spec';
@@ -169,7 +170,12 @@ export function adviseFor(thread: Thread, post: Post, index: number, ctx: Advice
     const on = post.figureIcon?.kind === 'text' ? post.figureIcon.text : post.figureIcon ? null : 'XYZ';
     const NOT = new Set(['ET', 'USD', 'USDC', 'IV', 'UTC', 'API', 'OK', 'XYZ', 'NEW', 'ETF', 'ETFS']);
     const named = [...`${headPlain} ${post.details} ${post.sub}`.matchAll(/\b[A-Z]{2,6}\b/g)].map(m => m[0]).find(w => !NOT.has(w));
-    if (on === 'XYZ' && named) out.push({ id: `coin:${named}`, level: 'tip', about: 'picture', text: `The coin still says XYZ. Put ${named} on it, or add the token’s logo.`, apply: { label: `Use ${named}`, patch: { figureIcon: { kind: 'text', text: named }, ...(/XYZ/.test(post.details) ? { details: post.details.replace(/XYZ/g, named) } : {}), ...(/XYZ/.test(post.sub) ? { sub: post.sub.replace(/XYZ/g, named) } : {}) } } });
+    if (on === 'XYZ' && named) {
+      /* its logo, when the shelf has it */
+      const icon = iconForTicker(named);
+      const text = icon.kind === 'svg' ? `The coin still says XYZ. Put the ${named} logo on it.` : `The coin still says XYZ. Put ${named} on it, or add the token’s logo.`;
+      out.push({ id: `coin:${named}`, level: 'tip', about: 'picture', text, apply: { label: `Use ${named}`, patch: { figureIcon: icon, ...(/XYZ/.test(post.details) ? { details: post.details.replace(/XYZ/g, named) } : {}), ...(/XYZ/.test(post.sub) ? { sub: post.sub.replace(/XYZ/g, named) } : {}) } } });
+    }
   }
 
   /* a chart: the brand's data rules */

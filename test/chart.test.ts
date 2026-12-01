@@ -179,8 +179,13 @@ describe('coin', () => {
     const p = newPost({ ...JSON.parse(JSON.stringify(tpl.post)), headline: 'Options on SOL, every hour.' });
     const t: Thread = { kind: 'posts', ground: 'dark', size: 'portrait', numberText: false, numberCards: false, posts: [p] };
     const tip = adviseFor(t, p, 0, { layout: null }).find(a => a.id === 'coin:SOL');
-    expect(tip?.apply?.patch.figureIcon).toEqual({ kind: 'text', text: 'SOL' });
+    /* SOL is on the logo shelf: the tip puts its logo on the coin */
+    expect(tip?.apply?.patch.figureIcon).toMatchObject({ kind: 'svg', ticker: 'SOL', source: 'Solana' });
     expect(tip?.apply?.patch.sub).toBe('Calls and puts on SOL, settled in USDC.');
+    /* a ticker the shelf hasn't got: its letters */
+    const q = newPost({ ...JSON.parse(JSON.stringify(tpl.post)), headline: 'Options on QQZ, every hour.' });
+    const tip2 = adviseFor({ ...t, posts: [q] }, q, 0, { layout: null }).find(a => a.id === 'coin:QQZ');
+    expect(tip2?.apply?.patch.figureIcon).toEqual({ kind: 'text', text: 'QQZ' });
   });
 });
 

@@ -1,6 +1,7 @@
 /* Posts: what goes into X (the text) and the card that goes with it (words,
    picture, look). Single posts and threads are both lists of posts; a
    thread numbers them and signs off with the risk line on its last card. */
+import type { LogoPart } from '../engine/logo';
 import type { Scene } from '../model/types';
 import type { PatternSpec } from '../pattern/spec';
 import type { ChartSpec } from './chart';
@@ -8,10 +9,10 @@ import type { PostImage } from './images';
 import type { CardSize, LogoChoice, PostLayout, Side, Visual, PostGround } from './layout';
 
 /** An icon for an illustration's face: a ticker in Geist, a logo (SVG paths), or the Strike mark. */
-/** The icon on a coin: a ticker, a logo from an SVG file (its shapes in paint order; `cut` ones are painted in the face's color; `dropped` is the background it sat on, taken away), or the Strike mark. */
+/** The icon on a coin: a ticker, a logo from an SVG file (its shapes in paint order; `cut` ones are painted in the face's color; `dropped` is the background it sat on, taken away; `parts` are the file's shapes, so a person can hide one or bring one back; `ticker` is the one it stands for), or the Strike mark. */
 export type FigureIcon =
   | { kind: 'text'; text: string }
-  | { kind: 'svg'; paths: string[]; source: string; cut?: boolean[]; evenodd?: boolean[]; dropped?: 'square' | 'circle' | null }
+  | { kind: 'svg'; paths: string[]; source: string; cut?: boolean[]; evenodd?: boolean[]; dropped?: 'square' | 'circle' | null; parts?: LogoPart[]; ticker?: string }
   | { kind: 'strike' };
 
 export type FigureRef =

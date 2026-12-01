@@ -24,6 +24,24 @@ export interface LogoShapes {
   evenodd: boolean[];
   /** what was taken away: the square or circle the logo sat on */
   dropped: 'square' | 'circle' | null;
+  /** every shape in the file, in paint order, with what it became: so a person can hide one or bring one back (see relogo) */
+  parts: LogoPart[];
+}
+
+/** One shape of a logo file. */
+export interface LogoPart {
+  /** its outline, in a 1×1 box centred on the whole file */
+  d: string;
+  /** its color in the file */
+  color: string;
+  alpha: number;
+  evenodd: boolean;
+  /** what it is on the coin: the logo, a hole in it, or not drawn */
+  role: 'logo' | 'hole' | 'off';
+  /** a person's choice, which wins over the rules */
+  user?: 'show' | 'hide';
+  /** the symbol punched out of a one-shape badge: the index of that badge (a hole in it while it shows) */
+  holeOf?: number;
 }
 
 /* ---------- a small XML reader ---------- */
@@ -170,8 +188,10 @@ interface Shape {
   evenodd: boolean;
   /** how opaque it is painted */
   alpha: number;
-  /** always part of the logo (the symbol punched out of a badge) */
-  ink?: boolean;
+  /** a person's choice, which wins over the rules */
+  user?: 'show' | 'hide';
+  /** the symbol punched out of a one-shape badge: the index of that badge (a hole in it while it shows) */
+  holeOf?: number;
 }
 
 const IDENT: Affine = [1, 0, 0, 1, 0, 0];
@@ -380,7 +400,9 @@ export function importLogo(text: string): LogoShapes {
     if (words) throw new LogoError('Its logo is live text. In Figma or Illustrator, outline the text (“Create outlines”), then export the SVG again.');
     throw new LogoError('It has no shapes to draw. Use an SVG made of paths or shapes.');
   }
-  return classify(shapes);
+  /* one filled shape and the rest drawn with lines: the lines are the logo, and they can't be read */
+  if (lines && shapes.length === 1) throw new LogoError('Part of its logo is drawn with lines (strokes). In Figma or Illustrator, use “Outline stroke”, then export the SVG again.');
+  return finish(splitBadges(shapes));
 }
 
 /* ---------- which shapes are the logo ---------- */
@@ -509,58 +531,59 @@ function subpaths(cmds: Cmd[]): Cmd[][] {
   return out.filter(p => p.length > 1);
 }
 
-function classify(input: Shape[]): LogoShapes {
-  const all = [...input];
+/** The grid all coverage is measured on: over every shape. */
+function gridOf(all: Shape[]) {
   const B0 = bounds(all.flatMap(s => s.cmds));
   const B = { minX: B0.minX, minY: B0.minY, size: Math.max(B0.maxX - B0.minX, B0.maxY - B0.minY) || 1 };
-  const cell = B.size / GRID;
+  return { B, cell: B.size / GRID };
+}
+
+/** Whether shape `k` is a solid square or circle under everything from `first` on (`live` shapes only): a background or badge. */
+function container(k: number, first: number, shapes: Shape[], covs: Uint8Array[], cell: number, live: (i: number) => boolean = () => true): 'square' | 'circle' | null {
+  const b = bounds(shapes[k]!.cmds);
+  const rest = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+  const restCov = new Uint8Array(GRID * GRID);
+  for (let i = first; i < shapes.length; i++) {
+    if (!live(i)) continue;
+    const o = bounds(shapes[i]!.cmds);
+    rest.minX = Math.min(rest.minX, o.minX);
+    rest.minY = Math.min(rest.minY, o.minY);
+    rest.maxX = Math.max(rest.maxX, o.maxX);
+    rest.maxY = Math.max(rest.maxY, o.maxY);
+    if (i !== k) covs[i]!.forEach((v, q) => v && (restCov[q] = 1));
+  }
+  const w = b.maxX - b.minX;
+  const h = b.maxY - b.minY;
+  if (w < 0.9 * (rest.maxX - rest.minX) || h < 0.9 * (rest.maxY - rest.minY)) return null;
+  const solidity = count(covs[k]!) / Math.max(1, Math.round(w / cell) * Math.round(h / cell));
+  const restN = count(restCov);
+  let inside = 0;
+  restCov.forEach((v, q) => v && covs[k]![q] && inside++);
+  if (solidity < 0.7 || restN === 0 || inside / restN < 0.85) return null;
+  return solidity < 0.88 ? 'circle' : 'square';
+}
+
+/** A badge drawn as one shape with the symbol punched out of it is split in two: the badge's outline, and the symbol (its holes). */
+function splitBadges(input: Shape[]): Shape[] {
+  const all = [...input];
+  const { B, cell } = gridOf(all);
   let cov = all.map(s => coverage(s, B));
   let first = 0;
-  /* the color of the surface the logo sits on: the last background or badge taken away */
-  let paper: RGB | null = null;
-  let dropped: LogoShapes['dropped'] = null;
-  /** Whether shape `k` is a solid square or circle at the bottom that everything from `first` on sits inside: a background or badge. */
-  const container = (k: number, shapes: Shape[], covs: Uint8Array[]): 'square' | 'circle' | null => {
-    const b = bounds(shapes[k]!.cmds);
-    const rest = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
-    const restCov = new Uint8Array(GRID * GRID);
-    for (let i = first; i < shapes.length; i++) {
-      const o = bounds(shapes[i]!.cmds);
-      rest.minX = Math.min(rest.minX, o.minX);
-      rest.minY = Math.min(rest.minY, o.minY);
-      rest.maxX = Math.max(rest.maxX, o.maxX);
-      rest.maxY = Math.max(rest.maxY, o.maxY);
-      if (i !== k) covs[i]!.forEach((v, q) => v && (restCov[q] = 1));
-    }
-    const w = b.maxX - b.minX;
-    const h = b.maxY - b.minY;
-    if (w < 0.9 * (rest.maxX - rest.minX) || h < 0.9 * (rest.maxY - rest.minY)) return null;
-    const solidity = count(covs[k]!) / Math.max(1, Math.round(w / cell) * Math.round(h / cell));
-    const restN = count(restCov);
-    let inside = 0;
-    restCov.forEach((v, q) => v && covs[k]![q] && inside++);
-    if (solidity < 0.7 || restN === 0 || inside / restN < 0.85) return null;
-    return solidity < 0.88 ? 'circle' : 'square';
-  };
-  while (all.length - first > 1 || subpaths(all[first]!.cmds).length > 1) {
-    const kind = all.length - first > 1 ? container(first, all, cov) : null;
-    if (kind) {
-      paper = all[first]!.rgb;
-      dropped = kind;
+  while (first < all.length) {
+    if (all.length - first > 1 && container(first, first, all, cov, cell)) {
       first++;
       continue;
     }
-    /* a badge drawn as one shape, the symbol punched out of it: its outline is the badge, its holes are the symbol */
     const s = all[first]!;
     const parts = subpaths(s.cmds);
-    if (s.ink || parts.length < 2) break;
+    if (s.holeOf !== undefined || parts.length < 2) break;
     const boxes = parts.map(p => bounds(p));
-    const area = (b: ReturnType<typeof cmdsBounds>) => (b.maxX - b.minX) * (b.maxY - b.minY);
+    const area = (b: ReturnType<typeof bounds>) => (b.maxX - b.minX) * (b.maxY - b.minY);
     const o = boxes.reduce((m, b, i) => (area(b) > area(boxes[m]!) ? i : m), 0);
     const ob = boxes[o]!;
     if (!boxes.every(b => b.minX >= ob.minX - 1e-6 && b.maxX <= ob.maxX + 1e-6 && b.minY >= ob.minY - 1e-6 && b.maxY <= ob.maxY + 1e-6)) break;
     const outer: Shape = { cmds: parts[o]!, rgb: s.rgb, evenodd: s.evenodd, alpha: s.alpha };
-    const inner: Shape = { cmds: parts.filter((_, i) => i !== o).flat(), rgb: s.rgb, evenodd: s.evenodd, alpha: s.alpha, ink: true };
+    const inner: Shape = { cmds: parts.filter((_, i) => i !== o).flat(), rgb: s.rgb, evenodd: s.evenodd, alpha: s.alpha, holeOf: first };
     /* only a round or square badge (not a letter), with a symbol inside it (not one round hole: that is a ring) */
     const ow = ob.maxX - ob.minX;
     const oh = ob.maxY - ob.minY;
@@ -570,44 +593,106 @@ function classify(input: Shape[]): LogoShapes {
     const round = fill >= 0.72 && fill <= 0.84 && aspect > 0.9 && aspect < 1.11;
     const square = fill >= 0.92 && aspect > 0.8 && aspect < 1.25;
     const holes = count(outerCov) - count(coverage(s, B));
-    const innerParts = parts.length - 1;
     const ib = bounds(inner.cmds);
     const innerFill = count(coverage({ ...inner, evenodd: false }, B)) / Math.max(1, Math.round((ib.maxX - ib.minX) / cell) * Math.round((ib.maxY - ib.minY) / cell));
-    const ring = innerParts === 1 && innerFill >= 0.72;
+    const ring = parts.length === 2 && innerFill >= 0.72;
     if (!(round || square) || ring || holes < 0.08 * count(outerCov) || holes > 0.6 * count(outerCov)) break;
     const trial = [...all.slice(0, first), outer, inner, ...all.slice(first + 1)];
-    const trialCov = [...cov.slice(0, first), coverage(outer, B), coverage(inner, B), ...cov.slice(first + 1)];
-    const k2 = container(first, trial, trialCov);
-    if (!k2) break;
+    const trialCov = [...cov.slice(0, first), outerCov, coverage(inner, B), ...cov.slice(first + 1)];
+    if (!container(first, first, trial, trialCov, cell)) break;
+    /* shapes after it move up one */
+    for (const t of trial) if (t.holeOf !== undefined && t !== inner && t.holeOf > first) t.holeOf++;
     all.splice(0, all.length, ...trial);
     cov = trialCov;
-    paper = s.rgb;
-    dropped = k2;
     first++;
   }
-  const shapes = all.slice(first);
-  const covs = cov.slice(first);
-  const allWhite = shapes.every(s => isWhite(s.rgb));
+  return all;
+}
+
+type Role = LogoPart['role'];
+
+/** What each shape is on the coin (see the top of this file); a person's show or hide wins. */
+function classify(all: Shape[]): { roles: Role[]; dropped: LogoShapes['dropped'] } {
+  const { B, cell } = gridOf(all);
+  const cov = all.map(s => coverage(s, B));
+  const roles: Role[] = all.map(() => 'off');
+  const live = (i: number) => all[i]!.user !== 'hide';
+  let first = 0;
+  while (first < all.length && !live(first)) first++;
+  /* the color of the surface the logo sits on: the last background or badge taken away */
+  let paper: RGB | null = null;
+  let dropped: LogoShapes['dropped'] = null;
+  for (;;) {
+    const left = all.slice(first).filter((_, i) => live(first + i)).length;
+    if (left < 2 || all[first]!.user === 'show') break;
+    const kind = container(first, first, all, cov, cell, live);
+    if (!kind) break;
+    paper = all[first]!.rgb;
+    dropped = kind;
+    first++;
+    while (first < all.length && !live(first)) first++;
+  }
+  const rest = all.map((s, i) => ({ s, i })).filter(x => x.i >= first && live(x.i));
+  const allWhite = rest.every(x => isWhite(x.s.rgb));
   const ink = new Uint8Array(GRID * GRID);
-  const keep: { s: Shape; cut: boolean; c: Uint8Array }[] = [];
-  shapes.forEach((s, i) => {
-    const c = covs[i]!;
-    const isPaper = !s.ink && (paper ? near(paper, s.rgb) : isWhite(s.rgb) && !allWhite);
-    if (!isPaper) {
-      c.forEach((v, k) => v && (ink[k] = 1));
-      keep.push({ s, cut: false, c });
-      return;
-    }
+  /* which shape is on top in each cell, for shapes painted on a background a person brought back */
+  const owner = new Int32Array(GRID * GRID).fill(-1);
+  const paint = (c: Uint8Array, i: number) => c.forEach((v, k) => v && ((ink[k] = 1), (owner[k] = i)));
+  const cutOut = (c: Uint8Array, i: number) => {
+    c.forEach((v, k) => v && ((ink[k] = 0), (owner[k] = -1)));
+    roles[i] = 'hole';
+  };
+  for (const { s, i } of rest) {
+    const c = cov[i]!;
     const n = count(c);
     let over = 0;
-    c.forEach((v, k) => v && ink[k] && over++);
-    /* paper-colored shapes over the logo cut it (see-through ones only shade it, so it stays whole); on the paper they don't show at all */
-    if (n > 0 && over / n >= 0.5 && s.alpha >= 0.9) {
-      c.forEach((v, k) => v && (ink[k] = 0));
-      keep.push({ s, cut: true, c });
+    let onShown = 0;
+    let under = -1;
+    c.forEach((v, k) => {
+      if (!v || !ink[k]) return;
+      over++;
+      const o = owner[k]!;
+      if (o >= 0 && all[o]!.user === 'show') {
+        onShown++;
+        under = o;
+      }
+    });
+    if (s.holeOf !== undefined) {
+      /* the symbol punched out of a badge: a hole in it while the badge shows, else the logo */
+      if (roles[s.holeOf] === 'logo' && n > 0 && over / n >= 0.5) cutOut(c, i);
+      else {
+        paint(c, i);
+        roles[i] = 'logo';
+      }
+      continue;
     }
-  });
-  const inkShapes = keep.filter(k => !k.cut);
+    /* on a background a person brought back, what is painted in another color shows as a hole in it */
+    if (n > 0 && onShown / n >= 0.5 && under >= 0 && !near(all[under]!.rgb, s.rgb)) {
+      cutOut(c, i);
+      continue;
+    }
+    const isPaper = paper ? near(paper, s.rgb) : isWhite(s.rgb) && !allWhite;
+    if (!isPaper) {
+      paint(c, i);
+      roles[i] = 'logo';
+      continue;
+    }
+    /* paper-colored shapes over the logo cut it (see-through ones only shade it, so it stays whole); on the paper they don't show at all, unless a person brought one back */
+    if (n > 0 && over / n >= 0.5 && s.alpha >= 0.9) cutOut(c, i);
+    else if (s.user === 'show') {
+      paint(c, i);
+      roles[i] = 'logo';
+    }
+  }
+  /* a person brought back a background that was taken away: it is drawn as part of the logo */
+  for (let i = 0; i < first; i++) if (all[i]!.user === 'show') roles[i] = 'logo';
+  return { roles, dropped: all.slice(0, first).some(s => s.user !== 'hide') ? dropped : null };
+}
+
+/** The shapes drawn on the coin: joined where they can be, scaled to the logo itself. */
+function compose(all: Shape[], roles: Role[]): Pick<LogoShapes, 'paths' | 'cut' | 'evenodd'> {
+  const keep = all.map((s, i) => ({ s, role: roles[i]! })).filter(k => k.role !== 'off');
+  const inkShapes = keep.filter(k => k.role === 'logo');
   if (!inkShapes.length) throw new LogoError('Its logo is the same color as the background behind it, so nothing shows. Export the logo without its background, or in a color that stands out.');
   const b = bounds(inkShapes.flatMap(k => k.s.cmds));
   const size = Math.max(b.maxX - b.minX, b.maxY - b.minY) || 1;
@@ -617,23 +702,89 @@ function classify(input: Shape[]): LogoShapes {
   /* shapes of one kind next to each other are drawn as one outline, so no hairline shows where they meet: single outlines are all
      turned the same way first, so they join even where they overlap; shapes with holes join only shapes well clear of them */
   const groups: { cmds: Cmd[]; cut: boolean; evenodd: boolean; simple: boolean; box: ReturnType<typeof bounds> }[] = [];
-  const apart = (a: ReturnType<typeof bounds>, b: ReturnType<typeof bounds>) => a.maxX < b.minX || b.maxX < a.minX || a.maxY < b.minY || b.maxY < a.minY;
+  const apart = (a: ReturnType<typeof bounds>, c: ReturnType<typeof bounds>) => a.maxX < c.minX || c.maxX < a.minX || a.maxY < c.minY || c.maxY < a.minY;
   for (const k of keep) {
+    const cut = k.role === 'hole';
     const simple = subpaths(k.s.cmds).length === 1;
     const cmds = simple ? turnedUp(k.s.cmds) : k.s.cmds;
     const box = bounds(cmds);
     const g = groups[groups.length - 1];
-    const join = g && g.cut === k.cut && ((g.simple && simple) || (g.evenodd === k.s.evenodd && apart(g.box, box)));
+    const join = g && g.cut === cut && ((g.simple && simple) || (g.evenodd === k.s.evenodd && apart(g.box, box)));
     if (join) {
       g.cmds = [...g.cmds, ...cmds];
       g.simple = g.simple && simple;
       g.box = { minX: Math.min(g.box.minX, box.minX), minY: Math.min(g.box.minY, box.minY), maxX: Math.max(g.box.maxX, box.maxX), maxY: Math.max(g.box.maxY, box.maxY) };
-    } else groups.push({ cmds, cut: k.cut, evenodd: simple ? false : k.s.evenodd, simple, box });
+    } else groups.push({ cmds, cut, evenodd: simple ? false : k.s.evenodd, simple, box });
   }
   return {
     paths: groups.map(g => cmdsToPath(g.cmds, norm, 5)),
     cut: groups.map(g => g.cut),
     evenodd: groups.map(g => g.evenodd),
-    dropped,
   };
+}
+
+const hex = (c: RGB) => `#${c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('')}`;
+
+function finish(all: Shape[], keepBox?: { cx: number; cy: number; size: number }): LogoShapes {
+  const { roles, dropped } = classify(all);
+  const out = compose(all, roles);
+  const b = bounds(all.flatMap(s => s.cmds));
+  const box = keepBox ?? { cx: (b.minX + b.maxX) / 2, cy: (b.minY + b.maxY) / 2, size: Math.max(b.maxX - b.minX, b.maxY - b.minY) || 1 };
+  const norm = (p: { x: number; y: number }) => ({ x: (p.x - box.cx) / box.size, y: (p.y - box.cy) / box.size });
+  const parts = all.map(
+    (s, i): LogoPart => ({
+      d: keepBox ? cmdsToPath(s.cmds, p => p, 5) : cmdsToPath(s.cmds, norm, 5),
+      color: hex(s.rgb),
+      alpha: Math.round(s.alpha * 1000) / 1000,
+      evenodd: s.evenodd,
+      role: roles[i]!,
+      ...(s.user ? { user: s.user } : {}),
+      ...(s.holeOf !== undefined ? { holeOf: s.holeOf } : {}),
+    }),
+  );
+  return { ...out, dropped, parts };
+}
+
+/** The logo again from its parts, after a person hid one or brought one back. Throws a LogoError when nothing would be left. */
+export function relogo(parts: LogoPart[]): LogoShapes {
+  const shapes = parts.map(
+    (p): Shape => ({
+      cmds: parsePath(p.d),
+      rgb: (parseColor(p.color)?.rgb ?? [128, 128, 128]) as RGB,
+      evenodd: p.evenodd,
+      alpha: p.alpha,
+      ...(p.user ? { user: p.user } : {}),
+      ...(p.holeOf !== undefined ? { holeOf: p.holeOf } : {}),
+    }),
+  );
+  return finish(shapes, { cx: 0, cy: 0, size: 1 });
+}
+
+/** Hide a part that shows, or bring back one that doesn't; null when that would leave no logo. */
+export function togglePart(parts: LogoPart[], i: number): LogoShapes | null {
+  const p = parts[i];
+  if (!p) return null;
+  const next = parts.map((q, k) => (k === i ? { ...q, user: q.role === 'off' ? ('show' as const) : ('hide' as const) } : q));
+  try {
+    return relogo(next);
+  } catch {
+    return null;
+  }
+}
+
+/** Back to what the rules made of the file. */
+export function resetParts(parts: LogoPart[]): LogoShapes {
+  return relogo(parts.map(({ user: _user, ...q }) => q));
+}
+
+/** The logo as a one-color SVG file (holes in white), to put on the shared logo shelf: it reads back the same. */
+export function logoFile(logo: { paths: string[]; cut?: boolean[]; evenodd?: boolean[] }, title: string): string {
+  const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const body = logo.paths
+    .map((d, i) => {
+      const big = cmdsToPath(parsePath(d), p => ({ x: p.x * 100, y: p.y * 100 }), 2);
+      return `<path fill="${logo.cut?.[i] ? '#fff' : '#000'}"${logo.evenodd?.[i] ? ' fill-rule="evenodd"' : ''} d="${big}"/>`;
+    })
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-55 -55 110 110"><title>${esc(title)}</title>${body}</svg>\n`;
 }

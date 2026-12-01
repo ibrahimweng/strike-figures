@@ -18,7 +18,8 @@ import { ACCEPT, addImage, coverRect } from './images';
 import { CARD_SIZES, type CardLayout, type CardSize, isArticle, isAvatar, isBanner, layoutCard, PALETTES, type PostGround, SIZE_ORDER, sizeFamily } from './layout';
 import { Picker } from './Picker';
 import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, drawBase, ensureFonts, figureRect, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, specOf } from './render';
-import { importLogo, LogoError } from '../engine/logo';
+import { importLogo, LogoError, logoFile, resetParts, togglePart } from '../engine/logo';
+import { cleanTicker, findLogos, forgetLogo, iconForTicker, isMine, logoFor, rememberLogo, SHARED, type SvgIcon } from '../coins/shelf';
 import { PatternCanvas } from '../pattern/PatternTool';
 import { AnotherLook, CardEdit, type Pic, picOf, PICS, TipsBadge, Tour } from './Simple';
 import { openGallery } from '../gallery/Gallery';
@@ -907,8 +908,10 @@ export async function iconFromFile(f: File): Promise<{ icon: FigureIcon } | { er
       error: `${f.name} is a ${f.type.replace('image/', '').toUpperCase() || 'picture'} file. ${NEED_SVG}`,
     };
   try {
-    const { paths, cut, evenodd, dropped } = importLogo(await f.text());
-    return { icon: { kind: 'svg', paths, cut, evenodd, dropped, source: f.name } };
+    const logo = importLogo(await f.text());
+    /* the parts are kept so the logo can be fixed part by part, unless the file is too detailed for that */
+    const big = logo.parts.reduce((n, p) => n + p.d.length, 0) > 150_000;
+    return { icon: { kind: 'svg', ...logo, ...(big ? { parts: undefined } : {}), source: f.name } };
   } catch (e) {
     return {
       error: `${f.name}: ${e instanceof LogoError ? e.message : 'it has no shapes to draw. Use an SVG made of paths or shapes.'}`,
@@ -916,34 +919,213 @@ export async function iconFromFile(f: File): Promise<{ icon: FigureIcon } | { er
   }
 }
 
-/** The icon on the coin: changed like the drawing itself, from one row. A ticker, or the token's logo as an SVG. */
+/** The ticker a coin's icon stands for ("XYZ" is the templates' placeholder, never a real one). */
+const tickerOf = (icon: FigureIcon | null) => {
+  const t = icon?.kind === 'text' ? icon.text : icon?.kind === 'svg' ? icon.ticker ?? '' : icon ? '' : 'XYZ';
+  return t === 'XYZ' ? '' : cleanTicker(t);
+};
+
+/** An uploaded logo, kept for the ticker the coin already had, if any. */
+export function adoptUpload(current: FigureIcon | null, icon: SvgIcon): SvgIcon {
+  const t = tickerOf(current);
+  if (!t) return icon;
+  const named = { ...icon, ticker: t };
+  rememberLogo(named);
+  return named;
+}
+
+const isUpload = (icon: SvgIcon) => /\.svg$/i.test(icon.source);
+
+/** A small picture of a logo, as on the coin's face. */
+function LogoTile({ icon }: { icon: SvgIcon }) {
+  return (
+    <svg viewBox="-0.6 -0.6 1.2 1.2" aria-hidden="true">
+      {icon.paths.map((d, i) => (
+        <path key={i} d={d} fill={icon.cut?.[i] ? 'var(--tile)' : 'var(--accent)'} fillRule={icon.evenodd?.[i] ? 'evenodd' : 'nonzero'} />
+      ))}
+    </svg>
+  );
+}
+
+/** The logo's parts, big: click one to hide it, a faded one to bring it back. */
+function LogoFix({ icon, onFix, onReset, onRefused }: { icon: SvgIcon; onFix: (icon: SvgIcon) => void; onReset: () => void; onRefused: () => void }) {
+  const parts = icon.parts ?? [];
+  const order = parts.map((p, i) => ({ p, i })).sort((a, b) => Number(a.p.role !== 'off') - Number(b.p.role !== 'off'));
+  const changed = parts.some(p => p.user);
+  return (
+    <div className="tp-logofix" data-testid="icon-fix">
+      <svg viewBox="-0.56 -0.56 1.12 1.12" role="group" aria-label="The logo's parts">
+        {order.map(({ p, i }) => (
+          <path
+            key={i}
+            d={p.d}
+            fillRule={p.evenodd ? 'evenodd' : 'nonzero'}
+            className={`tp-part ${p.role}`}
+            data-testid={`icon-part-${i}`}
+            onClick={() => {
+              const r = togglePart(parts, i);
+              if (r) onFix({ ...icon, ...r });
+              else onRefused();
+            }}
+          >
+            <title>{p.role === 'off' ? 'Bring this part back' : 'Hide this part'}</title>
+          </path>
+        ))}
+      </svg>
+      <div className="tp-logofix-side">
+        <span className="tp-faint">Click a part to hide it. Click a faded one to bring it back.</span>
+        <span className="tp-logofix-links">
+          {changed && (
+            <button className="tp-link" onClick={onReset} data-testid="icon-reset">
+              Reset
+            </button>
+          )}
+          {icon.ticker && (
+            <button
+              className="tp-link"
+              title="To give everyone this logo, add the file to src/coins/logos in the project"
+              onClick={() => download(new Blob([logoFile(icon, SHARED.get(icon.ticker!)?.name ?? icon.ticker!)], { type: 'image/svg+xml' }), `${icon.ticker}.svg`)}
+              data-testid="icon-download"
+            >
+              Download for the shared shelf
+            </button>
+          )}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The icon on the coin: type a ticker and its logo comes from the shelf (or the letters show); upload an SVG for one the shelf hasn't got; click a part of the logo to fix it. */
 export function IconField({ post, onChange }: { post: Post; onChange: (icon: FigureIcon | null) => void }) {
   const file = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLInputElement>(null);
   const [note, setNote] = useState<{ text: string; warn: boolean } | null>(null);
+  /* an upload with no ticker yet: what is typed next names it */
+  const [naming, setNaming] = useState(false);
   const icon = post.figureIcon;
-  const text = icon?.kind === 'text' ? icon.text : icon ? '' : 'XYZ';
+  const svg = icon?.kind === 'svg' ? icon : null;
+  const shown = icon?.kind === 'text' ? icon.text : svg ? svg.ticker ?? '' : icon ? '' : 'XYZ';
+  const typed = cleanTicker(shown);
+  const matches = useMemo(() => (typed && typed !== 'XYZ' ? findLogos(typed, 5) : []), [typed]);
+  const tiles = useMemo(() => matches.map(m => ({ ...m, icon: logoFor(m.ticker) })).filter(m => m.icon), [matches]);
+  const mine = svg?.ticker ? isMine(svg.ticker) : false;
+  const keep = (next: SvgIcon) => {
+    if (next.ticker && next.ticker !== 'XYZ') rememberLogo(next);
+    onChange(next);
+  };
+  const type = (v: string) => {
+    const t = cleanTicker(v);
+    setNote(null);
+    if (naming && svg) {
+      /* naming an upload: it is kept for the ticker typed */
+      if (svg.ticker && svg.ticker !== t && isMine(svg.ticker) && logoFor(svg.ticker)?.source === svg.source) forgetLogo(svg.ticker);
+      const named = { ...svg, ticker: t || undefined };
+      if (t) rememberLogo(named);
+      onChange(named);
+      return;
+    }
+    onChange(t ? iconForTicker(t) : { kind: 'text', text: '' });
+  };
+  let line: string;
+  if (svg) {
+    const name = svg.ticker ? SHARED.get(svg.ticker)?.name ?? svg.ticker : svg.source;
+    line = !svg.ticker ? `${svg.source} is on the coin. Type its ticker to keep it for next time.` : mine ? `${name}: your logo, kept on this computer.` : `${name}, from the logo shelf.`;
+    if (svg.dropped) line += ` The ${svg.dropped} it sat on is taken away.`;
+  } else if (icon?.kind === 'strike') line = 'The Strike mark.';
+  else if (typed && typed !== 'XYZ' && tiles.length) line = 'Pick a logo above, or keep the letters.';
+  else if (typed && typed !== 'XYZ') line = `No logo for ${typed} on the shelf yet, so the letters show. Upload its SVG to add it.`;
+  else line = 'Type the ticker, like ETH or NVDA. Its logo comes from the shelf.';
   return (
     <div className="tp-icon" data-testid="icon-field">
       <span className="tp-icon-title">Icon on the coin</span>
       <div className="tp-icon-row">
         <input
+          ref={box}
           className="text tp-icon-ticker"
-          value={text}
+          value={shown}
           maxLength={6}
-          placeholder={icon?.kind === 'svg' ? icon.source : icon?.kind === 'strike' ? 'Strike mark' : 'SOL'}
-          onChange={e => onChange({ kind: 'text', text: e.target.value.toUpperCase() })}
+          placeholder={naming ? 'Its ticker, like NVDA' : 'ETH'}
+          onChange={e => type(e.target.value)}
+          onBlur={() => setNaming(false)}
           aria-label="Ticker on the coin"
           data-testid="icon-ticker"
         />
-        <button className="btn soft small" onClick={() => file.current?.click()} data-testid="icon-upload" title="The token's logo, as an SVG file">
+        <button className="btn soft small" onClick={() => file.current?.click()} data-testid="icon-upload" title="A logo the shelf hasn't got, as an SVG file">
           <IconUpload /> Upload SVG
         </button>
       </div>
+      {typed && typed !== 'XYZ' && (tiles.length > 0 || icon?.kind === 'svg') && (
+        <div className="tp-icon-tiles" role="listbox" aria-label="Logos for what you typed">
+          {svg && !tiles.some(t => t.ticker === svg.ticker) && (
+            <button className="tp-icon-tile on" role="option" aria-selected title={svg.source} data-testid="icon-tile-current">
+              <LogoTile icon={svg} />
+              <span>{svg.ticker ?? 'Logo'}</span>
+            </button>
+          )}
+          {tiles.map(t => (
+            <button
+              key={t.ticker}
+              className={`tp-icon-tile${svg?.ticker === t.ticker ? ' on' : ''}`}
+              role="option"
+              aria-selected={svg?.ticker === t.ticker}
+              title={`${t.name}${t.mine ? ' (yours)' : ''}`}
+              onClick={() => {
+                setNaming(false);
+                onChange(logoFor(t.ticker));
+              }}
+              data-testid={`icon-tile-${t.ticker}`}
+            >
+              <LogoTile icon={t.icon!} />
+              <span>{t.ticker}</span>
+            </button>
+          ))}
+          <button
+            className={`tp-icon-tile letters${icon?.kind === 'text' ? ' on' : ''}`}
+            role="option"
+            aria-selected={icon?.kind === 'text'}
+            title="The ticker in letters"
+            onClick={() => {
+              setNaming(false);
+              onChange({ kind: 'text', text: typed });
+            }}
+            data-testid="icon-letters"
+          >
+            <b>{typed}</b>
+            <span>Letters</span>
+          </button>
+        </div>
+      )}
+      {svg?.parts && svg.parts.length > 1 && svg.parts.length <= 400 && (
+        <LogoFix
+          icon={svg}
+          onFix={keep}
+          onRefused={() => setNote({ text: 'That is the last part of the logo, so it stays.', warn: true })}
+          onReset={() => {
+            setNote(null);
+            if (svg.ticker && !isUpload(svg) && SHARED.has(svg.ticker)) {
+              forgetLogo(svg.ticker);
+              onChange(logoFor(svg.ticker));
+            } else keep({ ...svg, ...resetParts(svg.parts!) });
+          }}
+        />
+      )}
       <span className={note?.warn ? 'tp-warn' : 'tp-faint'}>
-        {note?.text ??
-          (icon?.kind === 'svg'
-            ? `Using ${icon.source}, in the highlight color.${icon.dropped ? ` The ${icon.dropped} it sat on is taken away: the coin is its badge.` : ''}`
-            : 'Type the ticker, or upload the token’s logo as an SVG.')}
+        {note?.text ?? line}
+        {mine && svg?.ticker && SHARED.has(svg.ticker) && isUpload(svg) && (
+          <>
+            {' '}
+            <button
+              className="tp-link"
+              onClick={() => {
+                forgetLogo(svg.ticker!);
+                onChange(logoFor(svg.ticker!));
+              }}
+            >
+              Use the shelf’s logo
+            </button>
+          </>
+        )}
         {icon?.kind !== 'strike' && (
           <>
             {' '}
@@ -965,8 +1147,13 @@ export function IconField({ post, onChange }: { post: Post; onChange: (icon: Fig
           if (!f) return;
           const r = await iconFromFile(f);
           if ('icon' in r) {
-            onChange(r.icon);
+            const next = adoptUpload(icon, r.icon as SvgIcon);
+            onChange(next);
             setNote(null);
+            if (!next.ticker) {
+              setNaming(true);
+              requestAnimationFrame(() => box.current?.focus());
+            }
           } else setNote({ text: r.error, warn: true });
         }}
       />
@@ -1505,7 +1692,7 @@ export function ThreadTool() {
       if (hasFigure(p) && hasIcon(resolveFigure(p.figure))) {
         const r = await iconFromFile(f);
         if ('icon' in r) {
-          useThread.getState().updatePost(p.id, { figureIcon: r.icon });
+          useThread.getState().updatePost(p.id, { figureIcon: adoptUpload(p.figureIcon, r.icon as SvgIcon) });
           setStatus({ text: `The coin now shows ${f.name}.`, tone: 'ok' });
         } else
           setStatus({
