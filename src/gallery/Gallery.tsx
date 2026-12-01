@@ -3,7 +3,7 @@
    LinkedIn; patterns; figures), a clean grid at the right: big previews, a
    short name, nothing else. A preview comes alive when you point at it;
    clicking one opens it in its editor. */
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { create } from 'zustand';
 import { CATEGORIES, LIBRARY } from '../library';
 import { useStore } from '../model/store';
@@ -26,43 +26,55 @@ type SectionId = string;
 interface GalleryState {
   section: SectionId;
   size: CardSize;
-  open: string[];
+  /** where a picked design goes: a new single post, or the end of your thread */
+  target: 'posts' | 'thread';
   go: (section: SectionId) => void;
   setSize: (size: CardSize) => void;
-  toggle: (id: string) => void;
+  setTarget: (target: 'posts' | 'thread') => void;
 }
 const KEY = 'strike-figures:gallery';
-function loadView(): Pick<GalleryState, 'section' | 'size' | 'open'> {
-  const base = { section: 'recent', size: 'portrait' as CardSize, open: ['posts', 'threads'] };
+function loadView(): Pick<GalleryState, 'section' | 'size'> {
+  const base = { section: 'recent', size: 'portrait' as CardSize };
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? { ...base, ...(JSON.parse(raw) as Partial<typeof base>) } : base;
+    const v = raw ? (JSON.parse(raw) as Partial<typeof base>) : {};
+    return { section: typeof v.section === 'string' ? v.section : base.section, size: v.size && SIZE_ORDER.includes(v.size) ? v.size : base.size };
   } catch {
     return base;
   }
 }
 export const useGallery = create<GalleryState>(set => ({
   ...loadView(),
-  /* going to a part opens its group in the menu, so you see what's under it */
-  go: section => set(st => {
-    const root = section.split(':')[0]!;
-    return { section, open: st.open.includes(root) ? st.open : [...st.open, root] };
-  }),
+  target: 'posts',
+  go: section => set({ section }),
   setSize: size => set({ size }),
-  toggle: id => set(st => ({ open: st.open.includes(id) ? st.open.filter(x => x !== id) : [...st.open, id] })),
+  setTarget: target => set({ target }),
 }));
 useGallery.subscribe(st => {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ section: st.section, size: st.size, open: st.open }));
+    localStorage.setItem(KEY, JSON.stringify({ section: st.section, size: st.size }));
   } catch {
     /* a convenience only */
   }
 });
 
-/** Go to a part of the gallery (used by the editors' "New post"). */
-export function openGallery(section: SectionId) {
+/** Go to a part of the gallery; `target` says where a design picked there goes. */
+export function openGallery(section: SectionId, target: 'posts' | 'thread' = 'posts') {
   useGallery.getState().go(section);
+  useGallery.getState().setTarget(target);
   useThread.getState().setMode('gallery');
+}
+
+/** Back from an editor to the gallery, where you were. */
+export function BackToGallery() {
+  return (
+    <button className="btn soft small gl-back" onClick={() => openGallery(useGallery.getState().section)} data-testid="back" title="Back to the gallery">
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
+        <path d="M7.5 2.5L4 6l3.5 3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+      Back
+    </button>
+  );
 }
 
 /* ---------- the menu ---------- */
@@ -97,32 +109,65 @@ const MENU: MenuItem[] = [
 
 function Menu() {
   const section = useGallery(s => s.section);
-  const open = useGallery(s => s.open);
-  const { go, toggle } = useGallery.getState();
+  const go = useGallery.getState().go;
+  /* a collection opens beside the menu while you point at it (or tab to it), and closes when you move away */
+  const [hover, setHover] = useState<string | null>(null);
+  const timer = useRef<number | null>(null);
+  const hold = (id: string | null) => {
+    if (timer.current) window.clearTimeout(timer.current);
+    setHover(id);
+  };
+  const release = () => {
+    if (timer.current) window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setHover(null), 180);
+  };
+  useEffect(() => () => void (timer.current && window.clearTimeout(timer.current)), []);
   return (
-    <nav className="gl-menu" aria-label="Gallery">
+    <nav className="gl-menu" aria-label="Gallery" onKeyDown={e => e.key === 'Escape' && setHover(null)}>
       {MENU.map(m => {
-        const isOpen = open.includes(m.id);
-        const on = section === m.id;
+        const on = section === m.id || section.startsWith(`${m.id}:`);
+        const open = hover === m.id && !!m.children;
         return (
-          <div key={m.id} className="gl-group">
-            <div className={`gl-item${on ? ' on' : ''}`}>
-              <button className="gl-link" onClick={() => (m.tool ? m.tool() : go(m.id))} data-testid={`gl-${m.id}`} aria-current={on ? 'page' : undefined}>
-                {m.label}
-                {m.tool && <span className="gl-out" aria-hidden>↗</span>}
-              </button>
+          <div
+            key={m.id}
+            className="gl-group"
+            onMouseEnter={() => hold(m.children ? m.id : null)}
+            onMouseLeave={release}
+            onFocus={() => hold(m.children ? m.id : null)}
+            onBlur={e => !e.currentTarget.contains(e.relatedTarget as Node | null) && release()}
+          >
+            <button
+              className={`gl-link${on ? ' on' : ''}${open ? ' hot' : ''}`}
+              onClick={() => {
+                if (m.tool) m.tool();
+                else go(m.id);
+                setHover(null);
+              }}
+              aria-haspopup={m.children ? 'menu' : undefined}
+              aria-expanded={m.children ? open : undefined}
+              data-testid={`gl-${m.id}`}
+            >
+              {m.label}
               {m.children && (
-                <button className={`gl-caret${isOpen ? ' open' : ''}`} onClick={() => toggle(m.id)} aria-label={`${isOpen ? 'Hide' : 'Show'} ${m.label}`} aria-expanded={isOpen}>
-                  <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
-                    <path d="M3 2l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.4" />
-                  </svg>
-                </button>
+                <svg className="gl-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden>
+                  <path d="M3.5 2l3 3-3 3" fill="none" stroke="currentColor" strokeWidth="1.4" />
+                </svg>
               )}
-            </div>
-            {m.children && isOpen && (
-              <div className="gl-sub">
-                {m.children.map(c => (
-                  <button key={c.id} className={`gl-link sub${section === c.id ? ' on' : ''}`} onClick={() => go(c.id)} data-testid={`gl-${c.id}`} aria-current={section === c.id ? 'page' : undefined}>
+              {m.tool && <span className="gl-out" aria-hidden>↗</span>}
+            </button>
+            {open && (
+              <div className="gl-fly" role="menu" aria-label={m.label}>
+                {m.children!.map(c => (
+                  <button
+                    key={c.id}
+                    role="menuitem"
+                    className={`gl-fly-item${section === c.id ? ' on' : ''}`}
+                    onClick={() => {
+                      go(c.id);
+                      setHover(null);
+                    }}
+                    data-testid={`gl-${c.id}`}
+                  >
                     {c.label}
                   </button>
                 ))}
@@ -147,11 +192,14 @@ function toEditor() {
   st.setMode('thread');
 }
 
-/** A new post from a template, in the posts list, opened in the editor. */
+/** A new post from a template, opened in the editor: a single post, or (asked from the thread) the next post of your thread at the thread's size. */
 function startPost(t: Template, size: CardSize) {
   const st = useThread.getState();
-  st.setCategory('posts');
-  st.addFrom({ ...clone(t.post), size: t.post.size ?? size });
+  const g = useGallery.getState();
+  const intoThread = g.target === 'thread' && !t.post.size;
+  st.setCategory(intoThread ? 'thread' : 'posts');
+  st.addFrom({ ...clone(t.post), size: intoThread ? null : (t.post.size ?? size) });
+  g.setTarget('posts');
   toEditor();
 }
 
@@ -493,11 +541,27 @@ function Head({ title, tools }: { title: string; tools?: React.ReactNode }) {
 
 export function Gallery() {
   const section = useGallery(s => s.section);
+  const target = useGallery(s => s.target);
   const [root, part] = section.split(':') as [string, string | undefined];
   return (
     <div className="gl" data-testid="gallery">
       <Menu />
       <main className="gl-main">
+        {target === 'thread' && (
+          <div className="gl-picking" role="status">
+            Pick a design to add to your thread.
+            <button
+              className="btn soft small"
+              onClick={() => {
+                useGallery.getState().setTarget('posts');
+                useThread.getState().setCategory('thread');
+                useThread.getState().setMode('thread');
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        )}
         {root === 'recent' && <Recent />}
         {root === 'posts' && <Posts shelf={(part as Shelf) ?? null} />}
         {root === 'threads' && <Threads part={part ?? null} />}

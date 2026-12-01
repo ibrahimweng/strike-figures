@@ -26,7 +26,7 @@ import { PRESETS, presetSpec } from '../pattern/spec';
 import { usePattern } from '../pattern/store';
 import { LAYOUT_OPTIONS } from './templates';
 import { CHART_KINDS, type ChartKind, type ChartRow, type ChartSpec, chartIssues, exampleChart, formatValue, highlightOf, NOTE_NAME, parseRows, parseValue, USES_STAT, VALUE_NAME } from './chart';
-import { type Category, GROUND_OPTIONS, type Mode, SIZE_OPTIONS, threadText, useThread } from './store';
+import { GROUND_OPTIONS, type Mode, SIZE_OPTIONS, threadText, useThread } from './store';
 import { plainOf, postText, X_LIMIT, xLength } from './text';
 import { type FigureIcon, type FigureRef, groundOfPost, POSTER_SYSTEM, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
 
@@ -35,10 +35,11 @@ import { type FigureIcon, type FigureRef, groundOfPost, POSTER_SYSTEM, isSingle,
 export function ModeSwitch() {
   const mode = useThread(s => s.mode);
   const setMode = useThread(s => s.setMode);
+  /* the editors open from the gallery, so they sit under it */
   return (
     <div className="tp-mode">
       <Seg<Mode>
-        value={mode}
+        value={mode === 'skill' ? 'skill' : 'gallery'}
         options={[
           {
             value: 'skill',
@@ -46,17 +47,6 @@ export function ModeSwitch() {
             title: 'The Strike design skill for AI tools',
           },
           { value: 'gallery', label: 'Gallery', title: 'Start from a design, or pick up what you were working on' },
-          { value: 'figures', label: 'Figures', title: 'Make illustrations' },
-          {
-            value: 'thread',
-            label: 'Thread',
-            title: 'Make posts and X threads',
-          },
-          {
-            value: 'patterns',
-            label: 'Patterns',
-            title: 'Make halftone dot patterns for posts and posters',
-          },
         ]}
         onChange={setMode}
       />
@@ -464,38 +454,22 @@ function Stage({ thread, post, index, layout, onLayout, onFile, children }: { th
 
 /* ---------- the posts, down the left ---------- */
 
-function PostList({ thread, selectedId, category, onNew }: { thread: Thread; selectedId: string; category: Category; onNew: () => void }) {
-  const { select, addPost, duplicatePost, removePost, movePost, setCategory } = useThread.getState();
+function PostList({ thread, selectedId, onNew }: { thread: Thread; selectedId: string; onNew: () => void }) {
+  const { select, addPost, duplicatePost, removePost, movePost } = useThread.getState();
   const n = thread.posts.length;
   const single = thread.kind === 'posts';
   return (
     <aside className="tp-posts card" data-testid="thread-posts">
       <div className="panel-top tp-posts-top">
-        <Seg<Category>
-          value={category}
-          options={[
-            {
-              value: 'posts',
-              label: 'Posts',
-              title: 'Single posts, each on its own',
-            },
-            {
-              value: 'thread',
-              label: 'Thread',
-              title: 'One X thread, numbered',
-            },
-          ]}
-          onChange={setCategory}
-        />
         <div className="tp-row">
           <span className="tp-title">
-            {single ? 'Posts' : 'Thread'} <span className="tp-faint">· {n}</span>
+            Your thread <span className="tp-faint">· {n}</span>
           </span>
           <span className="tp-row-tools">
-            <button className="btn primary small" onClick={onNew} title="Pick a design in the gallery" data-testid="new-post">
-              <IconPlus /> New post
+            <button className="btn primary small" onClick={onNew} title="Pick a design in the gallery to add to the thread" data-testid="new-post">
+              <IconPlus /> Add a post
             </button>
-            <button className="btn icon small soft" onClick={addPost} title="A blank post, like this one" aria-label="Add a blank post" data-testid="add-post">
+            <button className="btn icon small soft" onClick={addPost} title="Add a post like this one" aria-label="Add a post like this one" data-testid="add-post">
               <IconDup />
             </button>
           </span>
@@ -547,11 +521,6 @@ function PostList({ thread, selectedId, category, onNew }: { thread: Thread; sel
           );
         })}
       </ol>
-      <div className="tp-list-foot">
-        <button className="btn soft wide" onClick={addPost}>
-          <IconPlus /> Add a post
-        </button>
-      </div>
     </aside>
   );
 }
@@ -1439,6 +1408,7 @@ export function ThreadActions() {
           <IconText /> Copy all text
         </button>
       )}
+      {!posts && (
       <button
         className="btn primary"
         disabled={saving}
@@ -1464,6 +1434,7 @@ export function ThreadActions() {
       >
         <IconDownload /> Download all
       </button>
+      )}
     </div>
   );
 }
@@ -1668,8 +1639,9 @@ export function ThreadTool() {
 
   const saveMain = () => (moving && video !== null ? saveVideo() : savePng());
   return (
-    <div className="tp" data-testid="thread-tool">
-      <PostList thread={thread} selectedId={post.id} category={category} onNew={() => openGallery(category === 'thread' ? 'threads:ready' : 'posts')} />
+    <div className={`tp${category === 'thread' ? '' : ' solo'}`} data-testid="thread-tool">
+      {/* the post list is for building a thread; a single post opens from the gallery and goes back to it */}
+      {category === 'thread' && <PostList thread={thread} selectedId={post.id} onNew={() => openGallery('posts', 'thread')} />}
       <main className="tp-stage" style={{ ['--tp-ground' as string]: pal.ground }}>
         <Stage thread={thread} post={post} index={index} layout={layout} onLayout={onLayout} onFile={f => void takeFile(f)}>
           <TipsBadge post={post} list={advice} onUpload={upload} />
@@ -1719,6 +1691,24 @@ export function ThreadTool() {
             <button className="btn soft" onClick={saveGif} disabled={busy || !moving} data-testid="download-gif" title={moving ? 'A looping GIF at half size, to stay under X’s 15 MB' : 'Turn on Animated (under Picture) to make a GIF'}>
               <IconDownload /> GIF
             </button>
+            {category === 'posts' && (
+              <>
+                <span className="tp-sep" />
+                <button
+                  className="btn soft danger"
+                  disabled={thread.posts.length < 2}
+                  title={thread.posts.length < 2 ? 'Your only post: make another before deleting this one' : 'Delete this post'}
+                  onClick={() => {
+                    if (!window.confirm("Delete this post? This can't be undone.")) return;
+                    useThread.getState().removePost(post.id);
+                    openGallery('recent');
+                  }}
+                  data-testid="delete-post"
+                >
+                  <IconTrash /> Delete
+                </button>
+              </>
+            )}
           </div>
           )}
           <div className={`tp-status ${status?.tone ?? ''}`} role="status" aria-live="polite" data-testid="status">

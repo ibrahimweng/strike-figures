@@ -6,7 +6,7 @@ import { useThread } from '../social/store';
 import { PatternActions, PatternTool } from '../pattern/PatternTool';
 import { ModeSwitch, ThreadActions, ThreadTool } from '../social/ThreadTool';
 import { GITHUB, IconGitHub, SkillPage } from '../skill/SkillPage';
-import { Gallery } from '../gallery/Gallery';
+import { BackToGallery, Gallery } from '../gallery/Gallery';
 import '../gallery/recent';
 import { Canvas } from './Canvas';
 import { ExportDialog, saveFigure } from './ExportDialog';
@@ -137,6 +137,7 @@ export function App() {
             <StrikeLockup height={18} />
           </div>
           <ModeSwitch />
+          <BackToGallery />
           <span className="spacer" />
           <PatternActions />
         </header>
@@ -153,6 +154,7 @@ export function App() {
             <StrikeLockup height={18} />
           </div>
           <ModeSwitch />
+          <BackToGallery />
           <span className="spacer" />
           <ThreadActions />
         </header>
@@ -167,6 +169,7 @@ export function App() {
           <StrikeLockup height={18} />
         </div>
         <ModeSwitch />
+        <BackToGallery />
         <input
           key={scene.id}
           className="title-field"

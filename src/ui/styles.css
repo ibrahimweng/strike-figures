@@ -3955,3 +3955,118 @@ span.tp-swatch {
     transform: none;
   }
 }
+
+/* ---------- a single post: no post list, the editor takes the room ---------- */
+.tp.solo {
+  grid-template-columns: minmax(0, 1fr) 340px;
+}
+.gl-back {
+  gap: 6px;
+}
+
+/* ---------- the gallery menu: names only; a collection opens beside it on hover ---------- */
+.gl-menu {
+  gap: 4px;
+  overflow: visible;
+  position: relative;
+  z-index: 5;
+}
+.gl-group {
+  position: relative;
+}
+.gl-group + .gl-group {
+  margin-top: 0;
+}
+.gl-menu .gl-link {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+}
+.gl-menu .gl-link:hover,
+.gl-menu .gl-link.hot {
+  background: var(--raised);
+}
+.gl-menu .gl-link.on {
+  background: var(--hover);
+}
+.gl-chev {
+  margin-left: auto;
+  color: var(--faint);
+}
+.gl-link.hot .gl-chev,
+.gl-link.on .gl-chev {
+  color: var(--muted);
+}
+.gl-fly {
+  position: absolute;
+  top: -8px;
+  left: calc(100% + 10px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 210px;
+  padding: 10px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: var(--raised);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  animation: gl-fly-in var(--t-base) var(--ease-release);
+}
+/* a bridge over the gap, so the pointer can cross into the list without it closing */
+.gl-fly::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -12px;
+  width: 12px;
+}
+.gl-fly-item {
+  display: flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--muted);
+  font: 400 13px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.gl-fly-item:hover,
+.gl-fly-item:focus-visible {
+  background: var(--hover);
+  color: var(--text);
+}
+.gl-fly-item.on {
+  color: var(--text);
+  background: var(--hover);
+}
+@keyframes gl-fly-in {
+  from {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+}
+.gl-picking {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: -8px 0 22px;
+  padding: 10px 14px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: var(--r);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.gl-picking .btn {
+  margin-left: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gl-fly {
+    animation: none;
+  }
+}
