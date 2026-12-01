@@ -42,10 +42,12 @@ function Library({ tabs }: { tabs: React.ReactNode }) {
       <div className="panel-top">
         {tabs}
         <input className="search" placeholder={`Search ${LIBRARY.length} illustrations`} value={q} onChange={e => setQ(e.target.value)} aria-label="Search the library" />
-        <div className="chips" role="radiogroup" aria-label="Category">
+        {/* the same filter chips as the gallery: what the list shows, each with its count */}
+        <div className="gl-chips compact" role="radiogroup" aria-label="Show">
           {[{ id: 'all' as const, label: 'All' }, ...CATEGORIES].map(c => (
-            <button key={c.id} className={`chip${cat === c.id ? ' on' : ''}`} onClick={() => setCat(c.id)} role="radio" aria-checked={cat === c.id}>
+            <button key={c.id} className={cat === c.id ? 'on' : ''} onClick={() => setCat(c.id)} role="radio" aria-checked={cat === c.id}>
               {c.label}
+              <span className="n">{c.id === 'all' ? LIBRARY.length : LIBRARY.filter(it => it.category === c.id).length}</span>
             </button>
           ))}
         </div>

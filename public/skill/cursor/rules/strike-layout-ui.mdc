@@ -36,6 +36,23 @@ alwaysApply: false
 | Toast | #202020, 8 px radius, one line, 4 s |
 | Modal | #0C0C0C with a 1 px line at 18%, 12 px radius, max 480 px wide, ground at 70% behind |
 
+## Interface patterns
+Same thing, same look, same place, on every screen of a product.
+- **Filter bar:** every list or gallery has one, under its title.
+  - On the left, chips choose what shows: All first, then each part, each with its count. Picking one leaves that part only, with its one-line note.
+  - On the right: what changes how it shows (a switch for size or platform), search when the list is long, and the page's one action.
+  - A menu's sub-items are the same chips, by the same names, and open the page with that chip picked.
+- **Parts of a page:** with everything shown, each part has a heading and a one-line note in ink-3; filtered to one part, only the note.
+- **Choosing a value:** a switch for two to five settings in a row; chips when there are more (they wrap); a select for long lists.
+- **Selected** looks the same in switches, chips, tabs and tiles: ink text on a raised #202020 fill with a 1 px line. Green never marks a selection.
+- **Filter chips:** pills 32 px tall (28 px in a narrow panel), a 1 px line, the label then its count in ink-3.
+- **Tiles** (a design, a pattern, a figure): the picture with a 1 px line and 6 px radius, its name under it, a note in ink-3. Pointed at, the line lightens and the tile lifts 3 px; picked, the line turns ink.
+- **Panels** beside a canvas:
+  - a title row first: what it edits, with a small note on the right;
+  - then sections that fold, all with one header style;
+  - a label above each field, help in ink-3 under it; sliders show their value in a box on the right.
+- **Actions:** each view's one primary action is green, at the right of the top bar (Download, Export, Use on a post). Everything else is a secondary or ghost button; actions on the thing shown sit in a bar under it.
+
 - **States:** default, hover (one step lighter), active, focus (green ring), disabled (40% opacity), loading (no layout shift), error (loss color plus a line saying what happened and what to do).
 - **Icons:** 24 px grid, 2 px stroke, round ends and corners, outline style; ink-2 by default.
 - **Trading data:**

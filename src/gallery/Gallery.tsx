@@ -101,8 +101,18 @@ interface MenuItem {
 
 const SHELF_LABEL: Record<Shelf, string> = { data: 'Data', images: 'Images', words: 'Words only', coins: 'Coins', banner: 'Profile headers', avatar: 'Profile pictures' };
 
+/* each collection's flyout lists the same parts as the chips on its page, by the same names, and opens the page with that chip picked */
 const MENU: MenuItem[] = [
-  { id: 'recent', label: 'Recent' },
+  {
+    id: 'recent',
+    label: 'Recent',
+    children: [
+      { id: 'recent:post', label: 'Posts' },
+      { id: 'recent:thread', label: 'Threads' },
+      { id: 'recent:pattern', label: 'Patterns' },
+      { id: 'recent:figure', label: 'Figures' },
+    ],
+  },
   { id: 'posts', label: 'Posts', children: (['data', 'images', 'words', 'coins'] as const).map(s => ({ id: `posts:${s}`, label: SHELF_LABEL[s] })) },
   {
     id: 'threads',
@@ -113,10 +123,21 @@ const MENU: MenuItem[] = [
       { id: 'threads:avatar', label: 'Profile pictures' },
     ],
   },
-  { id: 'patterns', label: 'Patterns' },
+  {
+    id: 'patterns',
+    label: 'Patterns',
+    children: [
+      { id: 'patterns:waves', label: 'Waves' },
+      { id: 'patterns:discs', label: 'Discs and rings' },
+      { id: 'patterns:shapes', label: 'Shapes' },
+    ],
+  },
   { id: 'pattern-maker', label: 'Pattern maker', tool: () => useThread.getState().setMode('patterns') },
-  /* the figures filter on their own page, so the menu doesn't repeat them */
-  { id: 'figures', label: 'Figures' },
+  {
+    id: 'figures',
+    label: 'Figures',
+    children: [...CATEGORIES.map(c => ({ id: `figures:${c.id}`, label: c.label })), { id: 'figures:mine', label: 'My figures' }],
+  },
 ];
 
 function Menu() {
@@ -276,6 +297,51 @@ function Grid({ title, aside, children }: { title?: string; aside?: string; chil
   );
 }
 
+/* ---------- one filter bar for every page (the interface rule: see CLAUDE.md) ---------- */
+
+interface FilterOption<T extends string> {
+  id: T;
+  label: string;
+  /** how many it shows */
+  n: number;
+  /** a line on what it is for, shown under its heading */
+  note?: string;
+}
+
+/** Chips on the left choose what to show (All first, each with its count); what changes how it shows (a size, a platform), search and the page's one action sit on the right. */
+function FilterBar<T extends string>({ label, options, value, onPick, right, testid }: { label: string; options: FilterOption<T>[]; value: T; onPick: (id: T) => void; right?: React.ReactNode; testid: string }) {
+  return (
+    <div className="gl-filter">
+      <div className="gl-chips" role="radiogroup" aria-label={label}>
+        {options.map(o => (
+          <button key={o.id} className={value === o.id ? 'on' : ''} role="radio" aria-checked={value === o.id} onClick={() => onPick(o.id)} data-testid={`${testid}-${o.id}`}>
+            {o.label}
+            <span className="n">{o.n}</span>
+          </button>
+        ))}
+      </div>
+      {right && <div className="gl-filter-right">{right}</div>}
+    </div>
+  );
+}
+
+/** A part of a page: with everything shown, its heading and what it is for; filtered to it, only what it is for (the chip names it). */
+function Part({ title, note, all, children }: { title: string; note?: string; all: boolean; children: React.ReactNode }) {
+  return (
+    <section className="gl-shelf">
+      {all ? (
+        <h3>
+          {title}
+          {note && <span>{note}</span>}
+        </h3>
+      ) : (
+        note && <p className="gl-partnote">{note}</p>
+      )}
+      {children}
+    </section>
+  );
+}
+
 /* ---------- the shelves: one size at a time, every design on it different ---------- */
 
 const SIZE_LABEL: Partial<Record<CardSize, string>> = { 'x-article': 'X article', 'li-article': 'LinkedIn article', 'x-banner': 'X', 'li-banner': 'LinkedIn' };
@@ -325,15 +391,41 @@ function SizeSwitch({ sizes, value, onChange }: { sizes: CardSize[]; value: Card
   );
 }
 
+const POST_SHELVES: Shelf[] = ['data', 'images', 'words', 'coins'];
+const SHELF_NOTE: Partial<Record<Shelf, string>> = {
+  data: 'Charts and diagrams drawn from your numbers.',
+  images: 'A screenshot or a photo, with your words.',
+  words: 'The words alone, on the ground or over a quiet pattern.',
+  coins: 'A new token: its logo or ticker on the coin.',
+};
+
 function Posts({ shelf }: { shelf: Shelf | null }) {
   const size = useGallery(s => s.size);
-  const shelves: Shelf[] = shelf ? [shelf] : ['data', 'images', 'words', 'coins'];
+  const lists = useMemo(() => Object.fromEntries(POST_SHELVES.map(s => [s, distinctAt(s, size, measure)])) as Record<Shelf, Template[]>, [size]);
+  const filter = shelf && POST_SHELVES.includes(shelf) ? shelf : 'all';
+  const options: FilterOption<Shelf | 'all'>[] = [{ id: 'all', label: 'All', n: POST_SHELVES.reduce((n, s) => n + lists[s].length, 0) }, ...POST_SHELVES.map(s => ({ id: s, label: SHELF_LABEL[s], n: lists[s].length, note: SHELF_NOTE[s] }))];
   return (
     <>
-      <Head title={shelf ? SHELF_LABEL[shelf] : 'Posts'} tools={<SizeSwitch sizes={POST_SIZES} value={size} onChange={s => useGallery.getState().setSize(s)} />} />
-      {shelves.map(s => (
-        <Shelf key={s} shelf={s} size={size} title={shelf ? undefined : SHELF_LABEL[s]} />
-      ))}
+      <Head title="Posts" />
+      <FilterBar
+        label="Show"
+        options={options}
+        value={filter}
+        onPick={id => useGallery.getState().go(id === 'all' ? 'posts' : `posts:${id}`)}
+        right={<SizeSwitch sizes={POST_SIZES} value={size} onChange={s => useGallery.getState().setSize(s)} />}
+        testid="posts-filter"
+      />
+      {POST_SHELVES.filter(s => filter === 'all' || filter === s).map(s =>
+        lists[s].length ? (
+          <Part key={s} title={SHELF_LABEL[s]} note={SHELF_NOTE[s]} all={filter === 'all'}>
+            <div className="gl-grid">
+              {lists[s].map(t => (
+                <PostTile key={t.id} post={previewOf(t, size)} size={size} label={t.label} onOpen={() => startPost(t, size)} testid={`tpl-${t.id}`} />
+              ))}
+            </div>
+          </Part>
+        ) : null,
+      )}
     </>
   );
 }
@@ -367,84 +459,59 @@ function ThreadRows() {
 }
 
 type ThreadPart = 'all' | 'ready' | 'banner' | 'avatar';
-const THREAD_PARTS: { id: ThreadPart; label: string; note: string }[] = [
-  { id: 'all', label: 'All', note: '' },
-  { id: 'ready', label: 'Threads', note: 'Start from a whole thread: every post stays yours to change.' },
-  { id: 'banner', label: 'Profile headers', note: 'The wide picture at the top of your profile: the title only.' },
-  { id: 'avatar', label: 'Profile pictures', note: 'The Strike mark on each of its grounds.' },
-];
+const THREAD_NOTE: Record<Exclude<ThreadPart, 'all'>, string> = {
+  ready: 'Start from a whole thread: every post stays yours to change.',
+  banner: 'The wide picture at the top of your profile: the title only.',
+  avatar: 'The Strike mark on each of its grounds.',
+};
 
-/** Threads and profiles, filtered from the top: threads, profile headers (for X or LinkedIn) and profile pictures. */
+/** Threads and profiles: threads, profile headers (for X or LinkedIn) and profile pictures. */
 function Threads({ part }: { part: string | null }) {
   const filter: ThreadPart = part === 'ready' || part === 'banner' || part === 'avatar' ? part : 'all';
   const headerSize = useGallery(s => s.headerSize);
-  const headers = useMemo(() => distinctAt('banner', headerSize, measure).length, [headerSize]);
-  const pictures = useMemo(() => distinctAt('avatar', 'avatar', measure).length, []);
-  const count: Record<ThreadPart, number> = { all: THREAD_STARTERS.length + headers + pictures, ready: THREAD_STARTERS.length, banner: headers, avatar: pictures };
+  const headers = useMemo(() => distinctAt('banner', headerSize, measure), [headerSize]);
+  const pictures = useMemo(() => distinctAt('avatar', 'avatar', measure), []);
+  const options: FilterOption<ThreadPart>[] = [
+    { id: 'all', label: 'All', n: THREAD_STARTERS.length + headers.length + pictures.length },
+    { id: 'ready', label: 'Threads', n: THREAD_STARTERS.length },
+    { id: 'banner', label: 'Profile headers', n: headers.length },
+    { id: 'avatar', label: 'Profile pictures', n: pictures.length },
+  ];
   const show = (p: ThreadPart) => filter === 'all' || filter === p;
-  /* in the list of everything, each part has its heading and a line on what it is for; filtered, the chip says it */
-  const head = (p: ThreadPart) => {
-    const it = THREAD_PARTS.find(x => x.id === p)!;
-    return filter === 'all' ? (
-      <h3>
-        {it.label}
-        <span>{it.note}</span>
-      </h3>
-    ) : (
-      <p className="gl-partnote">{it.note}</p>
-    );
-  };
+  const all = filter === 'all';
   return (
     <>
       <Head title="Threads and profiles" />
-      <div className="gl-filter">
-        <div className="gl-chips" role="radiogroup" aria-label="Show">
-          {THREAD_PARTS.map(c => (
-            <button
-              key={c.id}
-              className={filter === c.id ? 'on' : ''}
-              role="radio"
-              aria-checked={filter === c.id}
-              onClick={() => useGallery.getState().go(c.id === 'all' ? 'threads' : `threads:${c.id}`)}
-              data-testid={`th-filter-${c.id}`}
-            >
-              {c.label}
-              <span className="n">{count[c.id]}</span>
-            </button>
-          ))}
-        </div>
-        {show('banner') && (
-          <div className="gl-platform">
-            <span>Headers for</span>
-            <SizeSwitch sizes={['x-banner', 'li-banner']} value={headerSize} onChange={s => useGallery.getState().setHeaderSize(s)} />
-          </div>
-        )}
-      </div>
+      <FilterBar
+        label="Show"
+        options={options}
+        value={filter}
+        onPick={id => useGallery.getState().go(id === 'all' ? 'threads' : `threads:${id}`)}
+        right={show('banner') ? <SizeSwitch sizes={['x-banner', 'li-banner']} value={headerSize} onChange={s => useGallery.getState().setHeaderSize(s)} /> : undefined}
+        testid="th-filter"
+      />
       {show('ready') && (
-        <section className="gl-shelf">
-          {head('ready')}
+        <Part title="Threads" note={THREAD_NOTE.ready} all={all}>
           <ThreadRows />
-        </section>
+        </Part>
       )}
       {show('banner') && (
-        <section className="gl-shelf">
-          {head('banner')}
+        <Part title="Profile headers" note={THREAD_NOTE.banner} all={all}>
           <div className="gl-grid gl-two">
-            {distinctAt('banner', headerSize, measure).map(t => (
+            {headers.map(t => (
               <PostTile key={t.id} post={previewOf(t, headerSize)} size={headerSize} label={t.label} onOpen={() => startPost(t, headerSize)} testid={`tpl-${t.id}`} />
             ))}
           </div>
-        </section>
+        </Part>
       )}
       {show('avatar') && (
-        <section className="gl-shelf">
-          {head('avatar')}
+        <Part title="Profile pictures" note={THREAD_NOTE.avatar} all={all}>
           <div className="gl-grid">
-            {distinctAt('avatar', 'avatar', measure).map(t => (
+            {pictures.map(t => (
               <PostTile key={t.id} post={previewOf(t, 'avatar')} size="avatar" label={t.label} note={t.note} onOpen={() => startPost(t, 'avatar')} testid={`tpl-${t.id}`} />
             ))}
           </div>
-        </section>
+        </Part>
       )}
     </>
   );
@@ -473,15 +540,40 @@ function PatternTile({ id, label }: { id: string; label: string }) {
   );
 }
 
-function Patterns() {
+const PATTERN_GROUPS: { id: string; label: string; note: string; ids: string[] }[] = [
+  { id: 'waves', label: 'Waves', note: 'A band of dots across the card.', ids: ['wave', 'soft-wave', 'ribbon'] },
+  { id: 'discs', label: 'Discs and rings', note: 'Round shapes shaded in dots.', ids: ['discs', 'rings'] },
+  { id: 'shapes', label: 'Shapes', note: 'A solid drawn in dots, lit from one side.', ids: ['cube', 'stack', 'steps', 'sphere'] },
+];
+
+function Patterns({ part }: { part: string | null }) {
+  const filter = PATTERN_GROUPS.some(g => g.id === part) ? part! : 'all';
+  const groupOf = (id: string) => PATTERN_GROUPS.find(g => g.ids.includes(id))?.id ?? 'shapes';
+  const options: FilterOption<string>[] = [{ id: 'all', label: 'All', n: PRESETS.length }, ...PATTERN_GROUPS.map(g => ({ id: g.id, label: g.label, n: PRESETS.filter(p => groupOf(p.id) === g.id).length }))];
   return (
     <>
-      <Head title="Patterns" tools={<button className="btn soft small" onClick={() => useThread.getState().setMode('patterns')}>Open the pattern maker</button>} />
-      <Grid>
-        {PRESETS.map(p => (
-          <PatternTile key={p.id} id={p.id} label={p.label} />
-        ))}
-      </Grid>
+      <Head title="Patterns" />
+      <FilterBar
+        label="Show"
+        options={options}
+        value={filter}
+        onPick={id => useGallery.getState().go(id === 'all' ? 'patterns' : `patterns:${id}`)}
+        right={
+          <button className="btn soft small" onClick={() => useThread.getState().setMode('patterns')} data-testid="open-pattern-maker">
+            Open the pattern maker
+          </button>
+        }
+        testid="pat-filter"
+      />
+      {PATTERN_GROUPS.filter(g => filter === 'all' || filter === g.id).map(g => (
+        <Part key={g.id} title={g.label} note={g.note} all={filter === 'all'}>
+          <div className="gl-grid">
+            {PRESETS.filter(p => groupOf(p.id) === g.id).map(p => (
+              <PatternTile key={p.id} id={p.id} label={p.label} />
+            ))}
+          </div>
+        </Part>
+      ))}
     </>
   );
 }
@@ -523,52 +615,64 @@ function SceneTile({ sc, note }: { sc: Scene; note?: string }) {
   );
 }
 
-/** The figures, filtered from the top: all of the library by category, your own, or one category; and a search across names and tags. */
+const FIGURE_NOTE: Record<string, string> = {
+  data: 'Charts and data in line art.',
+  options: 'Options: strikes, payoffs, expiries.',
+  tech: 'How it works: accounts, orders, the exchange.',
+  brand: 'From the brand book, and the motion system’s circles.',
+  mine: 'Figures you made or changed.',
+};
+
+/** The figures: all of the library by category, your own, or one category; and a search across names and tags. */
 function Figures({ cat }: { cat: string | null }) {
   const scenes = useStore(s => s.scenes);
-  const [filter, setFilter] = useState<string>(cat ?? 'all');
+  const filter = cat && (cat === 'mine' || CATEGORIES.some(c => c.id === cat)) ? cat : 'all';
   const [q, setQ] = useState('');
-  useEffect(() => setFilter(cat ?? 'all'), [cat]);
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const hit = (text: string) => words.every(w => text.toLowerCase().includes(w));
   const mine = [...scenes].sort((a, b) => a.name.localeCompare(b.name)).filter(sc => hit(sc.name));
-  const chips = [{ id: 'all', label: 'All' }, ...CATEGORIES.map(c => ({ id: c.id as string, label: c.label })), { id: 'mine', label: 'My figures' }];
+  const options: FilterOption<string>[] = [
+    { id: 'all', label: 'All', n: LIBRARY.length },
+    ...CATEGORIES.map(c => ({ id: c.id as string, label: c.label, n: LIBRARY.filter(it => it.category === c.id).length })),
+    { id: 'mine', label: 'My figures', n: scenes.length },
+  ];
   const cats = filter === 'all' ? CATEGORIES : CATEGORIES.filter(c => c.id === filter);
   const shown = (c: (typeof CATEGORIES)[number]) => LIBRARY.filter(it => it.category === c.id && hit(`${it.title} ${it.tags.join(' ')}`));
   const none = filter === 'mine' ? !mine.length : cats.every(c => !shown(c).length);
   return (
     <>
       <Head title="Figures" />
-      <div className="gl-filter">
-        <div className="gl-chips" role="radiogroup" aria-label="Show">
-          {chips.map(c => (
-            <button key={c.id} className={filter === c.id ? 'on' : ''} role="radio" aria-checked={filter === c.id} onClick={() => setFilter(c.id)} data-testid={`fig-filter-${c.id}`}>
-              {c.label}
-              <span className="n">{c.id === 'all' ? LIBRARY.length : c.id === 'mine' ? scenes.length : LIBRARY.filter(it => it.category === c.id).length}</span>
-            </button>
-          ))}
-        </div>
-        <input className="text gl-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search: globe, margin, chart…" aria-label="Search the figures" data-testid="fig-search" />
-      </div>
+      <FilterBar
+        label="Show"
+        options={options}
+        value={filter}
+        onPick={id => useGallery.getState().go(id === 'all' ? 'figures' : `figures:${id}`)}
+        right={<input className="text gl-search" type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Search: globe, margin, chart…" aria-label="Search the figures" data-testid="fig-search" />}
+        testid="fig-filter"
+      />
       {filter === 'mine' ? (
-        <Grid>
-          {mine.map(sc => (
-            <SceneTile key={sc.id} sc={sc} />
-          ))}
-        </Grid>
+        <Part title="My figures" note={FIGURE_NOTE.mine} all={false}>
+          <div className="gl-grid">
+            {mine.map(sc => (
+              <SceneTile key={sc.id} sc={sc} />
+            ))}
+          </div>
+        </Part>
       ) : (
         cats.map(c => {
           const list = shown(c);
           return list.length ? (
-            <Grid key={c.id} title={filter === 'all' ? c.label : undefined}>
-              {list.map(it => (
-                <LibTile key={it.id} id={it.id} title={it.title} />
-              ))}
-            </Grid>
+            <Part key={c.id} title={c.label} note={FIGURE_NOTE[c.id]} all={filter === 'all'}>
+              <div className="gl-grid">
+                {list.map(it => (
+                  <LibTile key={it.id} id={it.id} title={it.title} />
+                ))}
+              </div>
+            </Part>
           ) : null;
         })
       )}
-      {none && <p className="gl-none">No figures match “{q}”.</p>}
+      {none && <p className="gl-none">{q ? `No figures match “${q}”.` : 'None yet.'}</p>}
     </>
   );
 }
@@ -638,17 +742,35 @@ function RecentTile({ item }: { item: RecentItem }) {
   );
 }
 
-function Recent() {
+const RECENT_KINDS: { id: RecentItem['kind']; label: string }[] = [
+  { id: 'post', label: 'Posts' },
+  { id: 'thread', label: 'Threads' },
+  { id: 'pattern', label: 'Patterns' },
+  { id: 'figure', label: 'Figures' },
+];
+
+function Recent({ part }: { part: string | null }) {
   const items = useRecent(s => s.items);
+  const filter = RECENT_KINDS.some(k => k.id === part) ? (part as RecentItem['kind']) : 'all';
+  const options: FilterOption<RecentItem['kind'] | 'all'>[] = [{ id: 'all', label: 'All', n: items.length }, ...RECENT_KINDS.map(k => ({ id: k.id, label: k.label, n: items.filter(it => it.kind === k.id).length }))];
+  const shown = filter === 'all' ? items : items.filter(it => it.kind === filter);
   return (
     <>
       <Head title="Recent" />
       {items.length ? (
-        <div className="gl-grid">
-          {items.map(it => (
-            <RecentTile key={`${it.kind}:${it.id}`} item={it} />
-          ))}
-        </div>
+        <>
+          <FilterBar label="Show" options={options} value={filter} onPick={id => useGallery.getState().go(id === 'all' ? 'recent' : `recent:${id}`)} testid="recent-filter" />
+          <p className="gl-partnote">Everything you worked on, newest first.</p>
+          {shown.length ? (
+            <div className="gl-grid">
+              {shown.map(it => (
+                <RecentTile key={`${it.kind}:${it.id}`} item={it} />
+              ))}
+            </div>
+          ) : (
+            <p className="gl-none">None yet.</p>
+          )}
+        </>
       ) : (
         <div className="gl-empty">
           <p>Nothing yet. What you make shows here, newest first.</p>
@@ -695,10 +817,10 @@ export function Gallery() {
             </button>
           </div>
         )}
-        {root === 'recent' && <Recent />}
+        {root === 'recent' && <Recent part={part ?? null} />}
         {root === 'posts' && <Posts shelf={(part as Shelf) ?? null} />}
         {root === 'threads' && <Threads part={part ?? null} />}
-        {root === 'patterns' && <Patterns />}
+        {root === 'patterns' && <Patterns part={part ?? null} />}
         {root === 'figures' && <Figures cat={part ?? null} />}
       </main>
     </div>

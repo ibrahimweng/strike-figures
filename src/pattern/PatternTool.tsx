@@ -497,6 +497,11 @@ export function PatternTool() {
       </main>
 
       <aside className="tp-side card" data-testid="pattern-side">
+        {/* every panel opens with what it edits (the interface rule) */}
+        <div className="head">
+          <h2>Pattern</h2>
+          <span className="sub">{PATTERN_SIZES[size].title}</span>
+        </div>
         <Section title="Artboard">
           <Group label="Size">
             <select className="select" value={size} onChange={e => setSize(e.target.value as PatternSize)} data-testid="pattern-size">

@@ -5,6 +5,7 @@
    be applied, dismissed or turned off. Everything copies or downloads ready
    to post. */
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { create } from 'zustand';
 import { copyImage, download, videoSupport } from '../anim/encode';
 import { libraryScene } from '../library';
 import { useStore } from '../model/store';
@@ -1597,6 +1598,9 @@ function useAdvice(thread: Thread, post: Post, index: number, layout: CardLayout
 /* ---------- the whole tool ---------- */
 
 /** Actions for the top bar. */
+/** The post editor's one main action (download this post), shown at the top right of the bar like every editor's (the interface rule). */
+const useMainAction = create<{ label: string; title: string; disabled: boolean; run: (() => void) | null }>(() => ({ label: 'Download PNG', title: '', disabled: false, run: null }));
+
 export function ThreadActions() {
   const thread = useThread(s => s.thread);
   const [note, setNote] = useState<string | null>(null);
@@ -1607,9 +1611,15 @@ export function ThreadActions() {
     return () => clearTimeout(t);
   }, [note]);
   const posts = thread.kind === 'posts';
+  const main = useMainAction();
   return (
     <div className="tp-actions-top">
       {note && <span className="tp-top-note">{note}</span>}
+      {posts && main.run && (
+        <button className="btn primary" onClick={main.run} disabled={main.disabled} title={main.title} data-testid="download">
+          <IconDownload /> {main.label}
+        </button>
+      )}
       {!posts && (
         <button
           className="btn soft"
@@ -1862,6 +1872,16 @@ export function ThreadTool() {
   };
 
   const saveMain = () => (moving && video !== null ? saveVideo() : savePng());
+  /* the main action sits at the top right (ThreadActions); with a thread, that is Download all, and this post's download is an ordinary button here */
+  const mainLabel = `Download ${moving && video !== null ? (video === 'webm' ? 'WebM' : 'MP4') : 'PNG'}`;
+  const dims = CARD_SIZES[sizeOfPost(thread, post)];
+  const mainTitle = moving ? 'A video of the card, looping once' : `${dims.width}×${dims.height} PNG`;
+  const saveRef = useRef(saveMain);
+  saveRef.current = saveMain;
+  useEffect(() => {
+    useMainAction.setState({ label: mainLabel, title: mainTitle, disabled: busy, run: () => saveRef.current() });
+  }, [mainLabel, mainTitle, busy]);
+  useEffect(() => () => useMainAction.setState({ run: null }), []);
   return (
     <div className={`tp${category === 'thread' ? '' : ' solo'}`} data-testid="thread-tool">
       {/* the post list is for building a thread; a single post opens from the gallery and goes back to it */}
@@ -1879,15 +1899,11 @@ export function ThreadTool() {
                 <span className="tp-sep" />
               </>
             )}
-            <button
-              className="btn primary"
-              onClick={saveMain}
-              disabled={busy}
-              data-testid="download"
-              title={moving ? 'A video of the card, looping once' : `${CARD_SIZES[sizeOfPost(thread, post)].width}×${CARD_SIZES[sizeOfPost(thread, post)].height} PNG`}
-            >
-              <IconDownload /> Download {moving && video !== null ? (video === 'webm' ? 'WebM' : 'MP4') : 'PNG'}
-            </button>
+            {category === 'thread' && (
+              <button className="btn soft" onClick={saveMain} disabled={busy} data-testid="download" title={mainTitle}>
+                <IconDownload /> {mainLabel}
+              </button>
+            )}
             <button className="btn soft" onClick={copyPostImage} disabled={busy} data-testid="copy-image" title="Copy the card as a picture">
               <IconImage /> Copy image
             </button>

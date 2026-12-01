@@ -19,8 +19,7 @@ Strike is an options exchange that never closes. Its design is precise and plain
 - **Tone:** lead with the fact (one number beats one adjective); keep it short and exact (plain words, correct terms); pair benefit with risk (name the risk in the same sentence or the next).
 - **Use:** options exchange, self-custodial, margin account, underlying, listed options, expiry. **Avoid:** "24/7", "revolutionary", "guaranteed", "safe", "unforgettable", exclamation marks, emoji.
 - **Mechanics:** sentence case for every heading; US spelling (color, center, gray); numbers as digits with units (168 hours, 20:00 ET); write Strike, never STRIKE (capitals are the logo only).
-- **Facts:** open 168 hours a week, against about 32.5 for listed options; about 80 underlyings; a daily expiry at 20:00 ET plus weeklies and monthlies; European style, cash-settled.
-- **Custody:** "No key at Strike can move your funds." Always add what is still trusted: settlement prints, prices on market orders, liquidation prices, and the attesters, run by Strike today.
+- **Facts and custody:** use only the facts and the custody wording in words.md, word for word.
 - **Risk line:** "Options involve risk. Closed beta, invite required." In page and email footers, every ad and the last post of a trading thread, with strikelabs.app/risk where there's room. Never target the US or sanctioned regions.
 
 ## Color
@@ -41,42 +40,45 @@ Strike is an options exchange that never closes. Its design is precise and plain
 - Titles reach 7:1 contrast, body text 4.5:1. Profit and loss carry a sign or an arrow.
 
 ## Backgrounds
-Strike is dark: about 80% of a screen is the darkest background; the lighter one only separates parts.
-- **Websites:** page #090B0A; alternate sections and cards #0F1110.
-- **Apps and tools:** #0C0C0C modules on a #2E2E2E frame seen only in the thin gaps. Raised controls #161616, hover #202020.
-- **Posters, social cards, illustrations:** #0C0C0C (posters also light gray, mint or the green gradient).
-- No other backgrounds, gradients or textures. Light layouts only when asked.
+Strike is dark: about 80% of a screen is the darkest background. Websites #090B0A with #0F1110 sections; apps and tools #0C0C0C modules on a #2E2E2E frame, controls #161616, hover #202020; posters, cards, illustrations #0C0C0C (posters also light gray, mint or the green gradient). No other backgrounds, gradients or textures; light only when asked.
 
 ## Type
 - **Geist** for everything. Weights: Light, Regular, Medium, SemiBold. Use as few styles as possible; set type flush left; no orphans or widows.
 - **The main title is never more than 2 lines.** Shorten the words before you shrink the type. Headings Geist Medium; body Geist Regular.
-- Line height and tracking by size: up to 14 px 135%, +1% · 15–24 px 130%, 0 · 25–44 px 120%, −1% · 45–79 px 100%, −2% · 80 px+ 90%, −3%. Slides and posters at 1920: H1 120, H2 72, H3 42, body 18.
+- Line height and tracking tighten as type grows (see type.md).
 - Body lines 45–75 characters. Tabular figures for numbers in tables and prices. Round bullets (•).
-- Geist Mono: code, wallet addresses, order books; small capitals for poster details. Geist Pixel Circle: large display type and numbers on posters only. Ciburial: the wordmark, in the logo files only. Fallback: Arial.
+- Geist Mono for code, addresses and poster details; Geist Pixel Circle for big poster numbers only. Fallback: Arial.
 
 ## Logo
 - **3D on screens** (app, web, social, slides): 3D green mark with white STRIKE on dark; 3D black on light and on mint. **Flat for print and merch**, and on screen under 32 px. On photos always white: flat on busy images, 3D on soft ones.
-- Sizes: 3D at least 32 px; flat at least 16 px on screen, 8 mm in print, 12 mm screen print, 35 mm embroidery; lockup at least 20 px tall. Never wider than a third of the layout.
+- Sizes: 3D at least 32 px; flat at least 16 px on screen (print sizes in logo.md); lockup at least 20 px tall. Never wider than a third of the layout.
 - Clear space: the width of the S in the STRIKE wordmark on every side. Never on flat green in UI.
-- Never recolor, outline, add effects, stretch, rotate, separate the layers or redraw it; use the files. One logo per layout, in a corner.
-- No official sub-brands. Build a lockup only when asked, with the lockup script or logo.md's proportions.
+- Never recolor, outline, add effects, stretch, rotate, separate the layers or redraw it, not even inside a drawing: use the files. One logo per layout, in a corner, with nothing small (a label, a caption) right under it.
 
 ## Layout and UI
 - Posters, cards and illustrations sit on a 50 px grid. Spacing elsewhere: 4, 8, 12, 16, 24, 32, 48, 64, 96, 128.
 - Corners: 6 px small controls, 8 px buttons and inputs, 12 px cards, full for pills.
-- One primary button per view: green with ground text. Focus rings are green. Every control has hover, active, disabled, loading and error states.
+- One primary button per view, green with ground text, at the right of the top bar. Focus rings are green. Every control has hover, active, disabled, loading and error states.
+- **Same thing, same look, same place.** A list has one filter bar: chips on the left choose what shows (All first, each with its count); switches (size, platform), search and the page's action sit on the right. Menu sub-items are those chips, by the same names.
+- Selected looks the same everywhere (switch, chip, tab, tile): ink text on a raised fill. Green never marks a selection.
+- Panels open with what they edit; one section header style, labels above fields, help under them.
 - Leave room: fewer elements, aligned to the grid.
 
 ## Illustration and motion
 - Line art, flat by default or 2:1 isometric for depth, never the logo files or a solid block, and quieter than its title. Grays with one green focus; faces hide what's behind; dashed means "not real yet"; dots carry tone. A partial fill is fine when it adds contrast or meaning.
 - Lines 1 px at every size; nodes 10 px (large) or 20 px (small) on the 50 px grid. Never tiny: no text under 12 px.
-- Labels: Geist, a ticker in Medium over its value in Regular ("AMD" / "IV 106.2%").
 - Motion is calm: one thing moves at a time and returns to rest. No bounce, no flashing.
 - Shapes **gather** with cubic-bezier(0.55, 0, 0.85, 0), 400 ms, **release** with cubic-bezier(0.15, 1, 0.6, 1), 320 ms, then rest 280 ms (a 1 s loop). Plain UI: cubic-bezier(0.2, 0, 0, 1), 120–200 ms.
-- Circle compositions: five equal circles, three over two, touching. One grows (up to 2×) as the others shrink, always passing back through the five equal circles.
+- Circle compositions: five equal touching circles; one grows as the others shrink (illustration-motion.md).
+- **Drawings are whole:** never cut by a box or the edge, clear of the logo and the words; one that only sets the scene is set back and unlabeled.
+- **Coins for new tokens:** the same coins stacked face to face, the front one turned up and right with the token's logo (from its file) in green, the others fading to 20%.
+
+## Posts and posters
+- No underlined words. Dot patterns only behind words alone. No stray marks or noise.
+- Profile headers carry the title only; a chart on one has no text.
 
 ## Before you hand it over
-Check: dark unless asked · backgrounds from the set · nothing said twice · verbal brand, US spelling · illustrations lined, quieter than titles · nothing tiny · Geist only · title ≤ 2 lines · contrast · no white on flat green · ≤ 5% green · logo version right for the medium and ground · nothing invented · USDC unless told otherwise · risk line where needed. Keep your own reply short and direct.
+Check: dark unless asked · logo from the files · nothing said twice · drawings lined, whole, quieter than titles · nothing tiny · Geist only · title ≤ 2 lines · contrast · ≤ 5% green, never on a selection · nothing invented · USDC unless told · risk line where needed. Keep your reply short.
 
 ## Files
 Paths are relative to the project's root. Open the rule file for the work in hand before you start.

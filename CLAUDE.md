@@ -18,6 +18,16 @@ Standing rules for anyone (person or AI) changing this repo. They come from the 
 ## Type on posters
 - Never underline text: no rules, bars or progress lines under labels or words.
 
+## The interface: same thing, same look, same place
+The tool follows the interface patterns in `skill/source/rules/layout-ui.md`; keep them when adding a page, panel or control.
+- **Filters:** every gallery page uses `FilterBar` (src/gallery/Gallery.tsx): chips on the left (All first, each with its count), switches, search and the page's one action on the right. Each part is a `Part` (heading and one-line note with everything shown; the note alone when filtered). The menu's flyout items are the page's chips, by the same names, and pick that chip.
+- **Choosing:** a switch (`.seg`, `.tp-seg-mini`, `.gl-sizes`) for two to five settings; chips (`.chip`) for more; filter chips (`.gl-chips`) for what a list shows, in the gallery and in editor side lists alike.
+- **Selected looks the same everywhere:** ink text on a raised fill with a 1 px line (the shared block at the end of `src/ui/styles.css`). Green is only for the view's one main action, focus rings, switches that are on, and the design itself.
+- **Panels:** a title row first (what it edits, a small note on the right), then `Section`s; labels above fields, help in gray under them.
+- **Actions:** the one green action is at the right of the top bar in every editor (Download, Use on a post, Export); the rest are soft buttons, those for the thing shown in the bar under it.
+- Before adding a new control, use one of these; if none fits, ask.
+
 ## Checking work
 - After every change to how posts look, render the templates at 4:5, 1:1 and 16:9 and look at them: contrast (the headline first), balance, nothing cut, nothing overlapping, no noise.
+- After every change to the interface, screenshot each gallery page and each editor and compare them: the same filter bar, the same selected look, the same panel title row, the one green action in the same place.
 - Run `npx tsc --noEmit`, `npx vitest run`, `npx vite build`, and for skill changes `npm run skill:build` and `npm --prefix skill test`.
