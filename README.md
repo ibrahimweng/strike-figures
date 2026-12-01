@@ -76,7 +76,7 @@ Switch the top bar to **Thread**. Pick **Posts** (single posts) or **Thread** (o
 6. **Tips** sit in a badge on the card: what could read better or breaks a brand rule. Apply them, dismiss them, or turn them off.
 7. **Download** gives a PNG, or an MP4 when the post moves; **More** has the other formats. **Try another look** sits beside it.
 
-Posts follow a poster system, always on black: the logo top left, the picture in the middle, the headline at the foot, sized by how many words it has. Screenshots fill the card edge to edge; a drawing that only sets the scene sits dark and runs off the right edge. Small mono details sit top right when the words stand alone, and at the foot otherwise (off by default). Dot patterns go only behind words alone. The brand book's layouts (big number, tagline, split, card, cover) are in the Layout menu. Everything saves as you go, in your browser.
+Posts follow a poster system, always on black: the logo top left, the picture in the middle, the headline at the foot, sized by how many words it has. Screenshots fill the card edge to edge. Drawings, charts and diagrams are Strike line art (outlines, one green focus in lines and dots, no solid fills), always whole; a drawing that only sets the scene is set back. Diagrams that show Strike use the logo file itself. Small mono details sit top right when the words stand alone, and at the foot otherwise (off by default). Dot patterns go only behind words alone. The brand book's layouts (big number, tagline, split, card, cover) are in the Layout menu. Everything saves as you go, in your browser. Standing rules for changing the tool are in `CLAUDE.md`.
 
 ## Making dot patterns
 

@@ -15,7 +15,8 @@
 - [ ] Posts: the size fits the picture; the headline is the biggest thing; one picture at most; the logo has clear space (the mark alone when tight)
 - [ ] Posts in the poster system: on black, lockup top left, the picture large in the middle (screenshots edge to edge, scene-setting drawings dark and off the right edge), a plain headline sized by its length with the sub under it; mono details top right only on words alone; one accent, in the data
 - [ ] Dot patterns only behind words alone, quiet (dark gray on black, very light gray on white) and clear of the words and the logo; charts with one mark in green and a source line
-- [ ] Illustrations are line art (flat or 2:1), 1 px lines, never the logo or a solid block, and quieter than their titles; nothing tiny (no text under 12 px)
+- [ ] Illustrations, charts and diagrams are line art (outlines, faces in the ground color, one green focus in lines and dots; no solid fills), whole (never cut), quieter than their titles; nothing tiny (no text under 12 px)
+- [ ] The logo is always the file, never redrawn, inside illustrations too
 - [ ] Nothing repeats: each action, label and message appears once; nothing contradicts
 - [ ] Motion uses gather (ease-in, 400 ms) and release (ease-out, 320 ms), or the UI ease for plain UI
 - [ ] Your reply to the user is short and direct

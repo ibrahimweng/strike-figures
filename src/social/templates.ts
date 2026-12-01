@@ -21,7 +21,7 @@ export interface Template {
 
 export const LAYOUT_OPTIONS: { value: PostLayout; label: string; title: string }[] = [
   { value: 'poster', label: 'Data poster', title: 'The logo and details at the top, your chart or picture in the middle, the headline at the foot' },
-  { value: 'quiet', label: 'Quiet', title: 'The logo and a short headline centered at the top, open space, one small mark' },
+  { value: 'quiet', label: 'Quiet', title: 'The logo and a short headline centered at the top, open space below' },
   { value: 'product', label: 'Product', title: 'A row of details across the top, the headline, then the product drawn below' },
   { value: 'standard', label: 'Standard', title: 'Words and picture side by side or stacked, logo at the foot' },
   { value: 'tagline', label: 'Tagline', title: 'The picture fills the top; the logo above the words at the foot (brand book 4.9)' },
@@ -63,9 +63,9 @@ export const TEMPLATES: Template[] = [
     id: 'poster-dots',
     group: 'poster',
     ref: '',
-    label: 'Data poster, dotted drawing',
-    note: 'Any illustration, redrawn in dots.',
-    post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'drawn-mark' }, figureStyle: 'dots', headline: 'Options on every market, every hour.', sub: 'Stocks, indices, crypto and compute, on one exchange.', eyebrow: '', details: '', pattern: null },
+    label: 'Data poster, drawing',
+    note: 'Any illustration, whole, set back behind the words.',
+    post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'rising-blocks' }, figureStyle: 'lines', headline: 'Options on every market, every hour.', sub: 'Stocks, indices, crypto and compute, on one exchange.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'new-token',
@@ -79,9 +79,9 @@ export const TEMPLATES: Template[] = [
     id: 'new-token-dots',
     group: 'poster',
     ref: '',
-    label: 'New token, in dots',
-    note: 'The same coin, drawn in halftone dots, the headline centered.',
-    post: { layout: 'poster', side: 'right', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'dots', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: 'Calls and puts, settled in USDC, open every hour.', eyebrow: '', details: '', pattern: null },
+    label: 'New token, centered',
+    note: 'The same coin, the headline centered under it.',
+    post: { layout: 'poster', side: 'right', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: 'Calls and puts, settled in USDC, open every hour.', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'poster-words',
@@ -96,7 +96,7 @@ export const TEMPLATES: Template[] = [
     group: 'poster',
     ref: '',
     label: 'Quiet',
-    note: 'A short line, open space, one mark.',
+    note: 'A short line over a quiet dot pattern.',
     post: { layout: 'quiet', ground: 'dark', visual: 'none', headline: 'From signup to trade in minutes', sub: '', eyebrow: '', details: '', pattern: presetSpec('rings') },
   },
   {
@@ -105,7 +105,7 @@ export const TEMPLATES: Template[] = [
     ref: '',
     label: 'Quiet, statement',
     note: 'One sentence, set large, and room to breathe.',
-    post: { layout: 'quiet', side: 'right', ground: 'dark', visual: 'none', headline: 'Strike finds the trade among a thousand charts', sub: '', eyebrow: '', details: '', pattern: null },
+    post: { layout: 'quiet', side: 'right', ground: 'dark', visual: 'none', headline: 'Strike finds the trade among a thousand charts', sub: '', eyebrow: '', details: '', pattern: presetSpec('discs') },
   },
   {
     id: 'quiet-burst',

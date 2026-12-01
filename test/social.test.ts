@@ -195,7 +195,9 @@ describe('card layout', () => {
                   for (const pic of [L.panel, L.card ? null : L.frame]) if (pic) for (const w of words) expect(overlaps(w, pic), `${where} words/picture`).toBe(false);
                   const foot = occupied({ ...L, panel: null, frame: null, eyebrow: null, headline: null, sub: null, big: null });
                   for (const a of foot) for (const w of words) expect(overlaps(a, w), `${where} foot/words`).toBe(false);
-                  if (L.figureClip) for (const w of words) expect(overlaps(w, L.figureClip), `${where} figure/words`).toBe(false);
+                  /* a drawing keeps off the words: its clip when it is clipped, else the area it is fitted into (whole drawings are not clipped) */
+                  const figBox = L.figureClip && (L.figureClip.w < L.width || L.figureClip.h < L.height) ? L.figureClip : L.figureArea;
+                  if (figBox) for (const w of words) expect(overlaps(w, figBox), `${where} figure/words`).toBe(false);
                   /* a chart or diagram drawn straight on the ground keeps off the words, the details and the logo */
                   if (L.chartArea && !L.chartGhost && layout !== 'hero' && layout !== 'split') {
                     for (const w of occupied({ ...L, panel: null, frame: null })) expect(overlaps(w, L.chartArea), `${where} chart/words`).toBe(false);

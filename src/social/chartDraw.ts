@@ -3,7 +3,7 @@
    hold, and fall away at the very end so the loop starts clean. Still cards
    draw t = null: everything in place. */
 import { type ChartSpec, formatValue, highlightOf } from './chart';
-import { drawDiagram, isDiagram, type DiagramInk } from './diagrams';
+import { dotsIn, drawDiagram, isDiagram, type DiagramInk } from './diagrams';
 import type { Palette, Rect } from './layout';
 
 const SANS = '"Geist Variable", ui-sans-serif, system-ui, sans-serif';
@@ -29,20 +29,26 @@ export interface ChartInk {
   hlText: string;
   axis: string;
   panel: string;
+  /* the illustration line tiers: subject, support, background; and the ground, which every face is */
+  line1: string;
+  line2: string;
+  line3: string;
+  ground: string;
 }
 
 /** The colors a diagram draws in on this ground. */
-export function diagramInk(pal: Palette, greenPanel: boolean): DiagramInk {
-  if (greenPanel || pal.gradient) return { text: '#FFFFFF', muted: 'rgba(255,255,255,0.82)', line: 'rgba(255,255,255,0.4)', hl: '#0C0C0C', onHl: '#FFFFFF', card: 'rgba(255,255,255,0.12)', ground: greenPanel ? '#10B981' : '#10B981' };
-  if (pal.text === '#0C0C0C') return { text: '#0C0C0C', muted: '#4A4D52', line: '#B8BBC2', hl: '#047857', onHl: '#FFFFFF', card: '#FFFFFF', ground: pal.ground };
-  return { text: '#F9F9F9', muted: '#B3B3B3', line: pal.ground === '#04211A' ? '#2D5A4B' : '#45484F', hl: '#10B981', onHl: '#0C0C0C', card: pal.ground === '#04211A' ? '#082A21' : '#141416', ground: pal.ground };
+export function diagramInk(pal: Palette, greenPanel: boolean, mark: CanvasImageSource | null = null): DiagramInk {
+  /* line art: faces are the ground (card = ground), lines in grays, one green */
+  if (greenPanel || pal.gradient) return { text: '#FFFFFF', muted: 'rgba(255,255,255,0.82)', line: 'rgba(255,255,255,0.4)', hl: '#0C0C0C', onHl: '#FFFFFF', card: '#10B981', ground: '#10B981', mark };
+  if (pal.text === '#0C0C0C') return { text: '#0C0C0C', muted: '#4A4D52', line: '#B8BBC2', hl: '#047857', onHl: '#FFFFFF', card: pal.ground, ground: pal.ground, mark };
+  return { text: '#F9F9F9', muted: '#B3B3B3', line: pal.ground === '#04211A' ? '#2D5A4B' : '#45484F', hl: '#10B981', onHl: '#0C0C0C', card: pal.ground, ground: pal.ground, mark };
 }
 
 export function chartInk(pal: Palette, greenPanel: boolean): ChartInk {
   if (greenPanel || pal.gradient)
-    return { text: '#FFFFFF', muted: 'rgba(255,255,255,0.78)', mark: 'rgba(255,255,255,0.34)', hl: '#FFFFFF', hlText: '#FFFFFF', axis: 'rgba(255,255,255,0.4)', panel: '#10B981' };
-  if (pal.text === '#0C0C0C') return { text: '#0C0C0C', muted: '#6B6F76', mark: '#C9CBD0', hl: '#10B981', hlText: '#047857', axis: 'rgba(12,12,12,0.22)', panel: pal.panel };
-  return { text: '#F9F9F9', muted: '#8A8F98', mark: '#3B3E44', hl: '#10B981', hlText: '#10B981', axis: 'rgba(255,255,255,0.2)', panel: pal.panel };
+    return { text: '#FFFFFF', muted: 'rgba(255,255,255,0.78)', mark: 'rgba(255,255,255,0.34)', hl: '#FFFFFF', hlText: '#FFFFFF', axis: 'rgba(255,255,255,0.4)', panel: '#10B981', line1: '#FFFFFF', line2: 'rgba(255,255,255,0.62)', line3: 'rgba(255,255,255,0.3)', ground: '#10B981' };
+  if (pal.text === '#0C0C0C') return { text: '#0C0C0C', muted: '#6B6F76', mark: '#C9CBD0', hl: '#10B981', hlText: '#047857', axis: 'rgba(12,12,12,0.22)', panel: pal.panel, line1: '#2E3036', line2: '#9BA0A8', line3: '#D3D5D9', ground: pal.ground };
+  return { text: '#F9F9F9', muted: '#8A8F98', mark: '#3B3E44', hl: '#10B981', hlText: '#10B981', axis: 'rgba(255,255,255,0.2)', panel: pal.panel, line1: '#D0D6E0', line2: '#62666D', line3: '#3E3E44', ground: pal.ground };
 }
 
 function font(ctx: CanvasRenderingContext2D, weight: number, size: number, family = SANS, tracking = size >= 80 ? -0.03 : size >= 45 ? -0.02 : size >= 25 ? -0.01 : 0) {
@@ -64,18 +70,6 @@ function tag(ctx: CanvasRenderingContext2D, ink: ChartInk, label: string, value:
   font(ctx, 400, Math.round(size * 0.92));
   ctx.fillStyle = on ? ink.hlText : ink.muted;
   text(ctx, value, x, y + size * 1.15, align);
-}
-
-/** Dots filling a rectangle, for dotted marks. */
-function dotRect(ctx: CanvasRenderingContext2D, r: Rect, step: number) {
-  const rad = step * 0.34;
-  ctx.beginPath();
-  for (let y = r.y + r.h - step / 2; y >= r.y - 0.01; y -= step)
-    for (let x = r.x + step / 2; x <= r.x + r.w + 0.01; x += step) {
-      ctx.moveTo(x + rad, y);
-      ctx.arc(x, y, rad, 0, TAU);
-    }
-  ctx.fill();
 }
 
 /** An annular sector with the same gap on every side and rounded corners. */
@@ -147,6 +141,8 @@ export interface ChartOptions {
   hubGap?: number;
   /** the area runs off the card: keep text this far in from its sides */
   margin?: number;
+  /** the Strike mark from the logo files, for diagrams that show Strike */
+  mark?: CanvasImageSource | null;
 }
 
 /** Draw `c` into panel `P`. */
@@ -184,7 +180,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, c: ChartSpec, P: Rect, 
   const label = Math.round(Math.max(24, Math.min(32, P.w / 26)));
 
   if (isDiagram(c.kind)) {
-    drawDiagram(ctx, c, inner, diagramInk(pal, greenPanel), k, label, opts.margin ?? 0);
+    drawDiagram(ctx, c, inner, diagramInk(pal, greenPanel, opts.mark ?? null), k, label, opts.margin ?? 0);
     if (hasSource) {
       font(ctx, 400, srcSize, SANS, 0);
       ctx.fillStyle = ink.muted;
@@ -233,9 +229,23 @@ export function drawChart(ctx: CanvasRenderingContext2D, c: ChartSpec, P: Rect, 
         const grow = Math.max(0, Math.min(1, k * 1.4 - (i / n) * 0.4));
         const h = Math.max(0, (Math.max(0, r.value) / max) * plot.h * grow);
         const bar: Rect = { x: plot.x + i * slot + gap / 2, y: plot.y + plot.h - h, w: bw, h };
-        ctx.fillStyle = i === hl ? ink.hl : ink.mark;
-        if (c.dots) dotRect(ctx, bar, Math.max(8, Math.min(18, bw / 2.2)));
-        else ctx.fillRect(bar.x, bar.y, bar.w, bar.h);
+        /* line art: each bar an outline on the ground; the one that matters in green, its face dotted */
+        if (h > 0.5) {
+          const on = i === hl;
+          if (on || c.dots) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(bar.x, bar.y, bar.w, bar.h);
+            ctx.clip();
+            ctx.fillStyle = on ? ink.hl : ink.line2;
+            const st = Math.max(7, Math.min(14, bw / 4));
+            dotsIn(ctx, bar, st, st * 0.24);
+            ctx.restore();
+          }
+          ctx.strokeStyle = on ? ink.hl : ink.line2;
+          ctx.lineWidth = on ? 2 : thin ? 1 : 1.25;
+          ctx.strokeRect(bar.x + 0.5, bar.y + 0.5, Math.max(0, bar.w - 1), Math.max(0, bar.h - 1));
+        }
         /* labels: every one when they fit, else every other */
         const every = n > 10 ? 2 : 1;
         if (i % every === 0 || i === hl) {
@@ -280,28 +290,27 @@ export function drawChart(ctx: CanvasRenderingContext2D, c: ChartSpec, P: Rect, 
         ctx.lineTo(px(n - 1), plot.y + plot.h);
         ctx.closePath();
         ctx.clip();
-        ctx.fillStyle = ink.hl;
-        if (c.dots) {
-          ctx.globalAlpha = 0.9;
-          dotRect(ctx, { x: plot.x, y: plot.y, w: plot.w, h: plot.h }, 14);
-        } else {
-          ctx.globalAlpha = 0.2;
-          ctx.fillRect(plot.x, plot.y, plot.w, plot.h);
-        }
+        /* a dot-matrix area: tone in gray dots, never a solid fill */
+        ctx.fillStyle = c.dots ? ink.hl : ink.line2;
+        ctx.globalAlpha = c.dots ? 0.6 : 1;
+        dotsIn(ctx, { x: plot.x, y: plot.y, w: plot.w, h: plot.h }, 12, 1.9);
         ctx.restore();
       }
       ctx.strokeStyle = ink.hl;
-      ctx.lineWidth = 4;
+      ctx.lineWidth = 2.5;
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
       ctx.beginPath();
       vals.forEach((v, i) => (i ? ctx.lineTo(px(i), py(v)) : ctx.moveTo(px(i), py(v))));
       ctx.stroke();
-      ctx.fillStyle = ink.hl;
+      /* nodes: open circles on the ground; the one that matters filled */
       vals.forEach((v, i) => {
         ctx.beginPath();
-        ctx.arc(px(i), py(v), i === hl ? 9 : 5, 0, TAU);
+        ctx.arc(px(i), py(v), i === hl ? 8 : 5, 0, TAU);
+        ctx.fillStyle = i === hl ? ink.hl : ink.ground;
         ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.stroke();
       });
       ctx.restore();
       c.rows.forEach((r, i) => {
@@ -330,19 +339,30 @@ export function drawChart(ctx: CanvasRenderingContext2D, c: ChartSpec, P: Rect, 
       for (let i = 0; i < n; i++) {
         const r = R - stroke / 2 - i * (stroke + gap);
         if (r <= stroke) break;
-        ctx.lineWidth = stroke;
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = ink.axis;
-        ctx.globalAlpha = 0.5;
+        const on = i === hl;
+        /* line art: a 1 px track, the share as a band outlined on the ground, the one that matters dotted in green */
+        ctx.strokeStyle = ink.line3;
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, TAU);
         ctx.stroke();
-        ctx.globalAlpha = 1;
         const share = Math.max(0, Math.min(1, c.rows[i]!.value / total)) * k;
-        if (share > 0.001) {
-          ctx.strokeStyle = i === hl ? ink.hl : ink.mark === '#3B3E44' ? '#62666D' : ink.mark;
-          ctx.beginPath();
-          ctx.arc(cx, cy, r, -Math.PI / 2, -Math.PI / 2 + TAU * share);
+        if (share > 0.004) {
+          const a0 = -Math.PI / 2;
+          const a1 = a0 + TAU * Math.min(share, 0.9995);
+          sector(ctx, cx, cy, r - stroke / 2, r + stroke / 2, a0, a1, 0, Math.min(6, stroke / 3));
+          ctx.fillStyle = ink.ground;
+          ctx.fill();
+          if (on) {
+            ctx.save();
+            ctx.clip();
+            ctx.fillStyle = ink.hl;
+            dotsIn(ctx, { x: cx - r - stroke, y: cy - r - stroke, w: 2 * (r + stroke), h: 2 * (r + stroke) }, Math.max(6, stroke / 2.6), Math.max(1.2, stroke / 11));
+            ctx.restore();
+            sector(ctx, cx, cy, r - stroke / 2, r + stroke / 2, a0, a1, 0, Math.min(6, stroke / 3));
+          }
+          ctx.strokeStyle = on ? ink.hl : ink.line2;
+          ctx.lineWidth = on ? 1.75 : 1.25;
           ctx.stroke();
         }
       }
@@ -375,10 +395,6 @@ export function drawChart(ctx: CanvasRenderingContext2D, c: ChartSpec, P: Rect, 
       const gap = Math.max(8, R * 0.02);
       const step = TAU / n;
       const corner = Math.max(8, R * 0.035);
-      const light = ink.text === '#0C0C0C';
-      const green = ink.hl === '#FFFFFF';
-      const fill = green ? 'rgba(255,255,255,0.16)' : light ? '#E6E7EA' : '#232528';
-      const edge = green ? 'rgba(255,255,255,0.55)' : light ? '#B8BBC2' : '#4A4D52';
       /* each label fits inside its segment: on a small wheel the type steps down to fit, never spilling over the edges */
       const outer = (v: number) => r0 + (R - r0) * (0.46 + 0.54 * Math.sqrt(Math.max(0, v) / max));
       let fit = 1;
@@ -401,42 +417,41 @@ export function drawChart(ctx: CanvasRenderingContext2D, c: ChartSpec, P: Rect, 
         const r1 = r0 + (R - r0) * (0.46 + 0.54 * share) * (0.35 + 0.65 * grow);
         const a0 = -Math.PI / 2 + i * step;
         const a1 = a0 + step;
-        sector(ctx, cx, cy, r0, r1, a0, a1, gap, corner);
-        ctx.fillStyle = on ? (green ? '#FFFFFF' : ink.hl) : fill;
-        ctx.globalAlpha = grow > 0 ? 1 : 0;
-        ctx.fill();
-        if (!on) {
-          ctx.strokeStyle = edge;
-          ctx.lineWidth = 1.25;
-          ctx.stroke();
-          if (c.dots) {
-            ctx.save();
-            ctx.clip();
-            ctx.fillStyle = edge;
-            const sp = Math.max(9, R * 0.022);
-            for (let y = cy - r1; y <= cy + r1; y += sp)
-              for (let x = cx - r1; x <= cx + r1; x += sp) {
-                ctx.beginPath();
-                ctx.arc(x, y, sp * 0.16, 0, TAU);
-                ctx.fill();
-              }
-            ctx.restore();
-          }
-        }
-        ctx.globalAlpha = 1;
-        if (grow < 0.7) return;
+        if (grow <= 0) return;
         /* the ticker over its value, in the middle of the segment */
         const am = (a0 + a1) / 2;
         const rl = (r0 + r1) / 2 + lab * 0.2;
         const x = cx + Math.cos(am) * rl;
         const y = cy + Math.sin(am) * rl - lab * 0.45;
-        const onText = green ? '#047857' : '#0C0C0C';
+        const v = formatValue(c, row.value);
         font(ctx, 500, lab);
-        ctx.fillStyle = on ? onText : ink.text;
+        const tw1 = ctx.measureText(row.label).width;
+        font(ctx, 400, Math.round(lab * 0.9));
+        const tw = Math.max(tw1, ctx.measureText(v).width) + lab * 0.6;
+        const keep: Rect = { x: x - tw / 2, y: y - lab * 1.05, w: tw, h: lab * 2.55 };
+        /* line art: each segment an outline on the ground; the one that matters in green lines, its face dotted, clear behind its label */
+        sector(ctx, cx, cy, r0, r1, a0, a1, gap, corner);
+        ctx.fillStyle = ink.ground;
+        ctx.fill();
+        if (on || c.dots) {
+          ctx.save();
+          ctx.clip();
+          ctx.fillStyle = on ? ink.hl : ink.line3;
+          const sp = Math.max(9, R * 0.024);
+          dotsIn(ctx, { x: cx - r1, y: cy - r1, w: 2 * r1, h: 2 * r1 }, sp, sp * 0.2, grow > 0.7 ? [keep] : []);
+          ctx.restore();
+          sector(ctx, cx, cy, r0, r1, a0, a1, gap, corner);
+        }
+        ctx.strokeStyle = on ? ink.hl : ink.line2;
+        ctx.lineWidth = on ? 2 : 1.25;
+        ctx.stroke();
+        if (grow < 0.7) return;
+        font(ctx, 500, lab);
+        ctx.fillStyle = on ? ink.hlText : ink.text;
         text(ctx, row.label, x, y, 'center');
         font(ctx, 400, Math.round(lab * 0.9));
-        ctx.fillStyle = on ? onText : green ? 'rgba(255,255,255,0.86)' : light ? '#4A4D52' : '#B3B3B3';
-        text(ctx, formatValue(c, row.value), x, y + lab * 1.12, 'center');
+        ctx.fillStyle = on ? ink.hlText : ink.muted;
+        text(ctx, v, x, y + lab * 1.12, 'center');
       });
       break;
     }

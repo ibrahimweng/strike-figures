@@ -28,9 +28,23 @@ export interface DiagramInk {
   hl: string;
   /** text on the accent */
   onHl: string;
-  /** a card's fill */
+  /** a card's face: the ground, so line art stays line art */
   card: string;
   ground: string;
+  /** the Strike mark from the logo files (never drawn by hand); null while it loads */
+  mark: CanvasImageSource | null;
+}
+
+/** Dots filling the current clip: the one green focus, or tone. Skips the rects in `keep` (labels stay on a clear ground). */
+export function dotsIn(ctx: CanvasRenderingContext2D, box: Rect, step: number, rad: number, keep: Rect[] = []) {
+  ctx.beginPath();
+  for (let y = box.y + step / 2; y <= box.y + box.h; y += step)
+    for (let x = box.x + step / 2; x <= box.x + box.w; x += step) {
+      if (keep.some(r => x > r.x - rad && x < r.x + r.w + rad && y > r.y - rad && y < r.y + r.h + rad)) continue;
+      ctx.moveTo(x + rad, y);
+      ctx.arc(x, y, rad, 0, TAU);
+    }
+  ctx.fill();
 }
 
 /** A repeatable random number 0..1. */
@@ -62,14 +76,15 @@ function chip(ctx: CanvasRenderingContext2D, ink: DiagramInk, label: string, x: 
   const w = ctx.measureText(up(label)).width + size * 0.9;
   const h = size * 1.6;
   const x0 = align === 'center' ? x - w / 2 : x;
-  ctx.fillStyle = on ? ink.hl : ink.ground;
+  /* line art: a face in the ground color, a 1 px outline; the one that matters in green */
+  ctx.fillStyle = ink.ground;
   ctx.strokeStyle = on ? ink.hl : ink.line;
-  ctx.lineWidth = 1;
+  ctx.lineWidth = on ? 1.5 : 1;
   ctx.beginPath();
   ctx.rect(x0, y - h / 2, w, h);
   ctx.fill();
-  if (!on) ctx.stroke();
-  ctx.fillStyle = on ? ink.onHl : ink.text;
+  ctx.stroke();
+  ctx.fillStyle = on ? ink.hl : ink.text;
   say(ctx, up(label), x0 + size * 0.45, y + 0.5, 'left', 'middle');
   return w;
 }
@@ -318,31 +333,41 @@ function layers(ctx: CanvasRenderingContext2D, c: ChartSpec, A0: Rect, ink: Diag
     ctx.stroke();
   }
   ctx.setLineDash([]);
-  rows.forEach((row, i) => {
-    const on = i === hl;
+  const at = (i: number) => {
     const g = Math.max(0, Math.min(1, k * 1.5 - (i / n) * 0.4));
-    const y = y0 + gap * i + (1 - g) * 40;
-    ctx.globalAlpha = g;
-    /* the plane */
+    return { g, y: y0 + gap * i + (1 - g) * 40 };
+  };
+  const plane = (y: number) => {
     ctx.beginPath();
     ctx.moveTo(cx, y - h / 2);
     ctx.lineTo(cx + w / 2, y);
     ctx.lineTo(cx, y + h / 2);
     ctx.lineTo(cx - w / 2, y);
     ctx.closePath();
+  };
+  /* the planes, bottom first: each face is the ground, so a plane in front hides the one behind (line art, no fills) */
+  for (let i = n - 1; i >= 0; i--) {
+    const on = i === hl;
+    const { g, y } = at(i);
+    ctx.globalAlpha = g;
+    plane(y);
+    ctx.fillStyle = ink.ground;
+    ctx.fill();
     if (on) {
+      /* the one that matters: green dots on its face */
+      ctx.save();
+      plane(y);
+      ctx.clip();
       ctx.fillStyle = ink.hl;
-      ctx.globalAlpha = g * 0.22;
-      ctx.fill();
+      ctx.globalAlpha = g * 0.55;
+      dotsIn(ctx, { x: cx - w / 2, y: y - h / 2, w, h }, Math.max(9, w / 40), Math.max(1.4, w / 260));
+      ctx.restore();
       ctx.globalAlpha = g;
     }
-    ctx.strokeStyle = on ? ink.hl : ink.muted;
-    ctx.lineWidth = on ? 2 : 1.2;
-    ctx.stroke();
     /* its grid, faint */
     ctx.strokeStyle = on ? ink.hl : ink.line;
     ctx.lineWidth = 1;
-    ctx.globalAlpha = g * (on ? 0.45 : 1);
+    ctx.globalAlpha = g * (on ? 0.4 : 1);
     for (let s = 1; s < 4; s++) {
       const t = s / 4;
       ctx.beginPath();
@@ -353,16 +378,25 @@ function layers(ctx: CanvasRenderingContext2D, c: ChartSpec, A0: Rect, ink: Diag
       ctx.stroke();
     }
     ctx.globalAlpha = g;
-    /* the side label, with a tick to the plane's left corner */
+    plane(y);
+    ctx.strokeStyle = on ? ink.hl : ink.muted;
+    ctx.lineWidth = on ? 1.75 : 1.2;
+    ctx.stroke();
+  }
+  /* then the words, over every plane */
+  rows.forEach((row, i) => {
+    const on = i === hl;
+    const { g, y } = at(i);
+    ctx.globalAlpha = g;
     sans(ctx, 500, label * 0.85);
     ctx.fillStyle = on ? ink.hl : ink.text;
     say(ctx, row.label, A.x, y + label * 0.3);
     ctx.strokeStyle = ink.line;
+    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(A.x + sideW - 24, y);
     ctx.lineTo(cx - w / 2 - 6, y);
     ctx.stroke();
-    /* the chip, on the plane */
     if (row.note) chip(ctx, ink, row.note, cx + w * 0.08, y - h * 0.05, label * 0.72, on, 'center');
     ctx.globalAlpha = 1;
   });
@@ -420,17 +454,21 @@ function table(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: Diagra
 
 /* ---------- flow ---------- */
 
-function flow(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: DiagramInk, k: number, label: number) {
+function flow(ctx: CanvasRenderingContext2D, c: ChartSpec, A0: Rect, ink: DiagramInk, k: number, label: number) {
   const rows = c.rows.slice(0, 6);
   const n = rows.length;
   if (!n) return;
   const hl = highlightOf(c);
-  const size = Math.round(Math.max(label * 0.75, Math.min(label * 1.05, A.h / n / 3.6)));
-  const boxW = Math.min(A.w * 0.4, size * 14);
-  const boxH = Math.min(size * 3.4, (A.h - 20) / n - 18);
+  /* a supporting drawing, not the headline: it keeps to about three quarters of its space, centered */
+  const A: Rect = { x: A0.x, y: A0.y + A0.h * 0.11, w: A0.w * 0.92, h: A0.h * 0.78 };
+  const size = Math.round(Math.max(label * 0.7, Math.min(label * 0.95, A.h / n / 3.8)));
+  const boxW = Math.min(A.w * 0.36, size * 12);
+  const boxH = Math.min(size * 2.9, (A.h - 20) / n - 18);
   const step = (A.h - boxH) / Math.max(1, n - 1);
-  const hub = { x: A.x + A.w * 0.62, y: A.y + A.h / 2 };
-  const hubS = Math.min(150, A.h * 0.26, A.w * 0.16);
+  const hub = { x: A.x + A.w * 0.6, y: A.y + A.h / 2 };
+  const hubS = Math.min(96, A.h * 0.18, A.w * 0.12);
+  /* the logo's clear space: no line comes closer than this */
+  const clear = Math.round(hubS * 0.37);
   const busX = A.x + boxW + (hub.x - hubS / 2 - A.x - boxW) * 0.5;
   rows.forEach((row, i) => {
     const on = i === hl;
@@ -441,8 +479,7 @@ function flow(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: Diagram
     ctx.fillStyle = ink.card;
     ctx.lineWidth = on ? 2 : 1.2;
     ctx.beginPath();
-    ctx.roundRect?.(A.x, y, boxW, boxH, 8);
-    if (!ctx.roundRect) ctx.rect(A.x, y, boxW, boxH);
+    ctx.rect(A.x, y, boxW, boxH);
     ctx.fill();
     ctx.stroke();
     sans(ctx, 500, size);
@@ -463,35 +500,19 @@ function flow(ctx: CanvasRenderingContext2D, c: ChartSpec, A: Rect, ink: Diagram
     ctx.lineTo(A.x + boxW + (busX - A.x - boxW) * g, my);
     if (g > 0.99) {
       ctx.lineTo(busX, hub.y);
-      ctx.lineTo(hub.x - hubS / 2, hub.y);
+      ctx.lineTo(hub.x - hubS / 2 - clear, hub.y);
     }
     ctx.stroke();
     ctx.setLineDash([]);
     node(ctx, A.x + boxW, my, 4, on ? ink.hl : ink.muted, true, ink.ground);
     ctx.globalAlpha = 1;
   });
-  /* Strike, as a tile in the accent with the mark drawn simply */
-  ctx.fillStyle = ink.hl;
-  ctx.beginPath();
-  ctx.roundRect?.(hub.x - hubS / 2, hub.y - hubS / 2, hubS, hubS, hubS * 0.18);
-  if (!ctx.roundRect) ctx.rect(hub.x - hubS / 2, hub.y - hubS / 2, hubS, hubS);
-  ctx.fill();
-  ctx.strokeStyle = ink.onHl;
-  ctx.lineWidth = Math.max(3, hubS * 0.07);
-  ctx.lineJoin = 'round';
-  ctx.lineCap = 'round';
-  for (let j = 0; j < 3; j++) {
-    const yy = hub.y + hubS * (0.02 + 0.17 * (j - 1)) + hubS * 0.06;
-    ctx.beginPath();
-    ctx.moveTo(hub.x - hubS * 0.26, yy + hubS * 0.1);
-    ctx.lineTo(hub.x, yy - hubS * 0.08);
-    ctx.lineTo(hub.x + hubS * 0.26, yy + hubS * 0.1);
-    ctx.stroke();
-  }
+  /* Strike: the mark from the logo files, as it is (never redrawn), with its clear space kept */
+  if (ink.mark) ctx.drawImage(ink.mark, hub.x - hubS / 2, hub.y - hubS / 2, hubS, hubS);
   /* the result */
   const result = (c.caption || '').trim();
   if (result && k > 0.9) {
-    const rx = hub.x + hubS / 2;
+    const rx = hub.x + hubS / 2 + clear;
     const end = A.x + A.w;
     ctx.strokeStyle = ink.hl;
     ctx.lineWidth = 2;

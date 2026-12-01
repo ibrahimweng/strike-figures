@@ -281,6 +281,7 @@ Keep the width of the S in STRIKE (about 0.37 of the mark's height) clear on eve
 ### Rules
 - Never on a flat Strike Green ground in UI. On posters and brand art, the logo may sit on mint (3D black on screen, flat black in print).
 - Never recolor, outline, add shadows, glows or other effects, stretch, rotate, separate the layers, or redraw it.
+- Inside an illustration, diagram or icon tile too: place the logo file itself (the version for the ground, with its clear space). Never draw chevrons on a tile or guess the mark's shape; if no file fits, ask.
 - Text: write "Strike". STRIKE in capitals, tracked 0.22 em in Ciburial, exists only inside the logo files.
 - Place it in a corner of the layout grid, not centered over content, unless the logo is the subject (a cover, a sign-off). One logo per layout.
 
@@ -359,6 +360,7 @@ Strike's visual language is precise and plain: strong type, line-art illustratio
 - **Grid:** every illustration is built on one shared 50 px grid, so the set stays consistent.
 - **Illustration is not the logo:** an illustration is always line art, flat or in the 2:1 view. Never use the logo files, a solid color block or a screenshot as an illustration. To show the mark in an illustration, draw it as lined plates.
 - **It supports the words:** next to a title, an illustration is quieter than the title: mostly the support line, one subject line, at most one green. The title stays the brightest thing on the card.
+- **Whole:** never cut by a box or the card's edge; clear of the logo and the words. A drawing that only sets the scene is set back (about 60%) and drops its labels.
 - **Never tiny:** no text under 12 px, no labels on small illustrations, no hairline detail that disappears at the size it's shown. Scale the illustration up or leave the detail out.
 - **On cards and hover:** rest still; on hover make one move on the motion curves (gather, release), revealing detail (color as dots, the green focus) only then.
 - **Making them:** use the Strike Figures tool (67 ready illustrations, exports SVG, PNG, MP4, GIF, animated SVG and Lottie) when it's available. Otherwise draw with these rules.
@@ -411,16 +413,16 @@ Every move has a meeting point: the moment shapes come together (or pass through
 - **Number first:** the headline number stands alone, large (Geist Medium, or Geist Pixel Circle on posters).
 - **Chart types:** radar, segmented radial, bubbles, concentric circles, bars, lines, dot-matrix area. One idea per chart.
 - **Color:** grays plus one green for the series that matters. Profit #3FD4AB and loss #EE5E74 mean only that. Yellow, sky and purple only when more series must be told apart, and as few as work.
-- **Fills:** data marks (bubbles, segments, bars) may be solid or dotted; frames, axes and guides stay line art.
+- **Line art:** marks (bars, segments, rings, planes, cards) are outlines in the line grays with faces in the ground color; areas are gray dots. The one that matters is drawn in green lines with green dots on its face, kept clear behind its label. No solid color fills, no gradients.
 - **Labels:** ticker in Geist Medium over its value in Regular ("AMD" / "IV 106.2%"), at least 12 px at the size shown. Use tickers, not company names. Name every series; no legends when a direct label fits.
 - **Axes:** hairlines in ink-3, few ticks, values in tabular figures, time zones stated.
 - **Source:** a source and date line in Small, ink-3.
 - **Numbers add up:** shares of a whole sum to 100%; one ticker appears once per chart, with one value.
 - **Never:** 3D bar effects, drop shadows, gradients on bars, pie charts with more than five slices.
 - **In posts and posters:** one chart per card, in the picture's place: a big number (with what it counts), bars, a histogram, a line or area, concentric rings (shares of a whole), a wheel (segments sized by value, tickers inside) or rays (labeled points joined to one hub). Up to about 14 bars, 5 rings or 8 segments; more, group them.
-- **One in green:** the bar, point, ring or segment that matters; the rest gray. On the green gradient the marks are white and the one that matters solid.
+- **One in green:** the bar, point, ring or segment that matters; the rest gray. On the green gradient the marks are white.
 - **Motion:** marks grow in (bars rise, the line draws, rings sweep, the number counts up), hold, and start again; never bounce.
-- **Diagrams in posts** (the poster language: 1 px lines, small nodes, mono capitals, one accent): a *network* (a hub branching to each row, its children around it, a counter such as "ABOUT 80 UNDERLYINGS" with a thin bar); a *ray burst* (rays fanning from one point, each row a labeled dot); *isometric layers* (stacked planes, a side label and a chip each); a *table card* (mono rows, the one that matters marked); a *flow* (the inputs feed into Strike, which gives one result); a *week* (lanes across the 168 hours, each row an event chip). They are drawn from rows of data, so typing or pasting rows redraws them.
+- **Diagrams in posts** (the poster language: 1 px lines, small nodes, mono capitals, one accent): a *network* (a hub branching to each row, its children around it, a counter such as "ABOUT 80 UNDERLYINGS" with a thin bar); a *ray burst* (rays fanning from one point, each row a labeled dot); *isometric layers* (stacked planes, a side label and a chip each); a *table card* (mono rows, the one that matters marked); a *flow* (the inputs feed into Strike, shown by the logo file itself, which gives one result; the flow keeps to about three quarters of its space); a *week* (lanes across the 168 hours, each row an event chip). They are drawn from rows of data, so typing or pasting rows redraws them.
 - **Wheels:** every segment holds its ticker and value (give small values a minimum size rather than shrinking them to a sliver), the same gap between all segments, values at 4.5:1 or more against their segment, and the wheel filling most of its space, centered.
 
 ## Formats
@@ -440,13 +442,13 @@ Every move has a meeting point: the moment shapes come together (or pass through
 - **The poster system (the default for posts):** four zones, always in the same places.
   - *Header:* the lockup top left, about 4% of the card's shorter side tall. Small details in Geist Mono capitals about 1.8% ("ABOUT 80 UNDERLYINGS / OPEN 168 H A WEEK"), one item per line: top right when the words stand alone; with a picture, off by default, and at the foot (bottom right) when wanted.
   - *Hero:* a chart, diagram, dotted or line illustration, or screenshot in the middle, straight on the ground (no box). Diagrams are large and may run off the card's sides; their labels stay inside the margins. Charts stay inside the margins.
-  - *A drawing that only sets the scene* (not data, not the subject) is quiet: about a third of its strength, close to the ground, larger than its space and running off the right edge, cut. A featured drawing (the coin with its token) stays whole, at full strength, inside the margins.
+  - *Drawings* are always whole, in line art, inside the margins and clear of the logo; one that only sets the scene is set back (about 60%), may rise beside the logo, and drops its labels. A featured drawing (the coin with its token) is at full strength.
   - *Screenshots* fill the card edge to edge, left to right: from the top down to the words, or, with the words at the top, from them down to the bottom. Never a small framed image in the middle.
   - *Headline:* sized by its length, as a share of the shorter side: up to 3 words 10–16%, 4–6 words 8–13%, 7–10 words 6.5–10.5%, longer 4–8%; two or three lines filling the width, in Geist Regular, at the foot: left, or centered over a centered picture. Plain: the accent lives in the data, not in the words.
   - *Sub:* one sentence under the headline, about a third of its size, gray.
   - *Foot:* the risk line, small.
   - Margins about 5% of the shorter side at the sides and foot, a little more at the top.
-  - Variants: *Data poster* (the four zones); *Quiet* (the lockup and a short headline centered at the top, or a statement set large at the top left; open space; one small mark in the accent, or a ray burst filling the space); *Product* (a band of mono capitals across the top, a very large headline under it, the product drawn below as line art: a table card, a flow, a timeline; the lockup at the foot).
+  - Variants: *Data poster* (the four zones); *Quiet* (the lockup and a short headline centered at the top, or a statement set large at the top left; open space, or a quiet dot pattern behind the words, or a ray burst filling the space; no stray marks); *Product* (a band of mono capitals across the top, a very large headline under it, the product drawn below as line art: a table card, a flow, a timeline; the lockup at the foot).
   - Ground: always black (#0C0C0C). One accent per poster, Strike Green, on the path or number that matters; everything else faint.
 - **Size from the picture:** a wide screenshot or chart → 16:9; a tall one → 4:5; an illustration or words alone → any, 1:1 by default. Never A4.
 - **Hierarchy:** the headline is the largest, highest-contrast thing on the card. Then the picture, then the sub; the logo, post number and risk line stay quiet. An illustration never outweighs the headline: draw it quieter or crop it off an edge.
@@ -610,7 +612,8 @@ Write like the left column, never like the right.
 - [ ] Posts: the size fits the picture; the headline is the biggest thing; one picture at most; the logo has clear space (the mark alone when tight)
 - [ ] Posts in the poster system: on black, lockup top left, the picture large in the middle (screenshots edge to edge, scene-setting drawings dark and off the right edge), a plain headline sized by its length with the sub under it; mono details top right only on words alone; one accent, in the data
 - [ ] Dot patterns only behind words alone, quiet (dark gray on black, very light gray on white) and clear of the words and the logo; charts with one mark in green and a source line
-- [ ] Illustrations are line art (flat or 2:1), 1 px lines, never the logo or a solid block, and quieter than their titles; nothing tiny (no text under 12 px)
+- [ ] Illustrations, charts and diagrams are line art (outlines, faces in the ground color, one green focus in lines and dots; no solid fills), whole (never cut), quieter than their titles; nothing tiny (no text under 12 px)
+- [ ] The logo is always the file, never redrawn, inside illustrations too
 - [ ] Nothing repeats: each action, label and message appears once; nothing contradicts
 - [ ] Motion uses gather (ease-in, 400 ms) and release (ease-out, 320 ms), or the UI ease for plain UI
 - [ ] Your reply to the user is short and direct

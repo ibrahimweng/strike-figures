@@ -159,3 +159,33 @@ describe('coin', () => {
     expect(tip?.apply?.patch.sub).toBe('Calls and puts on SOL, settled in USDC.');
   });
 });
+
+describe('line style', () => {
+  it('draws every poster drawing whole: inside the card, clear of the logo, never clipped, with no labels', async () => {
+    const { specOf } = await import('../src/social/render');
+    const { postScene } = await import('../src/social/figure');
+    const hits = (a: { x: number; y: number; w: number; h: number }, b: typeof a) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const drawings = TEMPLATES.filter(t => t.group === 'poster' && t.post.visual === 'panel');
+    expect(drawings.length).toBeGreaterThan(1);
+    for (const t of drawings)
+      for (const size of ['portrait', 'square', 'landscape'] as const) {
+        const post = newPost({ ...(JSON.parse(JSON.stringify(t.post)) as object), size });
+        const thread: Thread = { kind: 'posts', ground: 'dark', size, numberText: false, numberCards: false, posts: [post] };
+        const L = layoutCard(specOf(thread, post, 0), fake);
+        const A = L.figureArea!;
+        const where = `${t.id} ${size}`;
+        expect(A.x >= 0 && A.y >= 0 && A.x + A.w <= L.width && A.y + A.h <= L.height, `${where} inside`).toBe(true);
+        expect(L.figureClip, `${where} not clipped`).toEqual({ x: 0, y: 0, w: L.width, h: L.height });
+        const g = L.logo;
+        expect(hits(A, { x: g.x - g.clear, y: g.y - g.clear, w: g.w + 2 * g.clear, h: g.h + 2 * g.clear }), `${where} logo`).toBe(false);
+        expect(postScene(post, 'dark', false)!.labels, `${where} labels`).toHaveLength(0);
+      }
+  });
+
+  it('keeps every template in lines: no drawing in dots, no pattern behind a picture', () => {
+    for (const t of TEMPLATES.filter(t => t.group === 'poster')) {
+      expect(t.post.figureStyle ?? 'lines', t.id).toBe('lines');
+      if (t.post.visual !== 'none') expect(t.post.pattern ?? null, t.id).toBeNull();
+    }
+  });
+});

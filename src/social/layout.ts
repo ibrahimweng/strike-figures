@@ -236,8 +236,6 @@ export interface CardLayout {
   hub: { x: number; y: number } | null;
   /** the mono details (top right), or the row across a product poster */
   details: TextBlock | null;
-  /** the one small mark a quiet poster rests on */
-  focal: { x: number; y: number } | null;
   /** the band the details sit in, across the top of a product poster */
   band: Rect | null;
   /** how large a drawing may be scaled to fill its area (a quiet drawing runs large, off the edge); null: the usual */
@@ -508,7 +506,7 @@ export function layoutCard(spec: CardSpec, measure: Measure): CardLayout {
   const { width: W, height: H } = CARD_SIZES[spec.size];
   const palette = spec.visual === 'photo' ? PHOTO_PALETTE : PALETTES[spec.ground];
   const scale = SCALES[spec.size];
-  const base = { width: W, height: H, ground: spec.ground, palette, visual: spec.visual, card: null, chartArea: null, chartGhost: false, big: null, hub: null, details: null, focal: null, band: null, figureMax: null };
+  const base = { width: W, height: H, ground: spec.ground, palette, visual: spec.visual, card: null, chartArea: null, chartGhost: false, big: null, hub: null, details: null, band: null, figureMax: null };
   if (spec.layout !== 'standard') return posterLayout(spec, measure);
   const wide = spec.size === 'landscape';
   const pictureFirst = spec.side === 'left';
@@ -847,7 +845,6 @@ const emptyLayout = (spec: CardSpec, palette: Palette, logo: LogoPlace) => ({
   big: null as TextBlock | null,
   hub: null as { x: number; y: number } | null,
   details: null as TextBlock | null,
-  focal: null as { x: number; y: number } | null,
   band: null as Rect | null,
   figureMax: null as number | null,
   logoFellBack: false,
@@ -1231,10 +1228,10 @@ export function tierSizes(headline: string, W: number, H: number): number[] {
 /** The line under the headline: about a third of its size, never smaller than the poster's body size. */
 const subFor = (size: number, ps: PosterScale) => Math.max(ps.sub, Math.min(Math.round(ps.sub * 1.5), Math.round(size * 0.3)));
 
-/** A drawing that only sets the scene: darker, larger, running off the right edge, so the words stay first and the poster doesn't feel empty. */
-const QUIET_FIGURE = 0.36;
+/** A drawing that only sets the scene: in lines set back toward the ground, so the words stay first. Whole: never cut by a box or an edge. */
+const QUIET_FIGURE = 0.6;
 
-/** Put the picture into a poster: a diagram large, running off the edges (`bleed`); a chart or a screenshot inside the margins (`inner`); a drawing quiet and large, off the right edge, unless it is featured. */
+/** Put the picture into a poster: a diagram large, running off the edges (`bleed`); a chart, a screenshot or a drawing inside the margins (`inner`). A drawing is always whole; one that only sets the scene is set back. */
 function placePicture(L: CardLayout, spec: CardSpec, inner: Rect, bleed: Rect, quiet = false) {
   if (inner.w < 3 * GRID || inner.h < 3 * GRID) return;
   switch (spec.visual) {
@@ -1244,21 +1241,11 @@ function placePicture(L: CardLayout, spec: CardSpec, inner: Rect, bleed: Rect, q
       break;
     case 'panel':
     case 'corner':
-      if (spec.featured && !quiet) {
-        /* the coin and its token: whole, at full strength, in the middle, inside the margins */
-        L.figureArea = inner;
-        L.figureClip = bleed;
-        L.figureOpacity = 1;
-      } else {
-        /* larger than its space and pushed right, so it runs off the edge */
-        const k = 1.45;
-        const w = bleed.w * k;
-        const h = bleed.h * k;
-        L.figureArea = { x: bleed.x + bleed.w * 0.62 - w / 2 + bleed.w * 0.22, y: bleed.y + bleed.h / 2 - h / 2, w, h };
-        L.figureClip = bleed;
-        L.figureOpacity = QUIET_FIGURE;
-        L.figureMax = 8;
-      }
+      /* whole, as large as its space allows, inside the margins and clear of the logo: nothing clips it */
+      L.figureArea = inner;
+      L.figureClip = { x: 0, y: 0, w: L.width, h: L.height };
+      L.figureOpacity = spec.featured && !quiet ? 1 : QUIET_FIGURE;
+      L.figureMax = 8;
       break;
     case 'screenshot':
       L.frame = fitAspect(inner, spec.aspect ?? 1.6);
@@ -1344,12 +1331,17 @@ function dataPosterLayout(spec: CardSpec, measure: Measure): CardLayout {
   if (wide) {
     const x0 = S + colW + GRID;
     const quietDrawing = (spec.visual === 'panel' || spec.visual === 'corner') && !spec.featured;
-    /* a quiet drawing takes the whole right side, top to the foot, and runs off it */
-    const bleed = quietDrawing ? { x: x0 - GRID / 2, y: 0, w: W - x0 + GRID / 2, h: Math.round(f.top - S * 0.6) } : { x: x0 - GRID / 2, y: heroTop, w: W - x0 + GRID / 2, h: (f.any ? Math.round(f.top - S * 0.6) : H) - heroTop };
-    placePicture(L, spec, { x: x0, y: heroTop, w: W - S - x0, h: bleed.y + bleed.h - heroTop - (quietDrawing ? 0 : S) }, bleed);
+    /* a scene-setting drawing uses the whole right side, from the logo's top line down to the foot: whole, never cut */
+    const top0 = quietDrawing ? ps.top : heroTop;
+    const bleed = { x: x0 - GRID / 2, y: heroTop, w: W - x0 + GRID / 2, h: (f.any ? Math.round(f.top - S * 0.6) : H) - heroTop };
+    placePicture(L, spec, { x: x0, y: top0, w: W - S - x0, h: bleed.y + bleed.h - top0 - S }, bleed);
   } else {
     const bottom = Math.round(top - S * 0.6);
-    placePicture(L, spec, { x: S, y: heroTop, w: W - 2 * S, h: bottom - heroTop }, { x: 0, y: heroTop, w: W, h: bottom - heroTop });
+    /* a scene-setting drawing may rise beside the logo (the space there is empty), so it can be large and still whole */
+    const quietDrawing = (spec.visual === 'panel' || spec.visual === 'corner') && !spec.featured;
+    const left0 = quietDrawing ? Math.round(S + lw + 2 * clear) : S;
+    const top0 = quietDrawing ? ps.top : heroTop;
+    placePicture(L, spec, { x: left0, y: top0, w: W - S - left0, h: bottom - top0 }, { x: 0, y: heroTop, w: W, h: bottom - heroTop });
   }
   return L;
 }
@@ -1415,7 +1407,7 @@ function screenshotPoster(spec: CardSpec, measure: Measure, wordsTop: boolean): 
   return L;
 }
 
-/* Quiet poster: the lockup and a short headline centred at the top, open space, one small mark to rest on. */
+/* Quiet poster: the lockup and a short headline centred at the top, open space below. */
 function quietLayout(spec: CardSpec, measure: Measure): CardLayout {
   if (spec.visual === 'screenshot') return screenshotPoster(spec, measure, true);
   const { width: W, height: H } = CARD_SIZES[spec.size];
@@ -1457,9 +1449,8 @@ function quietLayout(spec: CardSpec, measure: Measure): CardLayout {
   L.column = { x: left ? S : W / 2 - width / 2, y: top, w: width, h: words.height };
   const fieldTop = Math.round(top + words.height + S);
   const field: Rect = { x: S, y: fieldTop, w: W - 2 * S, h: bottom - S * 0.5 - fieldTop };
-  if (spec.visual === 'none' || spec.visual === 'photo') L.focal = { x: Math.round(left ? W * 0.7 : W / 2), y: Math.round(fieldTop + field.h * (wide ? 0.55 : 0.62)) };
-  /* a diagram that spreads out fills the field at full strength (like the reference's ray burst); anything else sits back */
-  else placePicture(L, spec, field, { x: 0, y: fieldTop, w: W, h: field.h }, !spec.bleed);
+  /* words alone keep the open space empty: no stray mark. A diagram that spreads out fills the field at full strength (like the reference's ray burst); anything else sits back */
+  if (spec.visual !== 'none' && spec.visual !== 'photo') placePicture(L, spec, field, { x: 0, y: fieldTop, w: W, h: field.h }, !spec.bleed);
   return L;
 }
 

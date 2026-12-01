@@ -10,7 +10,7 @@ import { figureTone, figureToneBox, toneFor } from '../pattern/sources';
 import { countUp, drawChart, growth } from './chartDraw';
 import { canvasPng, encodeGif, encodeVideo, type FrameSource, svgImage } from '../anim/encode';
 import type { Scene } from '../model/types';
-import { cardScene, contentBox, facesOf, figureInLines, figureSvg, hasFigure, hasIcon, iconOnlySvg, postFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure } from './figure';
+import { cardScene, contentBox, facesOf, figureInLines, figureSvg, hasFigure, hasIcon, iconOnlySvg, postFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure, withoutLabels } from './figure';
 import { coverRect, imageOf } from './images';
 import { CARD_SIZES, CAP, posterScale, type CardLayout, type CardSpec, fitFigure, type FontSpec, GRID, layoutCard, type Measure, PALETTES, type Rect, type TextBlock, type PostGround } from './layout';
 import { logoImage } from './logos';
@@ -132,6 +132,8 @@ export interface CardAssets {
   figIcon: HTMLImageElement | null;
   /** the pattern's picture, read as tone */
   tone: ToneMap | null;
+  /** the Strike mark, from the logo files, for a diagram that shows Strike (the flow's hub): never redrawn */
+  mark: HTMLImageElement | null;
 }
 
 /** Load what a card draws, at `px` device pixels per card pixel. */
@@ -148,7 +150,8 @@ export async function cardAssets(L: CardLayout, post: Post, px: number): Promise
   const r = sc ? figureRect(L, post) : null;
   const svg = sc && r ? iconOnlySvg(sc, L.ground) : null;
   if (svg && r) figIcon = await svgImage(svg, Math.max(1, Math.round(r.w * px)), Math.max(1, Math.round(r.h * px))).catch(() => null);
-  return { logo, picture, tone, figTone, figIcon };
+  const mark = L.visual === 'chart' && post.chart.kind === 'flow' ? await logoImage(L.palette.logo, 'mark', 128 * px, 128 * px).catch(() => null) : null;
+  return { logo, picture, tone, figTone, figIcon, mark };
 }
 
 /** What a pattern keeps clear of: the words, the number, the risk line and the logo with its clear space. */
@@ -248,10 +251,10 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
     }
     ctx.stroke();
     ctx.restore();
-    if (L.visual === 'chart') drawChart(ctx, post.chart, p, L.card ? PALETTES[L.ground] : pal, t, greenPanel);
+    if (L.visual === 'chart') drawChart(ctx, post.chart, p, L.card ? PALETTES[L.ground] : pal, t, greenPanel, { mark: assets.mark });
   }
   /* a chart with no panel: behind the hero's number, or the split layout's rays */
-  if (L.visual === 'chart' && L.chartArea) drawChart(ctx, post.chart, L.chartArea, gp, t, false, { ghost: L.chartGhost, hub: L.hub, bare: true, hubGap: L.logo.h / 2 + L.logo.clear, margin: L.chartArea.x <= 0 || L.chartArea.x + L.chartArea.w >= L.width ? posterScale(L.width, L.height).side : 0 });
+  if (L.visual === 'chart' && L.chartArea) drawChart(ctx, post.chart, L.chartArea, gp, t, false, { mark: assets.mark, ghost: L.chartGhost, hub: L.hub, bare: true, hubGap: L.logo.h / 2 + L.logo.clear, margin: L.chartArea.x <= 0 || L.chartArea.x + L.chartArea.w >= L.width ? posterScale(L.width, L.height).side : 0 });
 
   /* an illustration in dots */
   if (assets.figTone) drawFigureDots(ctx, L, post, assets.figTone, t);
@@ -307,35 +310,8 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
     ctx.fill();
   }
   drawBlock(ctx, L.details);
-  if (L.focal) drawFocal(ctx, L, t);
   drawBlock(ctx, L.number);
   drawBlock(ctx, L.risk);
-}
-
-/** A quiet poster's one mark: a ring round a dot, in the highlight; it pulses when the card moves. */
-function drawFocal(ctx: CanvasRenderingContext2D, L: CardLayout, t: number | null) {
-  const f = L.focal!;
-  const col = L.palette.hl === '#0C0C0C' ? '#FFFFFF' : L.palette.hl;
-  ctx.save();
-  ctx.strokeStyle = col;
-  ctx.fillStyle = col;
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(f.x, f.y, 15, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(f.x, f.y, 6, 0, Math.PI * 2);
-  ctx.fill();
-  if (t !== null) {
-    /* a ring that leaves the mark and fades, twice a loop */
-    const k = (t * 2) % 1;
-    ctx.globalAlpha = 0.55 * (1 - k);
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(f.x, f.y, 15 + 70 * k, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.restore();
 }
 
 /** Where a picture will go, until one is added. */
@@ -380,7 +356,9 @@ export function drawFigureDots(ctx: CanvasRenderingContext2D, L: CardLayout, pos
 /** Where a post's figure is drawn on its card (its whole artboard; the clip trims it). */
 export function figureRect(L: CardLayout, post: Post): Rect | null {
   if (!L.figureArea || !hasFigure(post)) return null;
-  const src = resolveFigure(post.figure);
+  const raw = resolveFigure(post.figure);
+  /* on the ground (corner figures, posters) the labels are dropped, so they don't count toward its size */
+  const src = raw && facesOf(post) === 'ground' ? withoutLabels(raw) : raw;
   /* a corner figure may grow larger: it is meant to run off the card */
   return src ? fitFigure(L.figureArea, contentBox(src), src.artboard, L.figureMax ?? (L.visual === 'corner' ? 6 : undefined)) : null;
 }

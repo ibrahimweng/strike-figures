@@ -7,7 +7,7 @@ import { figureGround, PALETTES, type PostGround } from './layout';
 import { onGround } from '../model/ground';
 import { useStore } from '../model/store';
 import type { Scene } from '../model/types';
-import type { FigureIcon, FigureRef, Post } from './types';
+import { type FigureIcon, type FigureRef, type Post, POSTER_SYSTEM } from './types';
 
 /* Cards are seen small on X (a 1600 px card shows about 500 px wide), so lines are drawn heavier than in the editor. */
 const LINE_BOOST = 1.7;
@@ -119,8 +119,8 @@ export const figureInLines = (post: Post) => hasFigure(post) && post.figureStyle
 
 /** Whether a post's picture is an illustration. */
 export const hasFigure = (post: Post) => post.visual === 'panel' || post.visual === 'corner';
-/** Corner figures sit straight on the ground; panel figures on the panel. */
-export const facesOf = (post: Post): 'panel' | 'ground' => (post.visual === 'corner' ? 'ground' : 'panel');
+/** Corner figures and every drawing in the poster system sit straight on the ground (faces in the ground color, line art, no labels to compete with the headline); panel figures on the panel. */
+export const facesOf = (post: Post): 'panel' | 'ground' => (post.visual === 'corner' || POSTER_SYSTEM.includes(post.layout) ? 'ground' : 'panel');
 
 /** One frame of the figure as SVG (t in [0, 1); 0 is the still picture). */
 export const figureSvg = (sc: Scene, t: number, idPrefix: string) => frameSvg(sc, t, { clipHidden: true, background: false, idPrefix });
@@ -138,6 +138,17 @@ export interface Box {
 const boxes = new WeakMap<Scene, Box>();
 
 /** Where the drawing actually is on a figure's artboard, over its whole loop when it moves its shapes, so the framing holds still while it plays and doesn't jump when motion is switched on. */
+const bare = new WeakMap<Scene, Scene>();
+/** The scene without its labels, kept so its measured box is too: a drawing on the ground of a poster shows none. */
+export function withoutLabels(sc: Scene): Scene {
+  let o = bare.get(sc);
+  if (!o) {
+    o = { ...sc, labels: [] };
+    bare.set(sc, o);
+  }
+  return o;
+}
+
 export function contentBox(src: Scene): Box {
   const hit = boxes.get(src);
   if (hit) return hit;
