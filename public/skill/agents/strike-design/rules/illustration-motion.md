@@ -36,6 +36,7 @@ A field of dots that grow and shrink to draw a shape: a wave or band, a twisted 
 
 ## Motion
 - **Character:** calm and exact. One thing moves at a time and comes back to rest. The first frame is the still. No bounce, no flashing; honor reduced motion.
+- **Logo motion:** the mark moves only as its three plates, one at a time, on the two curves, ending on the whole mark. *Reveal:* the plates arrive one by one (release), hold, and leave (gather), for the start or end of a video. *Idle loop:* the whole mark at rest, one plate at a time easing out and back. Use the team's files (strike-logo-reveal.mp4, strike-logo-loop.mp4); never invent other logo motion.
 
 ### The two curves
 Every move has a meeting point: the moment shapes come together (or pass through their rest state). Shapes speed up into it and slow down out of it, so the fastest frame is the meeting.

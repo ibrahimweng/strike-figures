@@ -4180,3 +4180,15 @@ span.tp-swatch {
 .gl-shelfhead h3 {
   margin: 0;
 }
+.sk-logo-clip {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  background: #000;
+  object-fit: cover;
+}
+a.sk-code {
+  text-decoration: none;
+}

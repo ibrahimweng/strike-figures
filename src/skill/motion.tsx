@@ -95,9 +95,50 @@ function Timing({ parts }: { parts: [string, number][] }) {
   );
 }
 
+/** The logo's own motion: the plates of the mark, from the team's animation files. With reduced motion, the still. */
+const LOGO_MOTION = [
+  {
+    id: 'reveal',
+    name: 'Reveal',
+    file: 'strike-logo-reveal',
+    line: 'The plates arrive one at a time, slowing as they land (release), hold, then leave speeding up (gather). For the start or end of a video.',
+  },
+  {
+    id: 'loop',
+    name: 'Idle loop',
+    file: 'strike-logo-loop',
+    line: 'The whole mark at rest; one plate at a time eases out and back. For a logo that stays on screen.',
+  },
+];
+
+function LogoClip({ file, name }: { file: string; name: string }) {
+  const still = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const base = `${import.meta.env.BASE_URL}motion/${file}`;
+  return still ? (
+    <img className="sk-logo-clip" src={`${base}.jpg`} alt={`The Strike mark (${name}, shown still)`} />
+  ) : (
+    <video className="sk-logo-clip" src={`${base}.mp4`} poster={`${base}.jpg`} autoPlay loop muted playsInline aria-label={`The Strike mark: ${name}`} />
+  );
+}
+
 export function MotionPage({ copied, copy }: { copied: string | null; copy: Copy }) {
   return (
     <>
+      <Group title="Logo motion" line="The mark moves only as its plates: one at a time, on the two curves, back to the whole mark.">
+        <div className="sk-moves">
+          {LOGO_MOTION.map(m => (
+            <div key={m.id} className="sk-move">
+              <LogoClip file={m.file} name={m.name} />
+              <h4>{m.name}</h4>
+              <p>{m.line}</p>
+              <a className="sk-code" href={`${import.meta.env.BASE_URL}motion/${m.file}.mp4`} download data-testid={`logo-motion-${m.id}`}>
+                Download MP4
+              </a>
+            </div>
+          ))}
+        </div>
+      </Group>
+
       <Group title="Two curves" line="Every move has a meeting point. Speed up into it, slow down out of it.">
         <div className="sk-curves">
           {CURVES.map(c => (

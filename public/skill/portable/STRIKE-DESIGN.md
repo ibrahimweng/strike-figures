@@ -280,7 +280,7 @@ Keep the width of the S in STRIKE (about 0.37 of the mark's height) clear on eve
 
 ### Rules
 - Never on a flat Strike Green ground in UI. On posters and brand art, the logo may sit on mint (3D black on screen, flat black in print).
-- Never recolor, outline, add shadows, glows or other effects, stretch, rotate, separate the layers, or redraw it.
+- Never recolor, outline, add shadows, glows or other effects, stretch, rotate, separate the layers, or redraw it. The one exception is the logo motion files (the reveal and the idle loop), where the plates move apart and come back together.
 - Inside an illustration, diagram or icon tile too: place the logo file itself (the version for the ground, with its clear space). Never draw chevrons on a tile or guess the mark's shape; if no file fits, ask.
 - Text: write "Strike". STRIKE in capitals, tracked 0.22 em in Ciburial, exists only inside the logo files.
 - Place it in a corner of the layout grid, not centered over content, unless the logo is the subject (a cover, a sign-off). One logo per layout.
@@ -381,6 +381,7 @@ A field of dots that grow and shrink to draw a shape: a wave or band, a twisted 
 
 ### Motion
 - **Character:** calm and exact. One thing moves at a time and comes back to rest. The first frame is the still. No bounce, no flashing; honor reduced motion.
+- **Logo motion:** the mark moves only as its three plates, one at a time, on the two curves, ending on the whole mark. *Reveal:* the plates arrive one by one (release), hold, and leave (gather), for the start or end of a video. *Idle loop:* the whole mark at rest, one plate at a time easing out and back. Use the team's files (strike-logo-reveal.mp4, strike-logo-loop.mp4); never invent other logo motion.
 
 #### The two curves
 Every move has a meeting point: the moment shapes come together (or pass through their rest state). Shapes speed up into it and slow down out of it, so the fastest frame is the meeting.

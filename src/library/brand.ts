@@ -477,14 +477,15 @@ export const BRAND: Entry[] = [
       const R = rotation(tilt[0], tilt[1], tilt[2]);
       const face = apply3(R, [0, h + 0.05, 0]);
       const rim = ring([at[0] + face[0], at[1] + face[1], at[2] + face[2]], r * 0.84, { tier: 'subject', rot: tilt, color: C.mid });
-      /* a short stack lying behind it, and its shadow line on the ground */
+      /* a stack of the same coins lying behind it to the right, partly hidden by it, so the pair reads as one balanced group and the token stays clear */
       const stack = [0, 1, 2].map(i => {
-        const c = cyl(26, 5, [76, i * 6, -58], { tier: 'support', name: `Stack ${i + 1}` });
-        onSides(c, greyDots({ spacing: 1.5, size: 0.38, opacity: 0.4, inset: 0.5 }));
+        const c = cyl(r, h, [r * 1.05, i * (h + 1), -r * 1.15], { tier: 'support', name: `Stack ${i + 1}` });
+        onSides(c, greyDots({ spacing: 1.5, size: 0.42, opacity: 0.45, inset: 0.6 }));
         return c;
       });
       onTop(stack[2]!, greyDots({ spacing: 2.6, size: 0.5, opacity: 0.35, stagger: true }));
-      const ground = ring([0, 0, 0], r * 0.9, { tier: 'ghost', dash: true });
+      /* its shadow line on the ground, drawn under the coins so it never crosses a face */
+      const ground = ring([0, 0, 0], r * 0.9, { tier: 'ghost', dash: true, under: true });
       return figure('Coin', [coin, ...stack], [], { lines: [ground, rim] });
     },
     loop: (sc, t) => {
@@ -500,7 +501,7 @@ export const BRAND: Entry[] = [
           rim.center = [coin.position[0] + f[0], coin.position[1] + f[1], coin.position[2] + f[2]];
         }
       }
-      named(sc, 'Stack 3').forEach(o => (o.position = [o.position[0], o.position[1] + 10 * bump(t, 0.15, 0.6), o.position[2]]));
+      named(sc, 'Stack 3').forEach(o => (o.position = [o.position[0], o.position[1] + 16 * bump(t, 0.15, 0.6), o.position[2]]));
       allDots(sc, (d, o) => {
         if (o.name === COIN_ICON) d.sweep = { phase: t, amount: 0.55 * envelope(t) };
       });
