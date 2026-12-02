@@ -149,6 +149,13 @@ export function withoutLabels(sc: Scene): Scene {
   return o;
 }
 
+const drawn = new WeakMap<Scene, Box>();
+/** What a figure actually draws on its artboard (contentBox may be widened to center on its focus). */
+export function drawnBox(src: Scene): Box {
+  contentBox(src);
+  return drawn.get(src)!;
+}
+
 export function contentBox(src: Scene): Box {
   const hit = boxes.get(src);
   if (hit) return hit;
@@ -181,7 +188,8 @@ export function contentBox(src: Scene): Box {
     for (const l of [...(loose.labels ?? []), ...(loose.groundLabels ?? [])]) if (l.ink) add(l.ink.minX, l.ink.minY, l.ink.maxX, l.ink.maxY);
   }
   if (!Number.isFinite(b.minX) || b.maxX - b.minX < 1 || b.maxY - b.minY < 1) b = { minX: 0, minY: 0, maxX: src.artboard.width, maxY: src.artboard.height };
-  else if (Number.isFinite(fx0)) {
+  drawn.set(src, b);
+  if (Number.isFinite(fx0) && b.maxX - b.minX >= 1) {
     const fx = (fx0 + fx1) / 2;
     const half = Math.max(fx - b.minX, b.maxX - fx);
     b = { ...b, minX: fx - half, maxX: fx + half };

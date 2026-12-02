@@ -16,9 +16,10 @@ import { useLibraryThumb, useSceneThumb } from '../ui/thumbs';
 import { type Advice, adviseFor, suggestFigures } from './advice';
 import { cardScene, facesOf, figureName, figureSvg, hasFigure, loopFrames, loopSeconds, figureInLines, withIcon, hasIcon, resolveFigure } from './figure';
 import { ACCEPT, addImage, coverRect } from './images';
-import { CARD_SIZES, type CardLayout, type CardSize, isArticle, isAvatar, isBanner, layoutCard, PALETTES, type PostGround, SIZE_ORDER, sizeFamily } from './layout';
+import { CARD_SIZES, type CardLayout, type CardSize, type Rect, isArticle, isAvatar, isBanner, layoutCard, PALETTES, type PostGround, SIZE_ORDER, sizeFamily } from './layout';
 import { Picker } from './Picker';
-import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, drawBase, ensureFonts, figureRect, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, specOf } from './render';
+import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, drawBase, ensureFonts, figureBox, figureRect, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, placeForBox, placeOf, specOf } from './render';
+import { type Corner, type Guides, MAX_K, MIN_K, scaleBox, snapMove, snapScale, spotBox, spotOf } from './place';
 import { importLogo, LogoError, logoFile, resetParts, togglePart } from '../engine/logo';
 import { cleanTicker, findLogos, forgetLogo, iconForTicker, isMine, logoFor, rememberLogo, SHARED, type SvgIcon } from '../coins/shelf';
 import { PatternCanvas } from '../pattern/PatternTool';
@@ -30,7 +31,7 @@ import { LAYOUT_OPTIONS } from './templates';
 import { CHART_KINDS, type ChartKind, type ChartRow, type ChartSpec, chartIssues, exampleChart, formatValue, highlightOf, NOTE_NAME, parseRows, parseValue, USES_STAT, VALUE_NAME } from './chart';
 import { GROUND_OPTIONS, type Mode, SIZE_OPTIONS, threadText, useThread } from './store';
 import { plainOf, postText, X_LIMIT, xLength } from './text';
-import { type FigureIcon, type FigureRef, groundOfPost, POSTER_SYSTEM, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
+import { type FigureIcon, type FigurePlace, type FigureRef, groundOfPost, POSTER_SYSTEM, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
 
 /* ---------- the switch in the top bar ---------- */
 
@@ -367,6 +368,132 @@ export function CardView({
 }
 
 /** The selected card, as large as the stage allows; drag a screenshot or photo on it to choose what shows. */
+/** Put the post's place for this size (null: back to where the layout puts it). */
+function setPlace(postId: string, size: CardSize, place: FigurePlace | null) {
+  const p = useThread.getState().thread.posts.find(x => x.id === postId);
+  const next = { ...(p?.figurePlace ?? {}) };
+  if (place) next[size] = place;
+  else delete next[size];
+  useThread.getState().updatePost(postId, { figurePlace: next });
+}
+
+/** The drawing on the card: drag it to move it, pull a corner to scale it. It snaps to the margins, the 50 px grid, the middle,
+    the words and the edges, and shows what it lines up with. Double-click puts it back where the layout had it. Each size keeps its own place. */
+function FigureMove({ post, layout, scale }: { post: Post; layout: CardLayout | null; scale: number }) {
+  const [guides, setGuides] = useState<Guides | null>(null);
+  const drag = useRef<{ mode: 'move' | Corner; x: number; y: number; box: Rect; k: number } | null>(null);
+  const frame = useRef(0);
+  const L = layout;
+  const box = L && L.size && hasFigure(post) ? figureBox(L, post) : null;
+  if (!L || !L.size || !box) return null;
+  const size = L.size;
+  const save = (b: Rect) => {
+    const place = placeForBox(L, post, b);
+    if (!place) return;
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => setPlace(post.id, size, place));
+  };
+  const down = (mode: 'move' | Corner) => (e: React.PointerEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { mode, x: e.clientX, y: e.clientY, box, k: placeOf(L, post)?.k ?? 1 };
+  };
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = (e.clientX - d.x) / scale;
+    const dy = (e.clientY - d.y) / scale;
+    const thr = 8 / scale;
+    if (d.mode === 'move') {
+      const r = snapMove(L, d.box, dx, dy, thr);
+      setGuides(r.guides);
+      save(r.box);
+    } else {
+      /* the width at the layout's own scale bounds how far it may grow or shrink */
+      const w1 = d.box.w / d.k;
+      const r = snapScale(L, d.box, d.mode, dx, dy, thr, w1 * MIN_K, w1 * MAX_K);
+      setGuides(r.guides);
+      save(r.box);
+    }
+  };
+  const up = () => {
+    drag.current = null;
+    setGuides(null);
+  };
+  const S = (v: number) => v * scale;
+  return (
+    <>
+      <div
+        className={`tp-figmove${guides ? ' moving' : ''}`}
+        style={{ left: S(box.x), top: S(box.y), width: S(box.w), height: S(box.h) }}
+        onPointerDown={down('move')}
+        onPointerMove={move}
+        onPointerUp={up}
+        onPointerCancel={up}
+        onDoubleClick={() => setPlace(post.id, size, null)}
+        title="Drag to move the drawing, pull a corner to scale it. Double-click to put it back."
+        data-testid="fig-move"
+      >
+        {(['nw', 'ne', 'sw', 'se'] as const).map(c => (
+          <span key={c} className={`tp-handle ${c}`} onPointerDown={down(c)} onPointerMove={move} onPointerUp={up} onPointerCancel={up} data-testid={`fig-handle-${c}`} />
+        ))}
+      </div>
+      {guides && (guides.x || guides.y) && (
+        <svg className="tp-guides" width={S(L.width)} height={S(L.height)} aria-hidden="true">
+          {guides.x && <line x1={S(guides.x.v)} x2={S(guides.x.v)} y1={0} y2={S(L.height)} />}
+          {guides.y && <line x1={0} x2={S(L.width)} y1={S(guides.y.v)} y2={S(guides.y.v)} />}
+        </svg>
+      )}
+    </>
+  );
+}
+
+/** Where the drawing sits: nine spots inside the margins, its size against the layout's own, and back to the layout's place. */
+function FigurePlaceField({ post, layout }: { post: Post; layout: CardLayout | null }) {
+  const L = layout;
+  const box = L && L.size && hasFigure(post) ? figureBox(L, post) : null;
+  if (!L || !L.size || !box) return null;
+  const size = L.size;
+  const place = placeOf(L, post);
+  const k = place?.k ?? 1;
+  const at = spotOf(L, box);
+  const put = (b: Rect) => {
+    const p = placeForBox(L, post, b);
+    if (p) setPlace(post.id, size, p);
+  };
+  const NAMES = [
+    ['Top left', 'Top', 'Top right'],
+    ['Left', 'Middle', 'Right'],
+    ['Bottom left', 'Bottom', 'Bottom right'],
+  ];
+  return (
+    <div className="tp-place" data-testid="fig-place">
+      <span className="tp-icon-title">Place on the card</span>
+      <div className="tp-place-row">
+        <div className="tp-spots" role="group" aria-label="Position">
+          {([0, 1, 2] as const).flatMap(iy =>
+            ([0, 1, 2] as const).map(ix => (
+              <button key={`${ix}${iy}`} className={at && at[0] === ix && at[1] === iy ? 'on' : ''} onClick={() => put(spotBox(L, box, ix, iy))} title={NAMES[iy]![ix]} aria-label={NAMES[iy]![ix]} data-testid={`fig-spot-${ix}${iy}`}>
+                <i />
+              </button>
+            )),
+          )}
+        </div>
+        <div className="tp-place-side">
+          <SliderRow label="Size" value={Math.round(k * 100)} min={MIN_K * 100} max={MAX_K * 100} step={5} unit="%" onChange={v => put(scaleBox(box, v / 100 / k))} />
+          {place && (
+            <button className="btn soft small" onClick={() => setPlace(post.id, size, null)} data-testid="fig-reset">
+              Put it back
+            </button>
+          )}
+        </div>
+      </div>
+      <span className="tp-faint">Drag the drawing on the card to move it, or pull a corner to scale it. It snaps to the margins, the grid, the middle, the words and the edges. Each size keeps its own place.</span>
+    </div>
+  );
+}
+
 function Stage({ thread, post, index, layout, onLayout, onFile, children }: { thread: Thread; post: Post; index: number; layout: CardLayout | null; onLayout: (L: CardLayout) => void; onFile: (f: File) => void; children?: ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState({ w: 800, h: 450 });
@@ -429,6 +556,7 @@ function Stage({ thread, post, index, layout, onLayout, onFile, children }: { th
       <div className="tp-shadow">
         <CardView thread={thread} post={post} index={index} width={width} live onLayout={onLayout} />
         <CardEdit thread={thread} post={post} index={index} layout={layout} scale={scale} />
+        <FigureMove post={post} layout={layout} scale={scale} />
         {pic && (
           <div
             className="tp-drag"
@@ -1166,6 +1294,7 @@ function Inspector({
   thread,
   post,
   index,
+  layout,
   setStatus,
   busy,
   onUpload,
@@ -1274,6 +1403,7 @@ function Inspector({
           {hasFigure(post) && (
             <>
               <FigureChoice refx={post.figure} onChange={figure => set({ figure })} />
+              <FigurePlaceField post={post} layout={layout} />
               {hasIcon(src) && <IconField post={post} onChange={figureIcon => set({ figureIcon })} />}
               {suggested.length > 0 && !hasIcon(src) && (
                 <div className="tp-suggest">

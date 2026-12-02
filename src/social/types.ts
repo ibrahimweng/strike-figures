@@ -10,6 +10,13 @@ import type { CardSize, LogoChoice, PostLayout, Side, Visual, PostGround } from 
 
 /** An icon for an illustration's face: a ticker in Geist, a logo (SVG paths), or the Strike mark. */
 /** The icon on a coin: a ticker, a logo from an SVG file (its shapes in paint order; `cut` ones are painted in the face's color; `dropped` is the background it sat on, taken away; `parts` are the file's shapes, so a person can hide one or bring one back; `ticker` is the one it stands for), or the Strike mark. */
+/** A drawing moved on a card: see Post.figurePlace. */
+export interface FigurePlace {
+  cx: number;
+  cy: number;
+  k: number;
+}
+
 export type FigureIcon =
   | { kind: 'text'; text: string }
   | { kind: 'svg'; paths: string[]; source: string; cut?: boolean[]; evenodd?: boolean[]; dropped?: 'square' | 'circle' | null; parts?: LogoPart[]; ticker?: string }
@@ -37,6 +44,8 @@ export interface Post {
   figureStyle: 'lines' | 'dots';
   /** the icon on an illustration that carries one (the coin): a ticker, a logo file, or the Strike mark; null keeps the drawing's own */
   figureIcon: FigureIcon | null;
+  /** where the drawing was moved to, per size: the center of what it draws (fractions of the card's width and height) and its scale against the layout's own (1 = as laid out) */
+  figurePlace?: Partial<Record<CardSize, FigurePlace>>;
   /** the screenshot or photo, when the picture is one */
   image: PostImage | null;
   /** the photo under the white card (card layout), screened with quiet dots */

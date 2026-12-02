@@ -222,6 +222,8 @@ export interface CardLayout {
   visual: Visual;
   /** the illustration's panel (panel pictures only) */
   panel: Rect | null;
+  /** the card size it was laid out for */
+  size?: CardSize;
   /** where the figure's drawing goes (see fitFigure), and what it is clipped to */
   figureArea: Rect | null;
   figureClip: Rect | null;
@@ -532,7 +534,12 @@ function lineOf(text: string, width: number): Line {
 /* ---------- the card ---------- */
 
 /** Where everything on a card goes. Pure: give it a measure function (canvas measureText, or a fake in tests). */
+/** Lay out a card; the layout knows its size (a moved drawing keeps a place per size). */
 export function layoutCard(spec: CardSpec, measure: Measure): CardLayout {
+  return { ...layoutCardRaw(spec, measure), size: spec.size };
+}
+
+function layoutCardRaw(spec: CardSpec, measure: Measure): CardLayout {
   if (isAvatar(spec.size)) return avatarLayout(spec);
   if (isBanner(spec.size)) return bannerLayout(spec, measure);
   const { width: W, height: H } = CARD_SIZES[spec.size];

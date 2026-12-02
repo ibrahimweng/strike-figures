@@ -4422,3 +4422,128 @@ a.sk-code {
   border-color: var(--text);
   background: var(--field);
 }
+
+/* ---------- moving and scaling the drawing on a card ---------- */
+.tp-figmove {
+  position: absolute;
+  z-index: 3;
+  cursor: move;
+  border-radius: 2px;
+  outline: 1px dashed transparent;
+  outline-offset: 2px;
+  touch-action: none;
+  transition: outline-color var(--t-base) var(--ease-ui);
+}
+.tp-figmove:hover,
+.tp-figmove.moving {
+  outline-color: var(--muted);
+}
+.tp-handle {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 1px solid var(--text);
+  border-radius: 2px;
+  background: var(--panel);
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease-ui);
+}
+.tp-figmove:hover .tp-handle,
+.tp-figmove.moving .tp-handle {
+  opacity: 1;
+}
+.tp-handle.nw {
+  left: -7px;
+  top: -7px;
+  cursor: nwse-resize;
+}
+.tp-handle.ne {
+  right: -7px;
+  top: -7px;
+  cursor: nesw-resize;
+}
+.tp-handle.sw {
+  left: -7px;
+  bottom: -7px;
+  cursor: nesw-resize;
+}
+.tp-handle.se {
+  right: -7px;
+  bottom: -7px;
+  cursor: nwse-resize;
+}
+.tp-guides {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  pointer-events: none;
+  overflow: visible;
+}
+.tp-guides line {
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+.tp-place {
+  display: grid;
+  gap: 8px;
+  font-size: 12px;
+}
+.tp-place-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+}
+.tp-spots {
+  display: grid;
+  grid-template-columns: repeat(3, 24px);
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field);
+}
+.tp-spots button {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+.tp-spots button i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.tp-spots button:hover i {
+  background: var(--text);
+}
+/* picked: the same look as every selection (the interface rule) */
+.tp-spots button.on {
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.tp-spots button.on i {
+  background: var(--text);
+}
+.tp-place-side {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.tp-place-side .row {
+  width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tp-figmove,
+  .tp-handle {
+    transition: none;
+  }
+}

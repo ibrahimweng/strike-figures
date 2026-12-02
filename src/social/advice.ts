@@ -4,6 +4,8 @@
    step; none is forced, and each can be dismissed. Pure: no canvas, so it is
    tested directly. */
 import { iconForTicker } from '../coins/shelf';
+import { placeIssues } from './place';
+import { figureBox, placeOf } from './render';
 import { LIBRARY } from '../library';
 import { hasFigure } from './figure';
 import { LOUD, patternContrast, presetSpec } from '../pattern/spec';
@@ -164,6 +166,17 @@ export function adviseFor(thread: Thread, post: Post, index: number, ctx: Advice
   if (post.layout === 'hero' && !splitHero(head)) out.push({ id: 'hero:number', level: 'fix', about: 'numbers', text: 'The big-number layout sets the headline’s number huge, but this headline has no number. Add one, or pick another layout.' });
   if (post.layout === 'card' && post.visual !== 'screenshot' && post.visual !== 'photo' && post.visual !== 'chart' && !post.pattern) out.push({ id: 'card:picture', level: 'tip', about: 'picture', text: 'The card layout puts the words on a white card over a picture. Add a screenshot or a photo behind it.', apply: { label: 'Use a screenshot', patch: { visual: 'screenshot' } } });
   if (post.layout === 'cover' && post.visual !== 'photo' && !post.pattern) out.push({ id: 'cover:picture', level: 'tip', about: 'picture', text: 'The cover reads best over a photo, or a quiet dot pattern.', apply: { label: 'Add a pattern', patch: { pattern: presetSpec('soft-wave') } } });
+
+  /* a drawing moved on the card: it may go anywhere, but say when it covers the words or the logo, or is cut at the top or left */
+  const L = ctx.layout;
+  const box = L && hasFigure(post) && placeOf(L, post) ? figureBox(L, post) : null;
+  if (L && L.size && box) {
+    const issues = placeIssues(L, box);
+    const back = { label: 'Put it back', patch: { figurePlace: Object.fromEntries(Object.entries(post.figurePlace ?? {}).filter(([k]) => k !== L.size)) } };
+    const what = [issues.words && 'the words', issues.logo && 'the logo'].filter(Boolean).join(' and ');
+    if (what) out.push({ id: `place:covers:${L.size}`, level: 'tip', about: 'picture', text: `The drawing covers ${what}. Move it clear, or make it smaller.`, apply: back });
+    if (issues.cut) out.push({ id: `place:cut:${L.size}`, level: 'tip', about: 'picture', text: `The drawing is cut at the ${issues.cut}: drawings stay whole there. It may run off the right or the bottom.`, apply: back });
+  }
 
   /* a coin still showing the placeholder: offer the ticker the post names */
   if (hasFigure(post) && post.figure.kind === 'library' && post.figure.id === 'coin') {

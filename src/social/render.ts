@@ -10,11 +10,12 @@ import { figureTone, figureToneBox, toneFor } from '../pattern/sources';
 import { countUp, drawChart, growth } from './chartDraw';
 import { canvasPng, encodeGif, encodeVideo, type FrameSource, svgImage } from '../anim/encode';
 import type { Scene } from '../model/types';
-import { cardScene, contentBox, facesOf, figureInLines, figureSvg, hasFigure, hasIcon, iconOnlySvg, postFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure, withoutLabels } from './figure';
+import { cardScene, contentBox, drawnBox, facesOf, figureInLines, figureSvg, hasFigure, hasIcon, iconOnlySvg, postFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure, withoutLabels } from './figure';
 import { coverRect, imageOf } from './images';
 import { CARD_SIZES, CAP, posterScale, type CardLayout, type CardSpec, fitFigure, type FontSpec, GRID, layoutCard, type Measure, PALETTES, type Rect, type TextBlock, type PostGround } from './layout';
 import { logoImage } from './logos';
-import { groundOfPost, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
+import { placeIssues } from './place';
+import { type FigurePlace, groundOfPost, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
 
 const FAMILY = {
   sans: '"Geist Variable", ui-sans-serif, system-ui, sans-serif',
@@ -274,7 +275,7 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
   if (assets.figTone) drawFigureDots(ctx, L, post, assets.figTone, t);
   if (assets.figIcon) {
     const r = figureRect(L, post);
-    if (r) drawFigure(ctx, L, assets.figIcon, r);
+    if (r) drawFigure(ctx, L, assets.figIcon, r, figureClipOf(L, post));
   }
 
   /* the card layout's photo underneath, toned down, with a quiet halftone screen down the strip beside the card */
@@ -399,7 +400,7 @@ function drawMissing(ctx: CanvasRenderingContext2D, r: Rect, pal: CardLayout['pa
 export function drawFigureDots(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post, tone: ToneMap, t: number | null) {
   const src = postFigure(post);
   const r = src ? figureRect(L, post) : null;
-  const clip = L.figureClip;
+  const clip = figureClipOf(L, post);
   if (!src || !r || !clip) return;
   const b = figureToneBox(src);
   const kx = r.w / src.artboard.width;
@@ -413,19 +414,70 @@ export function drawFigureDots(ctx: CanvasRenderingContext2D, L: CardLayout, pos
   drawDots(ctx, dots, spec, ink);
 }
 
-/** Where a post's figure is drawn on its card (its whole artboard; the clip trims it). */
-export function figureRect(L: CardLayout, post: Post): Rect | null {
+/** The figure as the layout places it: its scene, its whole-artboard rect on the card, and the box it is framed by. */
+function laidOut(L: CardLayout, post: Post): { src: Scene; r: Rect } | null {
   if (!L.figureArea || !hasFigure(post)) return null;
   const raw = resolveFigure(post.figure);
   /* on the ground (corner figures, posters) the labels are dropped, so they don't count toward its size */
   const src = raw && facesOf(post) === 'ground' ? withoutLabels(raw) : raw;
   /* a corner figure may grow larger: it is meant to run off the card */
-  return src ? fitFigure(L.figureArea, contentBox(src), src.artboard, L.figureMax ?? (L.visual === 'corner' ? 6 : undefined)) : null;
+  return src ? { src, r: fitFigure(L.figureArea, contentBox(src), src.artboard, L.figureMax ?? (L.visual === 'corner' ? 6 : undefined)) } : null;
+}
+
+/** Where the post's drawing was moved to at this card's size, if it was. */
+export const placeOf = (L: CardLayout, post: Post): FigurePlace | null => (L.size && post.figurePlace?.[L.size]) || null;
+
+/** Where a post's figure is drawn on its card (its whole artboard; the clip trims it): where the layout puts it, or where it was moved to. */
+export function figureRect(L: CardLayout, post: Post): Rect | null {
+  const lo = laidOut(L, post);
+  if (!lo) return null;
+  const place = placeOf(L, post);
+  if (!place) return lo.r;
+  const b = contentBox(lo.src);
+  const s = (lo.r.w / lo.src.artboard.width) * place.k;
+  return { x: place.cx * L.width - ((b.minX + b.maxX) / 2) * s, y: place.cy * L.height - ((b.minY + b.maxY) / 2) * s, w: lo.src.artboard.width * s, h: lo.src.artboard.height * s };
+}
+
+/** What the drawing draws, on the card (card px): the box to move, scale and line up. */
+export function figureBox(L: CardLayout, post: Post): Rect | null {
+  const lo = laidOut(L, post);
+  const r = figureRect(L, post);
+  if (!lo || !r) return null;
+  const b = drawnBox(lo.src);
+  const s = r.w / lo.src.artboard.width;
+  return { x: r.x + b.minX * s, y: r.y + b.minY * s, w: (b.maxX - b.minX) * s, h: (b.maxY - b.minY) * s };
+}
+
+/** The place that draws the drawing in `box` (card px, the shape of figureBox): what a move or a scale saves. */
+export function placeForBox(L: CardLayout, post: Post, box: Rect): FigurePlace | null {
+  const lo = laidOut(L, post);
+  if (!lo) return null;
+  const d = drawnBox(lo.src);
+  const c = contentBox(lo.src);
+  const s = box.w / Math.max(1e-6, d.maxX - d.minX);
+  const x = box.x - d.minX * s;
+  const y = box.y - d.minY * s;
+  const s0 = lo.r.w / lo.src.artboard.width;
+  return { cx: (x + ((c.minX + c.maxX) / 2) * s) / L.width, cy: (y + ((c.minY + c.maxY) / 2) * s) / L.height, k: s / s0 };
+}
+
+/** What the drawing is clipped to: the layout's own area, or the whole card once it has been moved. */
+export function figureClipOf(L: CardLayout, post: Post): Rect | null {
+  if (!L.figureClip) return null;
+  return placeOf(L, post) ? { x: 0, y: 0, w: L.width, h: L.height } : L.figureClip;
+}
+
+/** A drawing moved over the words never hides them: they are painted again on top of it. */
+export function wordsOverFigure(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post) {
+  if (!placeOf(L, post)) return;
+  const box = figureBox(L, post);
+  if (!box || !placeIssues(L, box).words) return;
+  for (const b of [L.eyebrow, L.headline, L.sub, L.number]) drawBlock(ctx, b);
 }
 
 /** Draw a figure image, clipped to its place and set back as far as the layout asks. */
-export function drawFigure(ctx: CanvasRenderingContext2D, L: CardLayout, img: CanvasImageSource, r: Rect) {
-  const c = L.figureClip;
+export function drawFigure(ctx: CanvasRenderingContext2D, L: CardLayout, img: CanvasImageSource, r: Rect, clip: Rect | null = L.figureClip) {
+  const c = clip;
   if (!c) return;
   ctx.save();
   ctx.beginPath();
@@ -483,7 +535,10 @@ export async function paintCard(ctx: CanvasRenderingContext2D, L: CardLayout, po
   const fig = opts.figure !== false && src && r ? await stillImage(src, ground, r.w * px, r.h * px, facesOf(post)).catch(() => null) : null;
   if (opts.isLive && !opts.isLive()) return;
   drawBase(ctx, L, post, assets);
-  if (fig && r) drawFigure(ctx, L, fig, r);
+  if (fig && r) {
+    drawFigure(ctx, L, fig, r, figureClipOf(L, post));
+    wordsOverFigure(ctx, L, post);
+  }
 }
 
 /** A whole card on a new canvas: the still picture (frame 0). */
@@ -553,7 +608,8 @@ export async function cardFrames(thread: Thread, post: Post, index: number, scal
       if (!sc || !r) return;
       const img = await figureImage(sc, i / frames, r.w * scale, r.h * scale, 'tx');
       ctx.scale(scale, scale);
-      drawFigure(ctx, L, img, r);
+      drawFigure(ctx, L, img, r, figureClipOf(L, post));
+      wordsOverFigure(ctx, L, post);
     },
   };
 }
