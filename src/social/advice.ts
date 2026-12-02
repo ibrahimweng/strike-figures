@@ -5,7 +5,7 @@
    tested directly. */
 import { iconForTicker } from '../coins/shelf';
 import { placeIssues } from './place';
-import { figureBox, placeOf } from './render';
+import { pictureBox, placeOf } from './render';
 import { LIBRARY } from '../library';
 import { hasFigure } from './figure';
 import { LOUD, patternContrast, presetSpec } from '../pattern/spec';
@@ -169,13 +169,14 @@ export function adviseFor(thread: Thread, post: Post, index: number, ctx: Advice
 
   /* a drawing moved on the card: it may go anywhere, but say when it covers the words or the logo, or is cut at the top or left */
   const L = ctx.layout;
-  const box = L && hasFigure(post) && placeOf(L, post) ? figureBox(L, post) : null;
+  const box = L && placeOf(L, post) ? pictureBox(L, post) : null;
+  const pic = L?.visual === 'chart' ? 'chart' : 'drawing';
   if (L && L.size && box) {
     const issues = placeIssues(L, box);
     const back = { label: 'Put it back', patch: { figurePlace: Object.fromEntries(Object.entries(post.figurePlace ?? {}).filter(([k]) => k !== L.size)) } };
     const what = [issues.words && 'the words', issues.logo && 'the logo'].filter(Boolean).join(' and ');
-    if (what) out.push({ id: `place:covers:${L.size}`, level: 'tip', about: 'picture', text: `The drawing covers ${what}. Move it clear, or make it smaller.`, apply: back });
-    if (issues.cut) out.push({ id: `place:cut:${L.size}`, level: 'tip', about: 'picture', text: `The drawing is cut at the ${issues.cut}: drawings stay whole there. It may run off the right or the bottom.`, apply: back });
+    if (what) out.push({ id: `place:covers:${L.size}`, level: 'tip', about: 'picture', text: `The ${pic} covers ${what}. Move it clear, or make it smaller.`, apply: back });
+    if (issues.cut) out.push({ id: `place:cut:${L.size}`, level: 'tip', about: 'picture', text: `The ${pic} is cut at the ${issues.cut}: pictures stay whole there. It may run off the right or the bottom.`, apply: back });
   }
 
   /* a coin still showing the placeholder: offer the ticker the post names */

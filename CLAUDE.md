@@ -25,6 +25,7 @@ The tool follows the interface patterns in `skill/source/rules/layout-ui.md`; ke
 - **Selected looks the same everywhere:** ink text on a raised fill with a 1 px line (the shared block at the end of `src/ui/styles.css`). Green is only for the view's one main action, focus rings, switches that are on, and the design itself.
 - **Panels:** a title row first (what it edits, a small note on the right), then `Section`s; labels above fields, help in gray under them.
 - **Actions:** the one green action is at the right of the top bar in every editor (Download, Use on a post, Export); the rest are soft buttons, those for the thing shown in the bar under it.
+- **Help:** every page has `HowItWorks` in its top bar (just left of the main action) and its own tour in `src/ui/tours.tsx` (the post editor's is in `social/Simple.tsx`): three to six steps, skippable, starting on the page's first visit. Every `Section` gets `help={HELP['editor:Name']}` from `src/ui/help.ts`: a test fails if one is missing.
 - Before adding a new control, use one of these; if none fits, ask.
 
 ## Checking work

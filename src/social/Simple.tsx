@@ -2,7 +2,7 @@
    gallery; click the words or the picture on the card to change them in the
    panel; try another look; a few tips in a badge; a short tour that points
    at the real controls. */
-import { useLayoutEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { presetSpec } from '../pattern/spec';
 import type { Advice } from './advice';
 import { type CardLayout, layoutCard, type PostLayout, type Rect } from './layout';
@@ -10,6 +10,7 @@ import { measure, specOf } from './render';
 import { useThread } from './store';
 import { Suggestions } from './ThreadTool';
 import type { Post, Thread } from './types';
+import { TourView } from '../ui/tours';
 
 const set = (id: string, patch: Partial<Post>) => useThread.getState().updatePost(id, patch);
 
@@ -252,6 +253,16 @@ const TOUR: { target: string; title: string; text: string }[] = [
     text: 'Pick the picture: a drawing, your numbers as a chart, a screenshot, or the words alone.',
   },
   {
+    target: '[data-testid=fig-move]',
+    title: 'Move the picture',
+    text: 'Drag the drawing or chart to move it, and pull a corner to scale it. It snaps to what it lines up with.',
+  },
+  {
+    target: '.tp-side .sec-help',
+    title: 'What each part does',
+    text: 'The ? beside each section of the panel says what it is for.',
+  },
+  {
     target: '[data-testid=another-look]',
     title: 'Another look',
     text: 'Try another look: a different layout or pattern, still on brand.',
@@ -261,69 +272,14 @@ const TOUR: { target: string; title: string; text: string }[] = [
     title: 'Download',
     text: 'Download it, then post it. Try another look any time.',
   },
+  {
+    target: '[data-testid=how-it-works]',
+    title: 'Any time',
+    text: 'How it works brings this tour back, on every page.',
+  },
 ];
 
 export function Tour() {
   const step = useThread(s => s.tour);
-  const { setTour } = useThread.getState();
-  const [pos, setPos] = useState<{
-    x: number;
-    y: number;
-    w: number;
-    h: number;
-  } | null>(null);
-  const cur = step < TOUR.length ? TOUR[step] : null;
-  useLayoutEffect(() => {
-    if (!cur) return;
-    let raf = 0;
-    const find = () => {
-      const el = document.querySelector(cur.target) as HTMLElement | null;
-      if (el) {
-        const r = el.getBoundingClientRect();
-        setPos(p => (p && p.x === r.x && p.y === r.y && p.w === r.width && p.h === r.height ? p : { x: r.x, y: r.y, w: r.width, h: r.height }));
-      } else setPos(null);
-      raf = requestAnimationFrame(find);
-    };
-    find();
-    /* doing the step moves the tour on */
-    const onClick = (e: MouseEvent) => {
-      const el = document.querySelector(cur.target);
-      if (el && e.target instanceof Node && el.contains(e.target)) setTimeout(() => useThread.getState().setTour(step + 1), 150);
-    };
-    window.addEventListener('click', onClick, true);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('click', onClick, true);
-    };
-  }, [cur, step]);
-  if (!cur || !pos) return null;
-  const below = pos.y + pos.h + 170 < window.innerHeight;
-  const left = Math.min(window.innerWidth - 300, Math.max(12, pos.x + pos.w / 2 - 140));
-  return (
-    <>
-      <span
-        className="tp-tour-ring"
-        style={{
-          left: pos.x - 6,
-          top: pos.y - 6,
-          width: pos.w + 12,
-          height: pos.h + 12,
-        }}
-      />
-      <div className="tp-tour" style={below ? { left, top: pos.y + pos.h + 14 } : { left, top: pos.y - 14, transform: 'translateY(-100%)' }} role="dialog" aria-label="Tour" data-testid="tour">
-        <span className="tp-tour-step">
-          {step + 1} of {TOUR.length} · {cur.title}
-        </span>
-        <p>{cur.text}</p>
-        <div className="tp-tour-foot">
-          <button className="tp-link" onClick={() => setTour(TOUR.length)} data-testid="tour-skip">
-            Skip the tour
-          </button>
-          <button className="btn small primary" onClick={() => setTour(step + 1)} data-testid="tour-next">
-            {step + 1 < TOUR.length ? 'Next' : 'Done'}
-          </button>
-        </div>
-      </div>
-    </>
-  );
+  return <TourView steps={TOUR} step={step < TOUR.length ? step : -1} onStep={n => useThread.getState().setTour(n < 0 ? 99 : n)} />;
 }

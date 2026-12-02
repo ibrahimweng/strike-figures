@@ -129,3 +129,54 @@ describe('moving a drawing on a card', () => {
     expect(adviseFor(thread, post, 0, { layout: L }).some(a => a.id.startsWith('place:'))).toBe(false);
   });
 });
+
+describe('designed places and charts', () => {
+  const make = async (id: string, size: 'landscape' | 'square' | 'portrait', patch: Partial<Post> = {}) => {
+    const { specOf } = await import('../src/social/render');
+    const t = TEMPLATES.find(x => x.id === id)!;
+    const post = newPost({ ...JSON.parse(JSON.stringify(t.post)), size, ...patch });
+    const thread: Thread = { kind: 'posts', ground: 'dark', size, numberText: false, numberCards: false, posts: [post] };
+    return { post, L: layoutCard(specOf(thread, post, 0), fake) };
+  };
+
+  it('draws each coin design’s coin at its designed place until it is moved, and comes back to it', async () => {
+    const { effectivePlace, figureRect, placeOf } = await import('../src/social/render');
+    const { DESIGNED_PLACES } = await import('../src/social/place');
+    const { post, L } = await make('token-quiet', 'landscape');
+    expect(placeOf(L, post)).toBeNull();
+    expect(effectivePlace(L, post)).toEqual(DESIGNED_PLACES['coin|quiet|']!.landscape);
+    const r = figureRect(L, post)!;
+    /* the brand owner's 183% */
+    const plain = await make('token-quiet', 'landscape', { figure: { kind: 'library', id: 'vault' } });
+    expect(effectivePlace(plain.L, plain.post)).toBeNull();
+    const moved = { ...post, figurePlace: { landscape: { cx: 0.3, cy: 0.5, k: 1 } } };
+    expect(effectivePlace(L, moved)).toEqual({ cx: 0.3, cy: 0.5, k: 1 });
+    expect(figureRect(L, moved)!.w).toBeLessThan(r.w);
+    /* every coin design has a place at every post size */
+    for (const key of ['coin|quiet|', 'coin|poster|', 'coin|poster|right', 'coin|product|']) for (const s of ['landscape', 'square', 'portrait'] as const) expect(DESIGNED_PLACES[key]?.[s], `${key} ${s}`).toBeTruthy();
+  });
+
+  it('shows the brand owner’s coin poster first among the coin designs', async () => {
+    const { shelfOf } = await import('../src/social/templates');
+    expect(TEMPLATES.filter(t => shelfOf(t) === 'coins')[0]!.id).toBe('token-quiet');
+  });
+
+  it('moves and scales a poster’s chart, but not the rays round the logo nor anything behind a big number', async () => {
+    const { chartRect, pictureBox, placeForBox, ghostAllowed } = await import('../src/social/render');
+    const wheel = await make('poster-wheel', 'landscape');
+    const box = pictureBox(wheel.L, wheel.post)!;
+    expect(box).toEqual(wheel.L.chartArea);
+    const target = { x: box.x + 40, y: box.y + 20, w: box.w * 1.2, h: box.h * 1.2 };
+    const p = placeForBox(wheel.L, wheel.post, target)!;
+    const moved = chartRect(wheel.L, { ...wheel.post, figurePlace: { landscape: p } })!;
+    for (const k of ['x', 'y', 'w', 'h'] as const) expect(moved[k]).toBeCloseTo(target[k], 6);
+    const rays = await make('campaign-rays', 'landscape');
+    expect(pictureBox(rays.L, rays.post)).toBeNull();
+    const big = await make('campaign-number', 'landscape');
+    expect(big.L.chartGhost).toBe(true);
+    expect(pictureBox(big.L, big.post)).toBeNull();
+    /* the brand book's hairline bars may sit behind the number; a chart with labels may not */
+    expect(ghostAllowed(big.L, big.post)).toBe(true);
+    expect(ghostAllowed(big.L, { ...big.post, chart: { ...big.post.chart, kind: 'rays' } })).toBe(false);
+  });
+});
