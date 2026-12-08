@@ -117,6 +117,9 @@ export interface AuthDeps {
   database?: () => Promise<'ok' | 'missing' | 'error'>;
   /** local development without WorkOS: everything is open (never on Vercel) */
   devOpen?: boolean;
+  /** for the health check: the names of settings this server can't see (never their values), and where it runs */
+  missing?: string[];
+  environment?: string;
 }
 
 type Who =
@@ -230,7 +233,13 @@ export function createAuth(deps: AuthDeps) {
     /** GET /api/health: what is set up (never the values) */
     async health(): Promise<Response> {
       const database = deps.database ? await deps.database().catch(() => 'error' as const) : 'missing';
-      return json({ signIn: provider ? 'on' : deps.devOpen ? 'local' : 'missing', teamList: allowed.length > 0, database });
+      return json({
+        signIn: provider ? 'on' : deps.devOpen ? 'local' : 'missing',
+        teamList: allowed.length > 0,
+        database,
+        ...(deps.missing?.length ? { missing: deps.missing } : {}),
+        ...(deps.environment ? { environment: deps.environment } : {}),
+      });
     },
   };
 }

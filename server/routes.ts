@@ -10,7 +10,20 @@ export type Handler = (req: Request) => Response | Promise<Response>;
 /** Vercel's Neon connection may carry a prefix; take the first that is set. */
 const DB_VARS = ['DATABASE_URL', 'POSTGRES_URL', 'DATABASE_DATABASE_URL', 'DATABASE_POSTGRES_URL'];
 
-export function makeServer(env: Env, opts: { devOpen?: boolean } = {}) {
+/** The names of the settings sign-in needs that this server can't see (never their values). */
+export function missingSettings(env: Env): string[] {
+  const out: string[] = [];
+  if (!env.WORKOS_CLIENT_ID && !env.VITE_WORKOS_CLIENT_ID) out.push('VITE_WORKOS_CLIENT_ID');
+  if (!env.WORKOS_API_KEY) out.push('WORKOS_API_KEY');
+  if (!env.WORKOS_COOKIE_PASSWORD) out.push('WORKOS_COOKIE_PASSWORD');
+  else if (env.WORKOS_COOKIE_PASSWORD.length < 32) out.push('WORKOS_COOKIE_PASSWORD (needs 32 or more characters)');
+  if (!parseAllowed(env.ALLOWED_EMAILS).length) out.push('ALLOWED_EMAILS');
+  return out;
+}
+
+export function makeServer(raw0: Env, opts: { devOpen?: boolean } = {}) {
+  /* a value pasted with a space or a new line at either end still works */
+  const env: Env = Object.fromEntries(Object.entries(raw0).map(([k, v]) => [k, v?.trim() || undefined]));
   const url = DB_VARS.map(k => env[k]).find(Boolean);
   /* a malformed address leaves the database off rather than breaking sign-in */
   let raw: Sql | null = null;
@@ -39,6 +52,8 @@ export function makeServer(env: Env, opts: { devOpen?: boolean } = {}) {
     onMember: db ? async u => upsertMember(await db(), u) : undefined,
     database: async () => (db ? ping(await db()) : 'missing'),
     devOpen: !!opts.devOpen,
+    missing: missingSettings(env),
+    environment: env.VERCEL_ENV,
   });
   const routes: Record<string, Handler> = {
     '/login': auth.login,
