@@ -4598,3 +4598,156 @@ a.sk-code {
     transition: none;
   }
 }
+
+/* ---- Sign-in (src/auth) ---- */
+.si {
+  grid-area: main;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 32px 16px;
+  background: var(--panel);
+  border-radius: var(--r);
+}
+.si-wait {
+  color: var(--muted);
+  font-size: 14px;
+}
+.si-card {
+  width: min(440px, 100%);
+  display: grid;
+  gap: 0;
+  justify-items: start;
+}
+.si-art {
+  fill: var(--accent);
+  margin-bottom: 28px;
+}
+.si-card h1 {
+  margin: 0 0 10px;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+.si-card p {
+  margin: 0 0 28px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.si-card p strong {
+  color: var(--text);
+  font-weight: 500;
+  word-break: break-all;
+}
+.si-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.si-actions .btn {
+  height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+  text-decoration: none;
+}
+.si-out {
+  display: contents;
+}
+
+/* the account chip in the top bar */
+.acct {
+  position: relative;
+  display: flex;
+}
+.acct-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+.acct-btn:hover .acct-pic,
+.acct-btn[aria-expanded='true'] .acct-pic {
+  box-shadow: 0 0 0 2px var(--line-2);
+}
+.acct-pic {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--accent-soft);
+  color: var(--accent-hi);
+  font-size: 11px;
+  font-weight: 600;
+  flex: none;
+}
+.acct-pic.big {
+  width: 36px;
+  height: 36px;
+  font-size: 13px;
+}
+.acct-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.acct-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+.acct-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 41;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 280px;
+  padding: 14px;
+  background: var(--raised);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+.acct-who {
+  display: grid;
+  min-width: 0;
+}
+.acct-name {
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acct-email {
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acct-menu .si-out {
+  display: block;
+  grid-column: 1 / -1;
+}
+.acct-menu .si-out .btn {
+  width: 100%;
+  height: 32px;
+}
+.acct-local {
+  color: var(--faint);
+  font-size: 12px;
+  padding: 0 8px;
+  white-space: nowrap;
+}

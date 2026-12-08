@@ -1,4 +1,6 @@
 import { type ReactElement, useEffect, useState } from 'react';
+import { Account, SignInPage } from '../auth/SignIn';
+import { canUse, useSession } from '../auth/session';
 import { renderScene } from '../engine/render';
 import { KINDS, type Kind } from '../model/defaults';
 import { useStore } from '../model/store';
@@ -34,12 +36,13 @@ export function App() {
   const [exporting, setExporting] = useState(false);
   const mode = useThread(s => s.mode);
   const threadMode = mode === 'thread';
+  const session = useSession(s => s.session);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement;
       if (el.closest('input, select, textarea, [contenteditable]')) return;
-      if (exporting || useThread.getState().mode !== 'figures') return;
+      if (exporting || useThread.getState().mode !== 'figures' || !canUse(useSession.getState().session)) return;
       const st = useStore.getState();
       const mod = e.metaKey || e.ctrlKey;
       const sel = st.selection.objectId;
@@ -108,8 +111,24 @@ export function App() {
           <a className="top-link" href={GITHUB} target="_blank" rel="noreferrer" data-testid="github">
             <IconGitHub /> GitHub
           </a>
+          <Account />
         </header>
         <SkillPage />
+      </div>
+    );
+
+  /* Everything past the Skill page is for the team: sign in first (src/auth, server/auth.ts) */
+  if (!canUse(session))
+    return (
+      <div className="app app-page">
+        <header className="top">
+          <div className="brand">
+            <StrikeLockup height={18} />
+          </div>
+          <ModeSwitch />
+          <span className="spacer" />
+        </header>
+        <SignInPage session={session} />
       </div>
     );
 
@@ -123,6 +142,7 @@ export function App() {
           </div>
           <ModeSwitch />
           <span className="spacer" />
+          <Account />
         </header>
         <Gallery />
       </div>

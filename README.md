@@ -108,15 +108,37 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
+With no WorkOS keys on your computer, sign-in is off and every part is open (the top bar says "Sign-in off (local)"). To try sign-in locally, put the values from the next section in a file called `.env.local` (it is never committed), or run `npx vercel env pull .env.local`.
+
 Other commands:
 
 | Command | What it does |
 | --- | --- |
-| `npm run build` | Typecheck, then build a static site into `dist/` that you can host anywhere |
+| `npm run build` | Typecheck, then build the site into `dist/` (on Vercel, the `api/` folder runs alongside it) |
 | `npm test` | Run the engine and editor tests |
 | `npm run typecheck` | Typecheck only |
 | `npm run render -- out` | Write every library illustration and the built-in figure to `out/*.svg` (add `--clip` to cut hidden lines) |
 | `npm run glyphs` | Rebuild the Geist outlines used by labels |
+
+## Sign-in
+
+The Skill page is open to everyone. Everything else (the gallery, the editors, and the team's posts and calendar as they arrive) needs a sign-in with WorkOS, and only people on the team list get in.
+
+Set these in Vercel (Project, Settings, Environment Variables), for Production and Preview:
+
+| Name | What it is |
+| --- | --- |
+| `VITE_WORKOS_CLIENT_ID` | The WorkOS Client ID (`client_…`). Not secret. |
+| `WORKOS_API_KEY` | The WorkOS API key (`sk_…`). Secret: paste it in Vercel only. |
+| `WORKOS_COOKIE_PASSWORD` | Any random text, at least 32 characters, used to lock the sign-in cookie. Secret. Make one with `openssl rand -base64 32`. |
+| `ALLOWED_EMAILS` | The team list: emails or whole domains, split by commas. `@strike.money` lets in everyone with a strike.money address. Empty means nobody gets in. |
+| `DATABASE_URL` | Added by Vercel's Neon integration (Storage tab). |
+
+In WorkOS (Redirects), the redirect URIs are `https://<your domain>/callback` and `http://localhost:5173/callback`, and the sign-out redirect is the site's address.
+
+To see what a deployment has set up (never the values), open `/api/health`.
+
+How it works: `/login` sends people to WorkOS; WorkOS sends them back to `/callback`, which puts a locked, script-proof cookie on the browser; `/api/me` says who is signed in and whether they are on the team list; the Sign out button posts to `/logout`. The code is in `server/` (shared by Vercel's `api/` functions and the local dev server) and `src/auth/`.
 
 ## The house rules
 
@@ -290,6 +312,8 @@ The post tool is in `src/social`:
 - `advice.ts`, `voice.ts`: the suggestions and the brand's word rules;
 - `templates.ts`: the brand book's posters as posts;
 - `text.ts`: X's character count, highlights and line breaking.
+
+The server is in `server/`: sign-in (`auth.ts`), the database (`db.ts`), the routes (`routes.ts`) and the same routes inside `npm run dev` (`dev.ts`). Vercel runs them from `api/`; `vercel.json` points `/login`, `/callback` and `/logout` at them.
 
 The pattern maker is in `src/pattern`: tone fields (`field.ts`), the dot screen (`halftone.ts`), drawing and SVG (`draw.ts`), and tone from images and figures (`sources.ts`).
 

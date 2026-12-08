@@ -4,3 +4,7 @@ dist
 .DS_Store
 out
 .scratch
+.env
+.env.local
+.env.*.local
+.vercel
