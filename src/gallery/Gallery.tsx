@@ -12,7 +12,7 @@ import { PatternCanvas } from '../pattern/PatternTool';
 import { PRESETS, presetSpec } from '../pattern/spec';
 import { usePattern } from '../pattern/store';
 import { arrangementOf, CARD_SIZES, type CardSize, isAvatar, isBanner, layoutCard, type Measure } from '../social/layout';
-import { measure, specOf } from '../social/render';
+import { ensureFonts, measure, specOf } from '../social/render';
 import { newPost, useThread } from '../social/store';
 import { type Shelf, shelfOf, sizesOf, type Template, TEMPLATES, THREAD_STARTERS } from '../social/templates';
 import { sampleImage } from '../social/images';
@@ -46,7 +46,8 @@ function loadView(): Pick<GalleryState, 'section' | 'size' | 'headerSize'> {
     const raw = localStorage.getItem(KEY);
     const v = raw ? (JSON.parse(raw) as { section?: unknown; size?: CardSize; headerSize?: CardSize }) : {};
     return {
-      section: typeof v.section === 'string' && !v.section.startsWith('threads:article') ? v.section : base.section,
+      /* Coins joined Listings: a saved Coins page opens Listings */
+      section: typeof v.section === 'string' && !v.section.startsWith('threads:article') ? (v.section === 'posts:coins' ? 'posts:listings' : v.section) : base.section,
       size: v.size && POST_SIZES.includes(v.size) ? v.size : base.size,
       headerSize: v.headerSize === 'li-banner' ? 'li-banner' : base.headerSize,
     };
@@ -99,7 +100,7 @@ interface MenuItem {
   tool?: () => void;
 }
 
-const SHELF_LABEL: Record<Shelf, string> = { data: 'Data', images: 'Images', words: 'Words only', coins: 'Coins', listings: 'Listings', banner: 'Profile headers', avatar: 'Profile pictures' };
+const SHELF_LABEL: Record<Shelf, string> = { data: 'Data', images: 'Images', words: 'Words only', listings: 'Listings', banner: 'Profile headers', avatar: 'Profile pictures' };
 
 /* each collection's flyout lists the same parts as the chips on its page, by the same names, and opens the page with that chip picked */
 const MENU: MenuItem[] = [
@@ -113,7 +114,7 @@ const MENU: MenuItem[] = [
       { id: 'recent:figure', label: 'Figures' },
     ],
   },
-  { id: 'posts', label: 'Posts', children: (['data', 'images', 'words', 'coins', 'listings'] as const).map(s => ({ id: `posts:${s}`, label: SHELF_LABEL[s] })) },
+  { id: 'posts', label: 'Posts', children: (['data', 'images', 'words', 'listings'] as const).map(s => ({ id: `posts:${s}`, label: SHELF_LABEL[s] })) },
   {
     id: 'threads',
     label: 'Threads and profiles',
@@ -369,8 +370,22 @@ export function distinctAt(shelf: Shelf, size: CardSize, measure: Measure): Temp
   return out;
 }
 
+/** True once Geist has loaded: look-alikes are told apart by measuring the words, so the shelves count again then. */
+function useFontsLoaded(): boolean {
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void ensureFonts().then(() => live && setOk(true));
+    return () => {
+      live = false;
+    };
+  }, []);
+  return ok;
+}
+
 function Shelf({ shelf, size, title }: { shelf: Shelf; size: CardSize; title?: string }) {
-  const list = useMemo(() => distinctAt(shelf, size, measure), [shelf, size]);
+  const fonts = useFontsLoaded();
+  const list = useMemo(() => distinctAt(shelf, size, measure), [shelf, size, fonts]);
   if (!list.length) return null;
   return (
     <Grid title={title}>
@@ -393,18 +408,18 @@ function SizeSwitch({ sizes, value, onChange }: { sizes: CardSize[]; value: Card
   );
 }
 
-const POST_SHELVES: Shelf[] = ['data', 'images', 'words', 'coins', 'listings'];
+const POST_SHELVES: Shelf[] = ['data', 'images', 'words', 'listings'];
 const SHELF_NOTE: Partial<Record<Shelf, string>> = {
   data: 'Charts and diagrams drawn from your numbers.',
   images: 'A screenshot or a photo, with your words.',
   words: 'The words alone, on the ground or over a quiet pattern.',
-  coins: 'A new token: its logo or ticker on the coin.',
-  listings: 'A new market: the trading screen, the company’s logo in dots, the words.',
+  listings: 'A new market: its logo or ticker on the coin, or the trading screen with the company’s logo in dots.',
 };
 
 function Posts({ shelf }: { shelf: Shelf | null }) {
   const size = useGallery(s => s.size);
-  const lists = useMemo(() => Object.fromEntries(POST_SHELVES.map(s => [s, distinctAt(s, size, measure)])) as Record<Shelf, Template[]>, [size]);
+  const fonts = useFontsLoaded();
+  const lists = useMemo(() => Object.fromEntries(POST_SHELVES.map(s => [s, distinctAt(s, size, measure)])) as Record<Shelf, Template[]>, [size, fonts]);
   const filter = shelf && POST_SHELVES.includes(shelf) ? shelf : 'all';
   const options: FilterOption<Shelf | 'all'>[] = [{ id: 'all', label: 'All', n: POST_SHELVES.reduce((n, s) => n + lists[s].length, 0) }, ...POST_SHELVES.map(s => ({ id: s, label: SHELF_LABEL[s], n: lists[s].length, note: SHELF_NOTE[s] }))];
   return (
@@ -472,8 +487,9 @@ const THREAD_NOTE: Record<Exclude<ThreadPart, 'all'>, string> = {
 function Threads({ part }: { part: string | null }) {
   const filter: ThreadPart = part === 'ready' || part === 'banner' || part === 'avatar' ? part : 'all';
   const headerSize = useGallery(s => s.headerSize);
-  const headers = useMemo(() => distinctAt('banner', headerSize, measure), [headerSize]);
-  const pictures = useMemo(() => distinctAt('avatar', 'avatar', measure), []);
+  const fonts = useFontsLoaded();
+  const headers = useMemo(() => distinctAt('banner', headerSize, measure), [headerSize, fonts]);
+  const pictures = useMemo(() => distinctAt('avatar', 'avatar', measure), [fonts]);
   const options: FilterOption<ThreadPart>[] = [
     { id: 'all', label: 'All', n: THREAD_STARTERS.length + headers.length + pictures.length },
     { id: 'ready', label: 'Threads', n: THREAD_STARTERS.length },

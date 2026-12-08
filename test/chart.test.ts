@@ -316,7 +316,7 @@ describe('headers and profile pictures', () => {
     const { distinctAt } = await import('../src/gallery/Gallery');
     const ids = (shelf: Parameters<typeof distinctAt>[0], size: Parameters<typeof distinctAt>[1]) => distinctAt(shelf, size, fake).map(t => t.id);
     for (const t of TEMPLATES) expect(sizesOf(t).length, t.id).toBeGreaterThan(0);
-    for (const s of ['data', 'images', 'words', 'coins', 'banner', 'avatar'] as const) expect(TEMPLATES.some(t => shelfOf(t) === s), s).toBe(true);
+    for (const s of ['data', 'images', 'words', 'listings', 'banner', 'avatar'] as const) expect(TEMPLATES.some(t => shelfOf(t) === s), s).toBe(true);
     /* the charts that share the data poster's arrangement show once: the wheel */
     for (const size of ['portrait', 'square', 'landscape'] as const) {
       const data = ids('data', size);
@@ -324,10 +324,18 @@ describe('headers and profile pictures', () => {
       for (const twin of ['poster-network', 'poster-burst', 'poster-layers', 'poster-week']) expect(data, `${size}: ${twin}`).not.toContain(twin);
     }
     /* the coin with its words centered is its own look on a tall card, the same as the coin on a wide one */
-    expect(ids('coins', 'portrait')).toContain('new-token-dots');
-    expect(ids('coins', 'landscape')).not.toContain('new-token-dots');
+    expect(ids('listings', 'portrait')).toContain('new-token-dots');
+    expect(ids('listings', 'landscape')).not.toContain('new-token-dots');
     /* the coin with the Strike mark is the coin with another icon */
-    expect(ids('coins', 'portrait')).not.toContain('token-strike');
+    expect(ids('listings', 'portrait')).not.toContain('token-strike');
+    /* coins and the four panels announce a new listing together: one shelf, the coins first */
+    for (const size of ['portrait', 'square', 'landscape'] as const) {
+      const list = ids('listings', size);
+      expect(list.slice(0, 2), size).toEqual(['token-quiet', 'new-token']);
+      expect(list, size).toEqual(expect.arrayContaining(['listing', 'listing-foot', 'listing-right', 'listing-plain']));
+      const coins = list.filter(id => id.startsWith('token') || id.startsWith('new-token'));
+      expect(list.slice(0, coins.length), size).toEqual(coins);
+    }
     /* a coin is its own kind of picture, not a drawing: the new-token header stays */
     expect(ids('banner', 'x-banner')).toEqual(expect.arrayContaining(['x-header-pattern', 'x-header-drawing', 'x-header-data', 'x-header-coin']));
     /* article headers live with the posts, at X's and LinkedIn's sizes */

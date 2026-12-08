@@ -41,6 +41,8 @@ export function ensureFonts(): Promise<void> {
       /* falls back to Geist */
     }
     await Promise.all(['400 64px "Geist Variable"', '500 64px "Geist Variable"', '400 64px "Geist Mono Variable"', '500 64px "Geist Mono Variable"'].map(f => document.fonts.load(f)));
+    /* widths measured before Geist arrived were the fallback font's */
+    widths.clear();
   })().then(
     () => undefined,
     () => undefined,

@@ -8,7 +8,7 @@ import type { Post } from './types';
 import { TAGLINE } from './voice';
 
 /** where a template shows in the gallery: posts by what they show, then the formats for profiles and articles */
-export type Shelf = 'data' | 'images' | 'words' | 'coins' | 'listings' | 'banner' | 'avatar';
+export type Shelf = 'data' | 'images' | 'words' | 'listings' | 'banner' | 'avatar';
 
 export interface Template {
   id: string;
@@ -389,8 +389,9 @@ export function shelfOf(t: Template): Shelf {
   const p = t.post;
   if (p.size === 'avatar') return 'avatar';
   if (p.size === 'x-banner' || p.size === 'li-banner') return 'banner';
+  /* a new listing, announced with the coin or on the four panels: one shelf, the coins first */
   if (p.layout === 'listing') return 'listings';
-  if (p.figure?.kind === 'library' && p.figure.id === 'coin') return 'coins';
+  if (p.figure?.kind === 'library' && p.figure.id === 'coin') return 'listings';
   if (p.visual === 'chart') return 'data';
   if (p.visual === 'none') return 'words';
   return 'images';

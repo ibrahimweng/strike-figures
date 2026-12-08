@@ -156,9 +156,9 @@ describe('designed places and charts', () => {
     for (const key of ['coin|quiet|', 'coin|poster|', 'coin|poster|right', 'coin|product|']) for (const s of ['landscape', 'square', 'portrait'] as const) expect(DESIGNED_PLACES[key]?.[s], `${key} ${s}`).toBeTruthy();
   });
 
-  it('shows the brand owner’s coin poster first among the coin designs', async () => {
+  it('shows the brand owner’s coin poster first among the listings', async () => {
     const { shelfOf } = await import('../src/social/templates');
-    expect(TEMPLATES.filter(t => shelfOf(t) === 'coins')[0]!.id).toBe('token-quiet');
+    expect(TEMPLATES.filter(t => shelfOf(t) === 'listings')[0]!.id).toBe('token-quiet');
   });
 
   it('moves and scales a poster’s chart, but not the rays round the logo nor anything behind a big number', async () => {
