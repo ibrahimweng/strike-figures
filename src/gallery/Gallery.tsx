@@ -99,7 +99,7 @@ interface MenuItem {
   tool?: () => void;
 }
 
-const SHELF_LABEL: Record<Shelf, string> = { data: 'Data', images: 'Images', words: 'Words only', coins: 'Coins', banner: 'Profile headers', avatar: 'Profile pictures' };
+const SHELF_LABEL: Record<Shelf, string> = { data: 'Data', images: 'Images', words: 'Words only', coins: 'Coins', listings: 'Listings', banner: 'Profile headers', avatar: 'Profile pictures' };
 
 /* each collection's flyout lists the same parts as the chips on its page, by the same names, and opens the page with that chip picked */
 const MENU: MenuItem[] = [
@@ -113,7 +113,7 @@ const MENU: MenuItem[] = [
       { id: 'recent:figure', label: 'Figures' },
     ],
   },
-  { id: 'posts', label: 'Posts', children: (['data', 'images', 'words', 'coins'] as const).map(s => ({ id: `posts:${s}`, label: SHELF_LABEL[s] })) },
+  { id: 'posts', label: 'Posts', children: (['data', 'images', 'words', 'coins', 'listings'] as const).map(s => ({ id: `posts:${s}`, label: SHELF_LABEL[s] })) },
   {
     id: 'threads',
     label: 'Threads and profiles',
@@ -220,7 +220,9 @@ const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 /** The gallery shows every design finished: a picture a design needs comes from the brand kit's samples. The editor starts with empty frames for your own. */
 export function withSamples(p: Post): Post {
   const out = { ...p };
-  if (p.visual === 'screenshot' && !p.image) out.image = sampleImage('terminal');
+  /* a listing shows the chart part of the terminal, kept to the cross */
+  if (p.layout === 'listing' && !p.image) out.image = { ...sampleImage('terminal'), zoom: 1.6, fx: p.corner?.[1] === 'r' ? 0.3 : 0, fy: 0.34 };
+  if (p.visual === 'screenshot' && !out.image) out.image = sampleImage('terminal');
   if (p.visual === 'photo' && !p.image) out.image = sampleImage('soil');
   if (p.layout === 'card' && p.visual === 'screenshot' && !p.backdrop) out.backdrop = sampleImage('tower');
   return out;
@@ -391,12 +393,13 @@ function SizeSwitch({ sizes, value, onChange }: { sizes: CardSize[]; value: Card
   );
 }
 
-const POST_SHELVES: Shelf[] = ['data', 'images', 'words', 'coins'];
+const POST_SHELVES: Shelf[] = ['data', 'images', 'words', 'coins', 'listings'];
 const SHELF_NOTE: Partial<Record<Shelf, string>> = {
   data: 'Charts and diagrams drawn from your numbers.',
   images: 'A screenshot or a photo, with your words.',
   words: 'The words alone, on the ground or over a quiet pattern.',
   coins: 'A new token: its logo or ticker on the coin.',
+  listings: 'A new market: the trading screen, the company’s logo in dots, the words.',
 };
 
 function Posts({ shelf }: { shelf: Shelf | null }) {

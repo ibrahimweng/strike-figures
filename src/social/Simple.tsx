@@ -40,6 +40,8 @@ export const picOf = (p: Post): Pic => (p.visual === 'panel' || p.visual === 'co
 
 /** The looks "Try another look" moves through: the poster system's layouts, alignments and patterns, always on black. */
 export function looksFor(post: Post): Partial<Post>[] {
+  /* a listing moves through its own arrangements: the words in each corner, then plain */
+  if (post.layout === 'listing') return [...(['tl', 'bl', 'tr', 'br'] as const).map(corner => ({ layout: 'listing' as const, panels: true, corner, cross: {} })), { layout: 'listing' as const, panels: false }];
   const spreads = post.visual === 'chart' && ['network', 'burst', 'layers', 'timeline'].includes(post.chart.kind);
   const layouts: PostLayout[] = post.visual === 'none' || post.visual === 'photo' ? ['quiet', 'poster'] : spreads ? ['poster', 'quiet', 'product'] : ['poster', 'product'];
   const patterns = post.visual === 'none' ? [null, 'soft-wave', 'rings', 'cube'] : [null, 'rings'];
@@ -67,7 +69,10 @@ export function AnotherLook({ thread, post, index }: { thread: Thread; post: Pos
     const looks = looksFor(post);
     for (let i = 0; i < looks.length; i++) {
       const look = looks[(turn + i) % looks.length]!;
-      const same = look.layout === post.layout && look.side === post.side && !!look.pattern === !!post.pattern && look.pattern?.kind === post.pattern?.kind;
+      const same =
+        post.layout === 'listing'
+          ? (look.panels ?? true) === (post.panels ?? true) && (look.panels === false || look.corner === (post.corner ?? 'tl'))
+          : look.layout === post.layout && look.side === post.side && !!look.pattern === !!post.pattern && look.pattern?.kind === post.pattern?.kind;
       if (same) continue;
       const L = layoutCard(specOf(thread, { ...post, ...look }, index), measure);
       if (L.overflow) continue;
@@ -208,7 +213,7 @@ export function CardEdit({ thread, post, index, layout, scale }: { thread: Threa
       )}
       {P && (
         <button className="tp-hot pic" style={{ ...box(P, 0), pointerEvents: 'none' }} aria-hidden tabIndex={-1}>
-          <span className="tp-hot-chip" style={{ pointerEvents: 'auto' }} onClick={() => focusField('[data-sec=picture] .tp-picseg')} data-testid="edit-picture">
+          <span className="tp-hot-chip" style={{ pointerEvents: 'auto' }} onClick={() => focusField('[data-sec=picture] .tp-picseg, [data-sec=picture] .tp-listing')} data-testid="edit-picture">
             Change the picture
           </span>
         </button>

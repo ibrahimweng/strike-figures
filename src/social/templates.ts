@@ -8,7 +8,7 @@ import type { Post } from './types';
 import { TAGLINE } from './voice';
 
 /** where a template shows in the gallery: posts by what they show, then the formats for profiles and articles */
-export type Shelf = 'data' | 'images' | 'words' | 'coins' | 'banner' | 'avatar';
+export type Shelf = 'data' | 'images' | 'words' | 'coins' | 'listings' | 'banner' | 'avatar';
 
 export interface Template {
   id: string;
@@ -32,6 +32,7 @@ export const LAYOUT_OPTIONS: { value: PostLayout; label: string; title: string }
   { value: 'split', label: 'Split', title: 'The headline in two parts, rays or a picture between (brand book 4.10)' },
   { value: 'card', label: 'Card', title: 'The words on a white card over a screenshot or photo (brand book 4.10)' },
   { value: 'cover', label: 'Cover', title: 'The logo large in the middle, the words small at the foot (brand book 1.5)' },
+  { value: 'listing', label: 'Listing', title: 'A new market: four panels split by a gray cross (drag it to rearrange them), or plain' },
 ];
 
 const chart = (p: Partial<typeof DEFAULT_CHART>) => ({ ...DEFAULT_CHART, ...p });
@@ -109,6 +110,39 @@ export const TEMPLATES: Template[] = [
     label: 'Coin, Strike mark',
     note: 'The coin with the Strike mark on its face.',
     post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'strike' }, headline: 'Every market, one account.', sub: 'Collateral in USDC, margin across every position.', eyebrow: '', details: '', pattern: null },
+  },
+  /* listings: a new market on four panels split by a gray cross; where the cross sits decides what goes where (see listing.ts) */
+  {
+    id: 'listing',
+    group: 'poster',
+    ref: '',
+    label: 'Listing',
+    note: 'The words beside the trading screen, the logo in dots under them. Drag the cross to rearrange.',
+    post: { layout: 'listing', ground: 'dark', visual: 'screenshot', panels: true, corner: 'tl', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: '', eyebrow: '', details: '', pattern: null },
+  },
+  {
+    id: 'listing-foot',
+    group: 'poster',
+    ref: '',
+    label: 'Listing, words at the foot',
+    note: 'The logo in dots on top, the words under it.',
+    post: { layout: 'listing', ground: 'dark', visual: 'screenshot', panels: true, corner: 'bl', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'Trade XYZ options, every hour.', sub: '', eyebrow: '', details: '', pattern: null },
+  },
+  {
+    id: 'listing-right',
+    group: 'poster',
+    ref: '',
+    label: 'Listing, screen first',
+    note: 'The trading screen at the left, the words beside it.',
+    post: { layout: 'listing', ground: 'dark', visual: 'screenshot', panels: true, corner: 'tr', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ now on Strike', sub: '', eyebrow: '', details: '', pattern: null },
+  },
+  {
+    id: 'listing-plain',
+    group: 'poster',
+    ref: '',
+    label: 'Listing, plain',
+    note: 'No panels: the logo and words at the top, the company’s logo in dots running off the corner.',
+    post: { layout: 'listing', ground: 'dark', visual: 'screenshot', panels: false, corner: 'tl', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'Calls and puts on XYZ, every hour.', sub: '', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'poster-words',
@@ -355,6 +389,7 @@ export function shelfOf(t: Template): Shelf {
   const p = t.post;
   if (p.size === 'avatar') return 'avatar';
   if (p.size === 'x-banner' || p.size === 'li-banner') return 'banner';
+  if (p.layout === 'listing') return 'listings';
   if (p.figure?.kind === 'library' && p.figure.id === 'coin') return 'coins';
   if (p.visual === 'chart') return 'data';
   if (p.visual === 'none') return 'words';

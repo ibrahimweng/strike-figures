@@ -4472,6 +4472,57 @@ a.sk-code {
   bottom: -7px;
   cursor: nwse-resize;
 }
+/* ---------- moving a listing's cross ---------- */
+.tp-cross {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.tp-cross > * {
+  pointer-events: auto;
+}
+.tp-cross-bar {
+  position: absolute;
+  touch-action: none;
+  outline: 1px dashed transparent;
+  outline-offset: -1px;
+  transition: outline-color var(--t-base) var(--ease-ui);
+}
+.tp-cross-bar.v {
+  cursor: ew-resize;
+}
+.tp-cross-bar.h {
+  cursor: ns-resize;
+}
+.tp-cross-bar:hover,
+.tp-cross.moving .tp-cross-bar {
+  outline-color: var(--muted);
+}
+.tp-cross-knob {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border: 1px solid var(--text);
+  border-radius: 50%;
+  background: var(--panel);
+  cursor: move;
+  touch-action: none;
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease-ui);
+}
+.tp-cross:hover .tp-cross-knob,
+.tp-cross.moving .tp-cross-knob {
+  opacity: 1;
+}
+.tp-spots.two {
+  grid-template-columns: repeat(2, 24px);
+}
+.tp-listing {
+  display: grid;
+  gap: 10px;
+}
 .tp-guides {
   position: absolute;
   left: 0;

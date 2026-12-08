@@ -108,6 +108,7 @@ export function fillList(t: Partial<Thread>, kind: Category): Thread | null {
       post.pattern = post.pattern ? fillPattern(post.pattern) : null;
       if (!LAYOUTS.includes(post.layout)) post.layout = 'standard';
       if (!['auto', 'lockup', 'mark'].includes(post.logo)) post.logo = 'auto';
+      if (post.corner && !['tl', 'tr', 'bl', 'br'].includes(post.corner)) delete post.corner;
       return post;
     }),
   };

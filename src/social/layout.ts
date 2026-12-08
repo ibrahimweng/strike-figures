@@ -31,6 +31,7 @@ export type PostGround = 'dark' | 'night' | 'light' | 'mint' | 'green';
 /** The figure ground a post ground draws its illustrations for. */
 export const figureGround = (g: PostGround): Ground => (g === 'night' ? 'dark' : g === 'mint' ? 'light' : g);
 import { type Line, parseHighlight, ragOf, type Run, strandedOf, widthOf, wrapBalanced, wrapPretty } from './text';
+import { arrange, type Arrangement, barOf, cellsOf, clampCross, type Corner, type Cross, crossFor, innerCorner, radiusOf } from './listing';
 
 /** posts (16:9, 1:1, 4:5); profile and article headers (X 3:1, X article 5:2, LinkedIn 4:1); a profile picture */
 export type CardSize = 'landscape' | 'square' | 'portrait' | 'x-banner' | 'x-article' | 'li-banner' | 'li-article' | 'avatar';
@@ -38,8 +39,8 @@ export type CardSize = 'landscape' | 'square' | 'portrait' | 'x-banner' | 'x-art
 export type Side = 'left' | 'right';
 export type Visual = 'panel' | 'corner' | 'screenshot' | 'photo' | 'chart' | 'none';
 /** the standard layout, or one of the brand book's poster layouts: tagline (picture above, logo over the words), hero (one huge number), cover (the logo large, the words small), card (the words on a white card over the picture), split (the headline in two parts round the picture) */
-export type PostLayout = 'poster' | 'quiet' | 'product' | 'standard' | 'tagline' | 'hero' | 'cover' | 'card' | 'split';
-export const LAYOUTS: PostLayout[] = ['poster', 'quiet', 'product', 'standard', 'tagline', 'hero', 'cover', 'card', 'split'];
+export type PostLayout = 'poster' | 'quiet' | 'product' | 'standard' | 'tagline' | 'hero' | 'cover' | 'card' | 'split' | 'listing';
+export const LAYOUTS: PostLayout[] = ['poster', 'quiet', 'product', 'standard', 'tagline', 'hero', 'cover', 'card', 'split', 'listing'];
 export type LogoChoice = 'auto' | 'lockup' | 'mark';
 
 export const CARD_SIZES: Record<CardSize, { width: number; height: number; label: string; short: string }> = {
@@ -206,6 +207,27 @@ export interface CardSpec {
   bleed?: boolean;
   /** the drawing carries meaning of its own (the coin with its token): shown at full strength, whole */
   featured?: boolean;
+  /** a listing: where its cross was moved to at this size (null: placed for the words), the corner the words keep when the panels are level, and whether it is split into panels */
+  cross?: Cross | null;
+  corner?: Corner;
+  panels?: boolean;
+}
+
+/** A listing's plan: the cross and its panels, and what goes in each. */
+export interface ListingPlan {
+  panels: boolean;
+  /** where the cross is, and where the layout would put it (fractions of the card) */
+  cross: Cross;
+  auto: Cross;
+  /** the bars' thickness and the panels' inner corner radius, px */
+  bar: number;
+  radius: number;
+  cells: Record<Corner, Rect> | null;
+  at: Arrangement | null;
+  /** the company's logo in dots: the square its shape fills (it may run past its panel and off the card), the edges it keeps to, what cuts it, and the dot step */
+  dots: { box: Rect; right: boolean; bottom: boolean; clip: Rect; step: number; panel: boolean };
+  /** the screen keeps to the cross: shown from its right edge when the cross is on its right */
+  mirror: boolean;
 }
 
 export interface LogoPlace extends Rect {
@@ -265,6 +287,10 @@ export interface CardLayout {
   logoFellBack: boolean;
   /** the words didn't fit, even at the smallest size: some were left off */
   overflow: boolean;
+  /** a listing's cross and panels */
+  listing?: ListingPlan | null;
+  /** STRIKE alone (the wordmark file), under the mark in a listing's panel */
+  wordmark?: Rect | null;
 }
 
 /* Geist's proportions, per em */
@@ -911,6 +937,8 @@ function posterLayout(spec: CardSpec, measure: Measure): CardLayout {
       return cardLayout(spec, measure);
     case 'split':
       return splitLayout(spec, measure);
+    case 'listing':
+      return listingLayout(spec, measure);
     default:
       return layoutCard({ ...spec, layout: 'standard' }, measure);
   }
@@ -1550,7 +1578,8 @@ export function arrangementOf(L: CardLayout): string {
     return `${side}${place}${(b.align ?? 'left')[0]}`;
   };
   const picture = L.photo ? 'photo' : L.frame ? `shot ${zone(L.frame)}` : L.figureArea ? `drawing ${zone(L.figureArea)}` : L.chartArea || L.panel ? `data ${zone(L.chartArea ?? L.panel)}` : 'words';
-  return [L.palette.gradient ? 'gradient' : L.palette.ground, `logo ${zone(L.logo)}`, `head ${block(L.headline)}`, picture, L.card ? 'card' : '', L.big ? 'big' : ''].join('|');
+  const listing = L.listing ? `listing ${L.listing.at ? L.listing.at.words : 'plain'}` : '';
+  return [L.palette.gradient ? 'gradient' : L.palette.ground, `logo ${zone(L.logo)}`, `head ${block(L.headline)}`, picture, L.card ? 'card' : '', L.big ? 'big' : '', listing].join('|');
 }
 
 /* Quiet poster: the lockup and a short headline centred at the top, open space below. */
@@ -1663,5 +1692,140 @@ function productLayout(spec: CardSpec, measure: Measure): CardLayout {
     const A: Rect = { x: S, y: y0, w: inner, h: f.top - GRID / 2 - y0 };
     placePicture(L, spec, A, { x: 0, y: y0, w: W, h: A.h });
   }
+  return L;
+}
+
+/* ---------- the listing: a new market, on four panels split by a gray cross ---------- */
+
+/** STRIKE's proportions in the wordmark file (strike-wordmark-white.svg): width over height. */
+export const WORDMARK_RATIO = 370.38 / 59.9;
+
+/* The listing (see listing.ts): the words in the wider column's taller panel, the company's logo in dots beside them, the
+   trading screen and Strike's logo in the narrow column. Plain, it is the lockup top left, the words under it and the logo
+   in dots running off the bottom right. Always on black. */
+function listingLayout(spec: CardSpec, measure: Measure): CardLayout {
+  const { width: W, height: H } = CARD_SIZES[spec.size];
+  const palette = PALETTES.dark;
+  const ps = posterScale(W, H);
+  const m = Math.min(W, H);
+  const pad = Math.round(m * 0.062);
+  const step = Math.max(10, Math.round(Math.sqrt(W * H) / 61));
+  const tier = tierSizes(spec.headline, W, H);
+  /* smaller still when a small panel holds a lot: never past the poster's smallest headline */
+  const sizes = [...tier, ...range(tier[tier.length - 1]! - 2, Math.round(m * 0.045), 2)];
+  const corner: Corner = spec.corner ?? 'tl';
+  const base = { ...spec, ground: 'dark' as PostGround };
+
+  /* the words in a panel: from its foot (the risk line under them on an ad), the post's number at its top right */
+  const wordsIn = (cell: Rect) => {
+    let bottom = cell.y + cell.h - pad;
+    let risk: TextBlock | null = null;
+    if (spec.risk) {
+      const rFont = riskFont(ps.risk);
+      const lines = wrapBalanced([{ text: RISK_LINE, hl: false }], cell.w - 2 * pad, t => measure(t, rFont));
+      const lead = rFont.size * leadingFor(rFont.size);
+      const lastBase = bottom - DESC * rFont.size;
+      const firstBase = lastBase - (lines.length - 1) * lead;
+      risk = { font: rFont, color: palette.muted, hlColor: palette.muted, x: cell.x + pad, lines: lines.map((line, i) => ({ baseline: firstBase + i * lead, line })) };
+      bottom = firstBase - CAP * rFont.size - Math.round(pad * 0.5);
+    }
+    let number: TextBlock | null = null;
+    let top = cell.y + pad;
+    if (spec.number) {
+      const nFont = numberFont(ps.sub);
+      number = { font: nFont, color: palette.muted, hlColor: palette.muted, x: cell.x + cell.w - pad, align: 'right', lines: [{ baseline: top + CAP * nFont.size, line: lineOf(spec.number, measure(spec.number, nFont)) }] };
+      top += nFont.size + Math.round(pad * 0.5);
+    }
+    /* three lines at most when they fit at any size; four only when they don't */
+    const set = (lines: number) => posterWords(spec, cell.x + pad, cell.w - 2 * pad, bottom - top, sizes, lines, palette, measure, 'left', ps.sub, ps.detail);
+    let words = set(3);
+    if (words.overflow || words.lines > 3) words = set(4);
+    return { words, set: words.set(words.size, bottom - words.height), risk, number };
+  };
+
+  if (spec.panels === false) {
+    /* plain: the lockup top left, the words under it, the logo in dots large at the bottom right, running off both edges */
+    const lh = ps.logo;
+    const logo: LogoPlace = { kind: 'lockup', x: pad, y: pad, w: lh * LOCKUP_RATIO, h: lh, clear: Math.ceil(CLEAR * lh) };
+    const L: CardLayout = { ...emptyLayout(base, palette, logo), visual: spec.visual };
+    const r = bottomRisk(spec, W, H, ps, palette, measure, 'left', W - 2 * pad);
+    L.risk = r.risk;
+    if (spec.number) {
+      const nFont = numberFont(ps.sub);
+      L.number = { font: nFont, color: palette.muted, hlColor: palette.muted, x: W - pad, align: 'right', lines: [{ baseline: pad + CAP * nFont.size, line: lineOf(spec.number, measure(spec.number, nFont)) }] };
+    }
+    const width = W > H * 1.2 ? Math.round(W * 0.62) - pad : W - 2 * pad;
+    const top = logo.y + lh + Math.round(pad * 0.85);
+    const words = posterWords(spec, pad, width, Math.round(H * 0.5), sizes, 4, palette, measure, 'left', ps.sub, ps.detail);
+    const w = words.set(words.size, top);
+    L.eyebrow = w.eyebrow;
+    L.headline = w.headline;
+    L.sub = w.sub;
+    L.overflow = words.overflow;
+    L.column = { x: pad, y: top, w: width, h: words.height };
+    const s = Math.round(Math.sqrt(W * H) * 0.9);
+    const under = top + words.height + Math.round(pad * 0.6);
+    const box: Rect = { x: Math.round(W + 0.12 * s - s), y: Math.round(Math.max(under, H - 0.62 * s)), w: s, h: s };
+    const cross: Cross = { x: 0.5, y: 0.5 };
+    L.listing = { panels: false, cross, auto: cross, bar: 0, radius: 0, cells: null, at: null, dots: { box, right: true, bottom: false, clip: { x: 0, y: 0, w: W, h: H }, step, panel: false }, mirror: false };
+    return L;
+  }
+
+  const bar = barOf(W, H);
+  /* placed for the words: the panels level (their corner wins), or their row taller until the headline sits at a good size */
+  let auto = crossFor(corner, W, H);
+  const good = tier[Math.floor((tier.length - 1) / 2)]!;
+  for (const rows of [0.5, 0.54, 0.58, 0.62, 0.66]) {
+    auto = crossFor(corner, W, H, rows);
+    const w = wordsIn(cellsOf(W, H, auto, bar)[corner]).words;
+    if (!w.overflow && w.size >= good) break;
+  }
+  const cross = clampCross(spec.cross ?? auto);
+  const cells = cellsOf(W, H, cross, bar);
+  const at = arrange(cross, corner);
+
+  /* Strike's logo: the mark over STRIKE, centred at the foot of its panel; the mark alone where they don't fit */
+  const mc = cells[at.mark];
+  let M = Math.round(m * 0.056);
+  const gap = Math.round(CLEAR * M);
+  let wh = Math.round(M * 0.37);
+  let ww = wh * WORDMARK_RATIO;
+  const room = { w: mc.w - 1.2 * pad, h: mc.h - 1.2 * pad };
+  const stacked = ww <= room.w && M + gap + wh <= room.h;
+  if (!stacked) {
+    M = Math.max(32, Math.min(M, Math.round(room.w), Math.round(room.h)));
+    wh = 0;
+    ww = 0;
+  }
+  const groupH = stacked ? M + gap + wh : M;
+  const foot = Math.min(pad, Math.max(0, (mc.h - groupH) / 2));
+  const gy = Math.round(mc.y + mc.h - foot - groupH);
+  const logo: LogoPlace = { kind: 'mark', x: Math.round(mc.x + mc.w / 2 - M / 2), y: gy, w: M, h: M, clear: Math.ceil(CLEAR * M) };
+  const L: CardLayout = { ...emptyLayout(base, palette, logo), visual: spec.visual };
+  L.wordmark = stacked ? { x: Math.round(mc.x + mc.w / 2 - ww / 2), y: gy + M + gap, w: ww, h: wh } : null;
+  L.logoFellBack = !stacked;
+
+  /* the words */
+  const wc = cells[at.words];
+  const wi = wordsIn(wc);
+  L.eyebrow = wi.set.eyebrow;
+  L.headline = wi.set.headline;
+  L.sub = wi.set.sub;
+  L.risk = wi.risk;
+  L.number = wi.number;
+  L.overflow = wi.words.overflow;
+  L.column = { x: wc.x + pad, y: wc.y + wc.h - pad - wi.words.height, w: wc.w - 2 * pad, h: wi.words.height };
+
+  /* the trading screen fills its panel, kept to the cross */
+  L.frame = cells[at.shot];
+
+  /* the company's logo: large, kept to the corner at the cross, running off the card's edges past it */
+  const dc = cells[at.dots];
+  const inner = innerCorner(at.dots);
+  const right = inner[1] === 'r';
+  const bottom = inner[0] === 'b';
+  const s = Math.round(Math.min(1.05 * dc.w, 1.45 * dc.h));
+  const box: Rect = { x: right ? dc.x + dc.w - step - s : dc.x + step, y: bottom ? dc.y + dc.h - step - s : dc.y + step, w: s, h: s };
+  L.listing = { panels: true, cross, auto, bar, radius: radiusOf(bar), cells, at, dots: { box, right, bottom, clip: dc, step, panel: true }, mirror: at.shot[1] === 'l' };
   return L;
 }

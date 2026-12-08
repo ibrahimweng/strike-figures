@@ -99,6 +99,17 @@ describe('suggestions', () => {
     expect(ids({ headline: 'Volume up *37%* this week.' }).some(i => i.startsWith('check:'))).toBe(true);
   });
 
+  it('asks a listing for its trading screen and the company’s logo, not for a caption under the screen', () => {
+    const shot = { id: 'sample:terminal', w: 1266, h: 1946, name: 'terminal', zoom: 1, fx: 0, fy: 0 };
+    const icon = { kind: 'svg' as const, paths: ['M-0.5 -0.5H0.5V0.5H-0.5Z'], source: 'logo.svg' };
+    expect(ids({ layout: 'listing', visual: 'screenshot', figureIcon: { kind: 'text', text: 'XYZ' } })).toEqual(expect.arrayContaining(['listing:screen', 'listing:logo']));
+    const done = ids({ layout: 'listing', visual: 'screenshot', image: shot, figureIcon: icon });
+    for (const id of ['listing:screen', 'listing:logo', 'shot:caption', 'picture:add:screenshot']) expect(done).not.toContain(id);
+    expect(done.some(id => id.startsWith('size:shot'))).toBe(false);
+    /* plain, it has no screen to ask for */
+    expect(ids({ layout: 'listing', visual: 'screenshot', panels: false, figureIcon: icon })).not.toContain('listing:screen');
+  });
+
   it('never asks for the risk line: only ads carry it, and the switch adds it', () => {
     expect(ids({ headline: 'Trade options every hour.', risk: false })).not.toContain('risk');
     expect(ids({ headline: 'Trade options every hour.' })).not.toContain('risk');

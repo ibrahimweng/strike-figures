@@ -7,6 +7,7 @@ import type { PatternSpec } from '../pattern/spec';
 import type { ChartSpec } from './chart';
 import type { PostImage } from './images';
 import type { CardSize, LogoChoice, PostLayout, Side, Visual, PostGround } from './layout';
+import type { Corner, Cross } from './listing';
 
 /** An icon for an illustration's face: a ticker in Geist, a logo (SVG paths), or the Strike mark. */
 /** The icon on a coin: a ticker, a logo from an SVG file (its shapes in paint order; `cut` ones are painted in the face's color; `dropped` is the background it sat on, taken away; `parts` are the file's shapes, so a person can hide one or bring one back; `ticker` is the one it stands for), or the Strike mark. */
@@ -71,6 +72,12 @@ export interface Post {
   size: CardSize | null;
   /** suggestions this post has been told to ignore */
   dismissed: string[];
+  /** a listing: where its cross was moved to, per size (missing: placed for the words) */
+  cross?: Partial<Record<CardSize, Cross>>;
+  /** a listing: the corner the words keep while the panels are level */
+  corner?: Corner;
+  /** a listing split into four panels (the default), or plain */
+  panels?: boolean;
 }
 
 export interface Thread {
@@ -88,7 +95,7 @@ export interface Thread {
 /** The poster system (data, quiet and product posters) is always on black. */
 export const POSTER_SYSTEM: Post['layout'][] = ['poster', 'quiet', 'product'];
 /** the poster system is always black; a profile picture may sit on black, green or white */
-export const blackOnly = (p: Post) => POSTER_SYSTEM.includes(p.layout) && p.size !== 'avatar';
+export const blackOnly = (p: Post) => (POSTER_SYSTEM.includes(p.layout) || p.layout === 'listing') && p.size !== 'avatar';
 export const groundOfPost = (t: Thread, p: Post): PostGround => (blackOnly(p) ? 'dark' : p.ground ?? t.ground);
 export const sizeOfPost = (t: Thread, p: Post): CardSize => p.size ?? t.size;
 /** single posts stand alone: no numbers */

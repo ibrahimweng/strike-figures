@@ -140,8 +140,15 @@ export function adviseFor(thread: Thread, post: Post, _index: number, ctx: Advic
   ];
   const label = { headline: 'the headline', sub: 'the line below', eyebrow: 'the small line', text: 'the post text' } as const;
 
+  /* a listing: the trading screen and the company's logo */
+  const listing = post.layout === 'listing';
+  if (listing && post.panels !== false && !post.image)
+    out.push({ id: 'listing:screen', level: 'fix', about: 'picture', text: 'Add the trading screen: a screenshot of the ticker on Strike.', action: 'upload' });
+  if (listing && post.figureIcon?.kind !== 'svg')
+    out.push({ id: 'listing:logo', level: 'tip', about: 'picture', text: 'Add the company’s logo under Logo and screen: type its ticker, or upload its SVG. Until then its letters show in dots.' });
+
   /* the picture */
-  if ((post.visual === 'screenshot' || post.visual === 'photo') && !post.image)
+  if (!listing && (post.visual === 'screenshot' || post.visual === 'photo') && !post.image)
     out.push({ id: `picture:add:${post.visual}`, level: 'fix', about: 'picture', text: post.visual === 'screenshot' ? 'Add your screenshot: it goes in the frame as it is, at true colors.' : 'Add a photo: it fills the card, toned so the words read.', action: 'upload' });
   if (post.visual === 'panel' || post.visual === 'corner') {
     const best = suggestFigures(`${head} ${post.sub} ${post.eyebrow}`, 3);
@@ -150,7 +157,7 @@ export function adviseFor(thread: Thread, post: Post, _index: number, ctx: Advic
     if (top && top.score >= 3 && current !== top.id && current !== 'coin' && !best.slice(0, 2).some(b => b.id === current))
       out.push({ id: `figure:${top.id}`, level: 'tip', about: 'picture', text: `“${top.title}” fits this headline.`, apply: { label: 'Use it', patch: { figure: { kind: 'library', id: top.id } } } });
   }
-  if (post.visual === 'screenshot' && post.image) {
+  if (!listing && post.visual === 'screenshot' && post.image) {
     const want = sizeForAspect(post.image.w / post.image.h);
     if (want !== size && SIZE_ORDER.includes(size))
       out.push({

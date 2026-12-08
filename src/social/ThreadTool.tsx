@@ -27,6 +27,7 @@ import { AnotherLook, CardEdit, type Pic, picOf, PICS, TipsBadge, Tour } from '.
 import { openGallery } from '../gallery/Gallery';
 import { PRESETS, presetSpec } from '../pattern/spec';
 import { usePattern } from '../pattern/store';
+import { arrange, clampCross, CORNER_NAMES, CORNERS, type Corner as Quarter, type Cross, snapCross } from './listing';
 import { LAYOUT_OPTIONS } from './templates';
 import { CHART_KINDS, type ChartKind, type ChartRow, type ChartSpec, chartIssues, exampleChart, formatValue, highlightOf, NOTE_NAME, parseRows, parseValue, USES_STAT, VALUE_NAME } from './chart';
 import { GROUND_OPTIONS, type Mode, SIZE_OPTIONS, threadText, useThread } from './store';
@@ -494,6 +495,150 @@ function FigurePlaceField({ post, layout }: { post: Post; layout: CardLayout | n
   );
 }
 
+/* ---------- the listing's cross ---------- */
+
+/** Put a listing's cross for this size (null: back to where the layout puts it), and the corner the words now keep. */
+function setCross(postId: string, size: CardSize, cross: Cross | null, corner?: Quarter) {
+  const p = useThread.getState().thread.posts.find(x => x.id === postId);
+  const next = { ...(p?.cross ?? {}) };
+  if (cross) next[size] = cross;
+  else delete next[size];
+  useThread.getState().updatePost(postId, corner ? { cross: next, corner } : { cross: next });
+}
+
+/** The listing's gray cross on the card: drag where the bars meet to move both, or one bar to move it alone. It snaps to where
+    the layout put it, the middle, the thirds and the quarters. The panels rearrange as it crosses the middle. Double-click puts it back. */
+function CrossMove({ post, layout, scale }: { post: Post; layout: CardLayout | null; scale: number }) {
+  const [guides, setGuides] = useState<{ x: number | null; y: number | null } | null>(null);
+  const drag = useRef<{ mode: 'both' | 'x' | 'y'; x: number; y: number; from: Cross; at: Cross } | null>(null);
+  const frame = useRef(0);
+  const L = layout;
+  const P = L?.listing;
+  if (!L || !L.size || !P || !P.panels) return null;
+  const size = L.size;
+  const W = L.width;
+  const H = L.height;
+  const down = (mode: 'both' | 'x' | 'y') => (e: React.PointerEvent) => {
+    e.stopPropagation();
+    e.preventDefault();
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    drag.current = { mode, x: e.clientX, y: e.clientY, from: P.cross, at: P.cross };
+  };
+  const move = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const thr = 10 / scale;
+    let { x, y } = d.from;
+    let gx: number | null = null;
+    let gy: number | null = null;
+    if (d.mode !== 'y') {
+      const r = snapCross(d.from.x + (e.clientX - d.x) / scale / W, W, thr, P.auto.x);
+      x = r.v;
+      gx = r.at;
+    }
+    if (d.mode !== 'x') {
+      const r = snapCross(d.from.y + (e.clientY - d.y) / scale / H, H, thr, P.auto.y);
+      y = r.v;
+      gy = r.at;
+    }
+    const c = clampCross({ x, y });
+    d.at = c;
+    setGuides({ x: gx === null ? null : c.x, y: gy === null ? null : c.y });
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => setCross(post.id, size, c));
+  };
+  const up = () => {
+    const d = drag.current;
+    drag.current = null;
+    setGuides(null);
+    cancelAnimationFrame(frame.current);
+    /* a click alone moves nothing; after a drag the words keep the corner they moved to, so the panels stay put when the cross comes back level */
+    if (d && (d.at.x !== d.from.x || d.at.y !== d.from.y)) setCross(post.id, size, d.at, arrange(d.at, post.corner ?? 'tl').words);
+  };
+  const S = (v: number) => v * scale;
+  const cx = S(P.cross.x * W);
+  const cy = S(P.cross.y * H);
+  const reach = Math.max(8, S(P.bar) / 2 + 5);
+  const handlers = (mode: 'both' | 'x' | 'y') => ({ onPointerDown: down(mode), onPointerMove: move, onPointerUp: up, onPointerCancel: up, onDoubleClick: () => setCross(post.id, size, null) });
+  return (
+    <div className={`tp-cross${guides ? ' moving' : ''}`} data-testid="cross">
+      <div className="tp-cross-bar v" style={{ left: cx - reach, top: 0, width: 2 * reach, height: S(H) }} {...handlers('x')} title="Drag to move this bar. Double-click to put the cross back." data-testid="cross-v" />
+      <div className="tp-cross-bar h" style={{ left: 0, top: cy - reach, width: S(W), height: 2 * reach }} {...handlers('y')} title="Drag to move this bar. Double-click to put the cross back." data-testid="cross-h" />
+      <div className="tp-cross-knob" style={{ left: cx, top: cy }} {...handlers('both')} title="Drag to move the cross. Double-click to put it back." data-testid="cross-knob" />
+      {guides && (guides.x !== null || guides.y !== null) && (
+        <svg className="tp-guides" width={S(W)} height={S(H)} aria-hidden="true">
+          {guides.x !== null && <line x1={S(guides.x * W)} x2={S(guides.x * W)} y1={0} y2={S(H)} />}
+          {guides.y !== null && <line x1={0} x2={S(W)} y1={S(guides.y * H)} y2={S(guides.y * H)} />}
+        </svg>
+      )}
+    </div>
+  );
+}
+
+/** A listing's fields: the company's logo, the trading screen, panels or plain, and the corner the words keep. */
+function ListingFields({ post, layout, onUpload }: { post: Post; layout: CardLayout | null; onUpload: () => void }) {
+  const set = (patch: Partial<Post>) => useThread.getState().updatePost(post.id, patch);
+  const panels = post.panels ?? true;
+  const size = layout?.size;
+  const moved = !!(size && post.cross?.[size]);
+  const words = layout?.listing?.at?.words ?? post.corner ?? 'tl';
+  return (
+    <div className="tp-listing" data-testid="listing-fields">
+      <IconField post={post} onChange={figureIcon => set({ figureIcon })} title="The company’s logo" on="the card" strike={false} />
+      <div className="tp-hint">Drawn in gray dots, large, running off the edge. With no logo, the ticker’s letters.</div>
+      {panels && (
+        <>
+          <button className="tp-upload" onClick={onUpload} data-testid="upload">
+            <IconUpload />
+            <span>
+              <strong>{post.image ? 'Replace the trading screen' : 'Add the trading screen'}</strong>
+              <span className="tp-faint">{post.image ? post.image.name : 'A screenshot of the ticker on Strike'}</span>
+            </span>
+          </button>
+          {post.image && (
+            <>
+              <SliderRow label="Zoom" value={post.image.zoom} min={1} max={3} step={0.05} places={2} unit="×" onChange={v => set({ image: { ...post.image!, zoom: v } })} title="Zoom in on the chart" />
+              <div className="tp-hint">It fills its panel from the side by the cross. Drag it on the card to show the part that matters.</div>
+              <button className="tp-link" onClick={() => set({ image: null })}>
+                Remove the screenshot
+              </button>
+            </>
+          )}
+        </>
+      )}
+      <Toggle on={panels} onChange={v => set({ panels: v })}>
+        Split into panels
+      </Toggle>
+      <div className="tp-hint">{panels ? 'Four panels around a gray cross: the words, the logo in dots, the trading screen and Strike’s logo.' : 'Plain: the logo and the words at the top, the company’s logo in dots running off the corner.'}</div>
+      {panels && (
+        <>
+          <div className="tp-place" data-testid="listing-place">
+            <span className="tp-icon-title">The words</span>
+            <div className="tp-place-row">
+              <div className="tp-spots two" role="radiogroup" aria-label="Where the words go">
+                {CORNERS.map(c => (
+                  <button key={c} className={words === c ? 'on' : ''} role="radio" aria-checked={words === c} onClick={() => set({ corner: c, cross: {} })} title={CORNER_NAMES[c]} aria-label={CORNER_NAMES[c]} data-testid={`listing-corner-${c}`}>
+                    <i />
+                  </button>
+                ))}
+              </div>
+              <div className="tp-place-side">
+                <span className="tp-faint">{CORNER_NAMES[words]}, in the larger panel.</span>
+                {moved && size && (
+                  <button className="btn soft small" onClick={() => setCross(post.id, size, null)} data-testid="cross-reset">
+                    Put the cross back
+                  </button>
+                )}
+              </div>
+            </div>
+            <span className="tp-faint">Drag the cross on the card, or one bar alone. The panels change places as it passes the middle. Each size keeps its own place.</span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function Stage({ thread, post, index, layout, onLayout, onFile, children }: { thread: Thread; post: Post; index: number; layout: CardLayout | null; onLayout: (L: CardLayout) => void; onFile: (f: File) => void; children?: ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState({ w: 800, h: 450 });
@@ -512,7 +657,7 @@ function Stage({ thread, post, index, layout, onLayout, onFile, children }: { th
 
   /* the picture's box on the card, when there is one to move */
   const im = post.image;
-  const pic = layout && im ? (layout.visual === 'screenshot' ? layout.frame : layout.visual === 'photo' ? { x: 0, y: 0, w: layout.width, h: layout.height } : null) : null;
+  const pic = layout && im ? (layout.listing ? (layout.listing.panels ? layout.frame : null) : layout.visual === 'screenshot' ? layout.frame : layout.visual === 'photo' ? { x: 0, y: 0, w: layout.width, h: layout.height } : null) : null;
   const drag = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null);
   const onDown = (e: React.PointerEvent) => {
     if (!im) return;
@@ -527,7 +672,8 @@ function Stage({ thread, post, index, layout, onLayout, onFile, children }: { th
     useThread.getState().updatePost(post.id, {
       image: {
         ...im,
-        fx: clamp(d.fx - (e.clientX - d.x) / scale / r.w),
+        /* a listing's screen is shown from the side by the cross: from its right edge, dragging moves the other way */
+        fx: clamp(d.fx - ((layout?.listing?.mirror ? -1 : 1) * (e.clientX - d.x)) / scale / r.w),
         fy: clamp(d.fy - (e.clientY - d.y) / scale / r.h),
       },
     });
@@ -557,6 +703,7 @@ function Stage({ thread, post, index, layout, onLayout, onFile, children }: { th
         <CardView thread={thread} post={post} index={index} width={width} live onLayout={onLayout} />
         <CardEdit thread={thread} post={post} index={index} layout={layout} scale={scale} />
         <FigureMove post={post} layout={layout} scale={scale} />
+        <CrossMove post={post} layout={layout} scale={scale} />
         {pic && (
           <div
             className="tp-drag"
@@ -1126,7 +1273,7 @@ function LogoFix({ icon, onFix, onReset, onRefused }: { icon: SvgIcon; onFix: (i
 }
 
 /** The icon on the coin: type a ticker and its logo comes from the shelf (or the letters show); upload an SVG for one the shelf hasn't got; click a part of the logo to fix it. */
-export function IconField({ post, onChange }: { post: Post; onChange: (icon: FigureIcon | null) => void }) {
+export function IconField({ post, onChange, title = 'Icon on the coin', on = 'the coin', strike = true }: { post: Post; onChange: (icon: FigureIcon | null) => void; title?: string; on?: string; strike?: boolean }) {
   const file = useRef<HTMLInputElement>(null);
   const box = useRef<HTMLInputElement>(null);
   const [note, setNote] = useState<{ text: string; warn: boolean } | null>(null);
@@ -1159,15 +1306,15 @@ export function IconField({ post, onChange }: { post: Post; onChange: (icon: Fig
   let line: string;
   if (svg) {
     const name = svg.ticker ? SHARED.get(svg.ticker)?.name ?? svg.ticker : svg.source;
-    line = !svg.ticker ? `${svg.source} is on the coin. Type its ticker to keep it for next time.` : mine ? `${name}: your logo, kept on this computer.` : `${name}, from the logo shelf.`;
+    line = !svg.ticker ? `${svg.source} is on ${on}. Type its ticker to keep it for next time.` : mine ? `${name}: your logo, kept on this computer.` : `${name}, from the logo shelf.`;
     if (svg.dropped) line += ` The ${svg.dropped} it sat on is taken away.`;
-  } else if (icon?.kind === 'strike') line = 'The Strike mark.';
+  } else if (icon?.kind === 'strike') line = strike ? 'The Strike mark.' : 'Type the ticker, like ETH or NVDA. Its logo comes from the shelf.';
   else if (typed && typed !== 'XYZ' && tiles.length) line = 'Pick a logo above, or keep the letters.';
   else if (typed && typed !== 'XYZ') line = `No logo for ${typed} on the shelf yet, so the letters show. Upload its SVG to add it.`;
   else line = 'Type the ticker, like ETH or NVDA. Its logo comes from the shelf.';
   return (
     <div className="tp-icon" data-testid="icon-field">
-      <span className="tp-icon-title">Icon on the coin</span>
+      <span className="tp-icon-title">{title}</span>
       <div className="tp-icon-row">
         <input
           ref={box}
@@ -1255,7 +1402,7 @@ export function IconField({ post, onChange }: { post: Post; onChange: (icon: Fig
             </button>
           </>
         )}
-        {icon?.kind !== 'strike' && (
+        {strike && icon?.kind !== 'strike' && (
           <>
             {' '}
             <button className="tp-link" onClick={() => onChange({ kind: 'strike' })}>
@@ -1336,7 +1483,7 @@ function Inspector({
     else if (v === 'chart') set({ visual: 'chart' });
     else set({ visual: v });
   };
-  const brandBook = !POSTER_SYSTEM.includes(post.layout);
+  const brandBook = !POSTER_SYSTEM.includes(post.layout) && post.layout !== 'listing';
   const shot = post.visual === 'screenshot';
   /* posts, headers and profile pictures each show only what they use */
   const fmt = isAvatar(size) ? 'avatar' : isBanner(size) ? 'banner' : 'post';
@@ -1392,7 +1539,11 @@ function Inspector({
 
       {/* 2. the picture, and only the settings for the one chosen */}
       <div data-sec="picture">
-        <Section title="Picture">
+        <Section title={post.layout === 'listing' ? 'Logo and screen' : 'Picture'}>
+          {post.layout === 'listing' ? (
+            <ListingFields post={post} layout={layout} onUpload={onUpload} />
+          ) : (
+          <>
           <div className="tp-seg-mini wide tp-picseg" role="radiogroup" aria-label="Picture">
             {pics.map(p => (
               <button key={p.value} className={pic === p.value ? 'on' : ''} role="radio" aria-checked={pic === p.value} title={p.title} onClick={() => setPic(p.value)} data-testid={`sp-${p.value}`}>
@@ -1480,6 +1631,8 @@ function Inspector({
             </>
           )}
           {post.visual === 'none' && <PatternChoice thread={thread} post={post} />}
+          </>
+          )}
         </Section>
       </div>
       </>
@@ -1505,7 +1658,7 @@ function Inspector({
         <>
         <div className="row">
           <span className="label">Layout</span>
-          <select className="select" value={post.layout} onChange={e => set({ layout: e.target.value as Post['layout'] })} data-testid="layout" title={LAYOUT_OPTIONS.find(o => o.value === post.layout)?.title}>
+          <select className="select" value={post.layout} onChange={e => set(e.target.value === 'listing' ? { layout: 'listing', visual: 'screenshot' } : { layout: e.target.value as Post['layout'] })} data-testid="layout" title={LAYOUT_OPTIONS.find(o => o.value === post.layout)?.title}>
             {LAYOUT_OPTIONS.map(o => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -1829,6 +1982,15 @@ export function ThreadTool() {
     async (f: File) => {
       const p = useThread.getState().thread.posts.find(x => x.id === post.id);
       if (!p) return;
+      /* on a listing an SVG is the company's logo; any other picture is the trading screen */
+      if (p.layout === 'listing' && (f.type === 'image/svg+xml' || /\.svg$/i.test(f.name))) {
+        const r = await iconFromFile(f);
+        if ('icon' in r) {
+          useThread.getState().updatePost(p.id, { figureIcon: adoptUpload(p.figureIcon, r.icon as SvgIcon) });
+          setStatus({ text: `The logo in dots is now ${f.name}.`, tone: 'ok' });
+        } else setStatus({ text: r.error, tone: 'warn' });
+        return;
+      }
       /* a file dropped on the coin is its icon: an SVG, never a picture */
       if (hasFigure(p) && hasIcon(resolveFigure(p.figure))) {
         const r = await iconFromFile(f);
@@ -1845,8 +2007,9 @@ export function ThreadTool() {
       try {
         const image = await addImage(f);
         useThread.getState().updatePost(p.id, {
-          image,
-          visual: p.visual === 'photo' ? 'photo' : 'screenshot',
+          /* a listing shows its screen from the top, on the side by the cross */
+          image: p.layout === 'listing' ? { ...image, fx: 0, fy: 0 } : image,
+          visual: p.visual === 'photo' && p.layout !== 'listing' ? 'photo' : 'screenshot',
         });
         setStatus({
           text: `Added ${f.name || 'the picture'}. Drag it on the card to choose what shows.`,

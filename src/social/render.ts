@@ -13,7 +13,9 @@ import type { Scene } from '../model/types';
 import { cardScene, contentBox, drawnBox, facesOf, figureInLines, figureSvg, hasFigure, hasIcon, iconOnlySvg, postFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure, withoutLabels } from './figure';
 import { coverRect, imageOf } from './images';
 import { CARD_SIZES, CAP, posterScale, type CardLayout, type CardSpec, fitFigure, type FontSpec, GRID, layoutCard, type Measure, PALETTES, type Rect, type TextBlock, type PostGround } from './layout';
-import { logoImage } from './logos';
+import { CORNERS, type Corner, innerCorner } from './listing';
+import { dotMask, type DotMask, drawLogoDots } from './listingDraw';
+import { logoImage, wordmarkImage } from './logos';
 import { placeIssues } from './place';
 import { type FigurePlace, groundOfPost, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
 
@@ -88,6 +90,9 @@ export function specOf(thread: Thread, post: Post, index: number): CardSpec {
     featured: hasFigure(post) && hasIcon(postFigure(post)),
     /* diagrams that spread out run off the card's edges on a poster */
     bleed: post.visual === 'chart' && ['network', 'burst', 'layers', 'timeline'].includes(post.chart.kind),
+    cross: post.cross?.[sizeOfPost(thread, post)] ?? null,
+    corner: post.corner ?? 'tl',
+    panels: post.panels ?? true,
   };
 }
 
@@ -137,13 +142,17 @@ export interface CardAssets {
   mark: HTMLImageElement | null;
   /** the card layout's photo underneath */
   backdrop: HTMLImageElement | null;
+  /** STRIKE under the mark (a listing) */
+  wordmark?: HTMLImageElement | null;
+  /** a listing's company logo, read for its dots */
+  dots?: DotMask | null;
 }
 
 /** Load what a card draws, at `px` device pixels per card pixel. */
 export async function cardAssets(L: CardLayout, post: Post, px: number): Promise<CardAssets> {
   const [logo, picture, tone] = await Promise.all([
     logoImage(L.palette.logo, L.logo.kind, L.logo.w * px, L.logo.h * px).catch(() => null),
-    (L.visual === 'screenshot' || L.visual === 'photo') && post.image ? imageOf(post.image.id) : Promise.resolve(null),
+    (L.visual === 'screenshot' || L.visual === 'photo' || !!L.listing?.panels) && post.image ? imageOf(post.image.id) : Promise.resolve(null),
     post.pattern ? toneFor(post.pattern).catch(() => null) : Promise.resolve(null),
   ]);
   const dotted = hasFigure(post) && post.figureStyle === 'dots';
@@ -155,7 +164,9 @@ export async function cardAssets(L: CardLayout, post: Post, px: number): Promise
   if (svg && r) figIcon = await svgImage(svg, Math.max(1, Math.round(r.w * px)), Math.max(1, Math.round(r.h * px))).catch(() => null);
   const mark = L.visual === 'chart' && post.chart.kind === 'flow' ? await logoImage(L.palette.logo, 'mark', 128 * px, 128 * px).catch(() => null) : null;
   const backdrop = L.backdrop && post.backdrop ? await imageOf(post.backdrop.id) : null;
-  return { logo, picture, tone, figTone, figIcon, mark, backdrop };
+  const wordmark = L.wordmark ? await wordmarkImage(L.palette.logo, L.wordmark.w * px, L.wordmark.h * px).catch(() => null) : null;
+  const dots = L.listing ? await dotMask(post.figureIcon) : null;
+  return { logo, picture, tone, figTone, figIcon, mark, backdrop, wordmark, dots };
 }
 
 /** What a pattern keeps clear of: the words, the number, the risk line and the logo with its clear space. */
@@ -189,6 +200,7 @@ export const baseMoves = (post: Post) => post.animated && ((hasFigure(post) && p
 
 /** Everything on the card but the figure, in card pixels (scale the context first for other sizes). `t`: the moment in a moving card's loop; null for the still card. */
 export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post, assets: CardAssets, t: number | null = null) {
+  if (L.listing) return drawListing(ctx, L, post, assets);
   const pal = L.palette;
   /* the ground: flat, or the poster gradient (the card layout's words have their own palette, on a white card) */
   const gp = L.photo ? pal : PALETTES[L.ground];
@@ -348,6 +360,79 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
     ctx.fill();
   }
   drawBlock(ctx, L.details);
+  drawBlock(ctx, L.number);
+  drawBlock(ctx, L.risk);
+}
+
+/** The gray of a listing's bars (the background line gray), and of its company logo in dots, quieter still. */
+export const LISTING_BAR = '#3E3E44';
+export const LISTING_DOTS = '#2B2B30';
+
+/** A listing's panel: its edges run straight to the card's, only the corner at the cross is rounded. */
+function panelPath(ctx: CanvasRenderingContext2D, r: Rect, round: Corner, radius: number) {
+  const k = Math.min(radius, r.w / 2, r.h / 2);
+  const [x0, y0, x1, y1] = [r.x, r.y, r.x + r.w, r.y + r.h];
+  const at = (c: Corner) => (round === c ? k : 0);
+  ctx.beginPath();
+  ctx.moveTo(x0 + at('tl'), y0);
+  ctx.lineTo(x1 - at('tr'), y0);
+  if (at('tr')) ctx.arcTo(x1, y0, x1, y0 + k, k);
+  ctx.lineTo(x1, y1 - at('br'));
+  if (at('br')) ctx.arcTo(x1, y1, x1 - k, y1, k);
+  ctx.lineTo(x0 + at('bl'), y1);
+  if (at('bl')) ctx.arcTo(x0, y1, x0, y1 - k, k);
+  ctx.lineTo(x0, y0 + at('tl'));
+  if (at('tl')) ctx.arcTo(x0, y0, x0 + k, y0, k);
+  ctx.closePath();
+}
+
+/** A listing: the bars and panels, the trading screen kept to the cross, the company's logo in dots, the words and Strike's logo. */
+function drawListing(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post, a: CardAssets) {
+  const P = L.listing!;
+  const pal = L.palette;
+  ctx.fillStyle = P.panels ? LISTING_BAR : pal.ground;
+  ctx.fillRect(0, 0, L.width, L.height);
+  const cells = P.cells;
+  const inPanel = (k: Corner, draw: () => void) => {
+    ctx.save();
+    if (cells) {
+      panelPath(ctx, cells[k], innerCorner(k), P.radius);
+      ctx.clip();
+    }
+    draw();
+    ctx.restore();
+  };
+  if (cells)
+    for (const k of CORNERS) {
+      panelPath(ctx, cells[k], innerCorner(k), P.radius);
+      ctx.fillStyle = pal.ground;
+      ctx.fill();
+    }
+
+  /* the company's logo in dots, cut by its panel or by the card's edges */
+  if (a.dots) {
+    const m = a.dots;
+    if (P.at) inPanel(P.at.dots, () => drawLogoDots(ctx, m, P.dots, LISTING_DOTS));
+    else drawLogoDots(ctx, m, P.dots, LISTING_DOTS);
+  }
+
+  /* the trading screen fills its panel, shown from the side at the cross */
+  if (P.at && L.frame) {
+    const f = L.frame;
+    const im = post.image;
+    inPanel(P.at.shot, () => {
+      if (a.picture && im) {
+        const r = coverRect(f, { ...im, fx: P.mirror ? 1 - im.fx : im.fx });
+        ctx.drawImage(a.picture, r.x, r.y, r.w, r.h);
+      } else drawMissing(ctx, f, pal, f.w > 320 ? 'Add a screenshot' : 'Add one');
+    });
+  }
+
+  drawBlock(ctx, L.eyebrow);
+  drawBlock(ctx, L.headline);
+  drawBlock(ctx, L.sub);
+  if (a.logo) ctx.drawImage(a.logo, L.logo.x, L.logo.y, L.logo.w, L.logo.h);
+  if (a.wordmark && L.wordmark) ctx.drawImage(a.wordmark, L.wordmark.x, L.wordmark.y, L.wordmark.w, L.wordmark.h);
   drawBlock(ctx, L.number);
   drawBlock(ctx, L.risk);
 }
