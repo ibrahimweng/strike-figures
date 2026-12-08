@@ -209,7 +209,8 @@ export const useThread = create<ThreadState>((set, get) => {
     selected: initialSelected,
     tips: prefs.tips,
     guideSeen: prefs.guideSeen,
-    tour: prefs.tour,
+    /* the post tour had 4 steps; whoever finished it (4 and over) has seen it: 99 is done */
+    tour: prefs.tour >= 4 ? 99 : prefs.tour,
     setMode: mode => {
       try {
         if (mode !== get().mode) history.pushState(null, '', mode === 'skill' ? location.pathname + location.search : `#${mode}`);

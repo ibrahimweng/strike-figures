@@ -12,6 +12,7 @@ import { IconCopy, IconPlus, IconTrash } from './icons';
 import { fitCamera, VIEWS } from './view';
 import { MOTIONS, motionOf, playingKind } from '../anim/motion';
 import { GROUNDS } from '../model/ground';
+import { HELP } from './help';
 
 const live = (what: string, isLive: boolean) => (isLive ? `live:${what}` : undefined);
 
@@ -26,7 +27,7 @@ export function ViewSection({ scene }: { scene: Scene }) {
     }, live('turn', l));
   const view = VIEWS.find(v => Math.abs(v.yaw - cam.yaw) < 0.01 && Math.abs(v.pitch - cam.pitch) < 0.01)?.id ?? '';
   return (
-    <Section title="Turn the view">
+    <Section title="Turn the view" help={HELP['figure:Turn the view']}>
       <div className="gizmo">
         <Gizmo camera={cam} onTurn={turn} onReset={() => turn(45, 30, false)} />
         <div className="note">Drag the ball to turn the figure. Double-click it to go back to the standard angle.</div>
@@ -63,7 +64,7 @@ export function MotionSection({ scene }: { scene: Scene }) {
   const m = motionOf(scene);
   const kind = playingKind(scene);
   return (
-    <Section title="Animate">
+    <Section title="Animate" help={HELP['figure:Animate']}>
       <Seg
         value={m.kind}
         options={MOTIONS.map(x => ({ value: x.value, label: x.label, title: x.hint }))}
@@ -99,7 +100,7 @@ export function LabelsSection({ scene, advanced = false }: { scene: Scene; advan
       if (l) fn(l);
     }, key);
   return (
-    <Section title="Labels" defaultOpen={scene.labels.length > 0 || advanced}>
+    <Section title="Labels" help={HELP['figure:Labels']} defaultOpen={scene.labels.length > 0 || advanced}>
       {!scene.labels.length && <div className="note">No labels. Add a short one, like a price or a name.</div>}
       <div className="labels">
         {scene.labels.map(l => (
@@ -156,14 +157,14 @@ export function SimpleScene({ scene }: { scene: Scene }) {
       </div>
       <ViewSection scene={scene} />
       <MotionSection scene={scene} />
-      <Section title="Ground">
+      <Section title="Ground" help={HELP['figure:Ground']}>
         <Seg
           value={scene.ground ?? 'dark'}
           options={GROUNDS.map(g => ({ value: g.value, label: g.label, title: `Sits on Strike ${g.label.toLowerCase()} (${g.color})` }))}
           onChange={v => update(s => void (s.ground = v))}
         />
       </Section>
-      <Section title="Colors">
+      <Section title="Colors" help={HELP['figure:Colors']}>
         <Chips
           value={THEMES.find(x => x.name === t.name)?.name ?? null}
           options={THEMES.map(x => ({ value: x.name, label: x.name, swatch: x.name === 'Green lines' ? x.outline : x.dot }))}
@@ -241,7 +242,7 @@ export function SimpleObject({ obj }: { obj: SceneObject }) {
           Done
         </button>
       </div>
-      <Section title="Lines">
+      <Section title="Lines" help={HELP['figure:Lines']}>
         <Seg
           value={tier ?? ''}
           options={TIERS.map(t => ({ value: t.value as string, label: t.label }))}
@@ -302,7 +303,7 @@ export function SimpleObject({ obj }: { obj: SceneObject }) {
           </Section>
         );
       })}
-      <Section title="Size">
+      <Section title="Size" help={HELP['figure:Size']}>
         <SliderRow label="Height" value={obj.height} min={1} max={240} step={1} onChange={(v, l) => up(o => void (o.height = v), live('h', l))} />
       </Section>
       <div className="section">

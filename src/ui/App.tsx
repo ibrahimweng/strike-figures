@@ -16,6 +16,7 @@ import { IconBox, IconChevron, IconCylinder, IconDownload, IconFin, IconHex, Ico
 import { Inspector } from './Inspector';
 import { LeftPanel } from './Panels';
 import { fitCamera, VIEWS } from './view';
+import { HowItWorks, PageTour } from './tours';
 
 const ADD: { kind: Kind; icon: () => ReactElement }[] = [
   { kind: 'box', icon: IconBox },
@@ -108,12 +109,14 @@ export function App() {
           </div>
           <ModeSwitch />
           <span className="spacer" />
+          <HowItWorks page="skill" />
           <a className="top-link" href={GITHUB} target="_blank" rel="noreferrer" data-testid="github">
             <IconGitHub /> GitHub
           </a>
           <Account />
         </header>
         <SkillPage />
+        <PageTour page="skill" />
       </div>
     );
 
@@ -142,9 +145,11 @@ export function App() {
           </div>
           <ModeSwitch />
           <span className="spacer" />
+          <HowItWorks page="gallery" />
           <Account />
         </header>
         <Gallery />
+        <PageTour page="gallery" />
       </div>
     );
 
@@ -159,9 +164,11 @@ export function App() {
           <ModeSwitch />
           <BackToGallery />
           <span className="spacer" />
+          <HowItWorks page="patterns" />
           <PatternActions />
         </header>
         <PatternTool />
+        <PageTour page="patterns" />
       </div>
     );
 
@@ -176,6 +183,7 @@ export function App() {
           <ModeSwitch />
           <BackToGallery />
           <span className="spacer" />
+          <HowItWorks page="post" />
           <ThreadActions />
         </header>
         <ThreadTool />
@@ -200,6 +208,7 @@ export function App() {
         />
         {previewing && <span className="preview-pill">From the Library · your changes save to My figures</span>}
         <span className="spacer" />
+        <HowItWorks page="figures" />
         {advanced && (
           <div className="tools" role="toolbar" aria-label="Add a shape">
             {ADD.map(({ kind, icon: Icon }) => (
@@ -231,6 +240,7 @@ export function App() {
       <Canvas />
       <Inspector />
       {exporting && <ExportDialog scene={scene} onClose={() => setExporting(false)} />}
+      <PageTour page="figures" />
     </div>
   );
 }

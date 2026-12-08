@@ -12,6 +12,7 @@ import { ColorField, NumberField, Row, Section, Seg, Select, TextField, Toggle }
 import { IconCopy, IconRepeat, IconTrash, IconUpload } from './icons';
 import { facesName } from './view';
 import { LabelsSection, MotionSection, SimpleObject, SimpleScene, ViewSection } from './SimpleInspector';
+import { HELP } from './help';
 
 /** a key for edits that should merge into one undo step while a control is being dragged */
 const live = (what: string, isLive: boolean) => (isLive ? `live:${what}` : undefined);
@@ -43,7 +44,7 @@ function SceneInspector({ scene }: { scene: Scene }) {
         <h2>Figure</h2>
         <span className="sub">All settings</span>
       </div>
-      <Section title="Artboard">
+      <Section title="Artboard" help={HELP['figure:Artboard']}>
         <Row label="Name">
           <TextField value={scene.name} onChange={v => update(s => void (s.name = v))} />
         </Row>
@@ -59,7 +60,7 @@ function SceneInspector({ scene }: { scene: Scene }) {
       </Section>
       <ViewSection scene={scene} />
       <MotionSection scene={scene} />
-      <Section title="Pan" defaultOpen={false}>
+      <Section title="Pan" help={HELP['figure:Pan']} defaultOpen={false}>
         <Row label="Pan">
           <div className="grid2">
             <NumberField label="X" value={cam.panX} step={1} onChange={setCam('panX')} />
@@ -67,7 +68,7 @@ function SceneInspector({ scene }: { scene: Scene }) {
           </div>
         </Row>
       </Section>
-      <Section title="Colors & lines">
+      <Section title="Colors & lines" help={HELP['figure:Colors & lines']}>
         <Row label="Theme">
           <Select
             value={THEMES.some(x => x.name === t.name) ? t.name : 'Custom'}
@@ -138,7 +139,7 @@ function ObjectInspector({ scene, obj, face }: { scene: Scene; obj: SceneObject;
           </button>
         </span>
       </div>
-      <Section title="Shape">
+      <Section title="Shape" help={HELP['figure:Shape']}>
         <Row label="Name">
           <TextField value={obj.name} onChange={v => up(o => void (o.name = v))} />
         </Row>
@@ -147,7 +148,7 @@ function ObjectInspector({ scene, obj, face }: { scene: Scene; obj: SceneObject;
           <NumberField value={obj.height} min={0.1} step={1} onChange={(v, l) => up(o => void (o.height = v), live('h', l))} />
         </Row>
       </Section>
-      <Section title="Place">
+      <Section title="Place" help={HELP['figure:Place']}>
         <Row label="Position">
           <div className="grid3">
             {(['X', 'Y', 'Z'] as const).map((a, i) => (
@@ -166,7 +167,7 @@ function ObjectInspector({ scene, obj, face }: { scene: Scene; obj: SceneObject;
           Dotted guides down to what's below
         </Toggle>
       </Section>
-      <Section title="Lines">
+      <Section title="Lines" help={HELP['figure:Lines']}>
         <Row label="Outline">
           <ColorField value={obj.style.outline} inherited={t.outline} allowInherit onChange={(v, l) => up(o => void (o.style.outline = v), live('so', l))} />
         </Row>
@@ -192,7 +193,7 @@ function ObjectInspector({ scene, obj, face }: { scene: Scene; obj: SceneObject;
           Show creases
         </Toggle>
       </Section>
-      <Section title="Faces & dotted fills">
+      <Section title="Faces & dotted fills" help={HELP['figure:Faces & dotted fills']}>
         <Row label="Fill">
           <ColorField value={obj.style.fill} inherited={t.fill} allowInherit onChange={(v, l) => up(o => void (o.style.fill = v), live('sf', l))} />
         </Row>
@@ -212,7 +213,7 @@ function ObjectInspector({ scene, obj, face }: { scene: Scene; obj: SceneObject;
         </div>
         <div className="note">Tip: Alt-click a face on the canvas to open it here.</div>
       </Section>
-      <Section title="Shadow" defaultOpen={obj.shadow.enabled}>
+      <Section title="Shadow" help={HELP['figure:Shadow']} defaultOpen={obj.shadow.enabled}>
         <Toggle on={obj.shadow.enabled} onChange={v => up(o => void (o.shadow.enabled = v))}>
           Soft shadow round the object
         </Toggle>
@@ -234,7 +235,7 @@ function ObjectInspector({ scene, obj, face }: { scene: Scene; obj: SceneObject;
         )}
       </Section>
       <DecalEditor obj={obj} up={up} theme={t} />
-      <Section title="Repeat" defaultOpen={false}>
+      <Section title="Repeat" help={HELP['figure:Repeat']} defaultOpen={false}>
         <div className="note">Make copies in a row, each one stepped on from the last (fins, stacks, stairs).</div>
         <Row label="Copies">
           <NumberField value={rep.count} min={1} max={60} step={1} places={0} onChange={v => setRep({ ...rep, count: v })} />
@@ -253,7 +254,7 @@ function ObjectInspector({ scene, obj, face }: { scene: Scene; obj: SceneObject;
           <IconRepeat /> Make {rep.count} {rep.count === 1 ? 'copy' : 'copies'}
         </button>
       </Section>
-      <Section title="Visibility" defaultOpen={false}>
+      <Section title="Visibility" help={HELP['figure:Visibility']} defaultOpen={false}>
         <Toggle on={obj.visible} onChange={v => up(o => void (o.visible = v))}>
           Visible
         </Toggle>
@@ -611,7 +612,7 @@ function DecalEditor({ obj, up, theme }: { obj: SceneObject; up: (fn: (o: SceneO
     });
   };
   return (
-    <Section title="Top decal" defaultOpen={!!dc}>
+    <Section title="Top decal" help={HELP['figure:Top decal']} defaultOpen={!!dc}>
       <div className="note">A mark laid flat on the top face: the Strike logo, a mark from an SVG file, or a few words.</div>
       <div className="actions">
         <button

@@ -18,7 +18,7 @@ import { cardScene, facesOf, figureName, figureSvg, hasFigure, loopFrames, loopS
 import { ACCEPT, addImage, coverRect } from './images';
 import { CARD_SIZES, type CardLayout, type CardSize, type Rect, isArticle, isAvatar, isBanner, layoutCard, PALETTES, type PostGround, SIZE_ORDER, sizeFamily } from './layout';
 import { Picker } from './Picker';
-import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, drawBase, ensureFonts, figureBox, figureRect, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, placeForBox, placeOf, specOf } from './render';
+import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, drawBase, ensureFonts, effectivePlace, figureRect, GHOST_KINDS, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, pictureBox, placeForBox, placeOf, specOf } from './render';
 import { type Corner, type Guides, MAX_K, MIN_K, scaleBox, snapMove, snapScale, spotBox, spotOf } from './place';
 import { importLogo, LogoError, logoFile, resetParts, togglePart } from '../engine/logo';
 import { cleanTicker, findLogos, forgetLogo, iconForTicker, isMine, logoFor, rememberLogo, SHARED, type SvgIcon } from '../coins/shelf';
@@ -33,6 +33,7 @@ import { CHART_KINDS, type ChartKind, type ChartRow, type ChartSpec, chartIssues
 import { GROUND_OPTIONS, type Mode, SIZE_OPTIONS, threadText, useThread } from './store';
 import { plainOf, postText, X_LIMIT, xLength } from './text';
 import { type FigureIcon, type FigurePlace, type FigureRef, groundOfPost, POSTER_SYSTEM, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
+import { HELP } from '../ui/help';
 
 /* ---------- the switch in the top bar ---------- */
 
@@ -90,12 +91,6 @@ const IconText = () => (
 const IconClose = () => (
   <Icon>
     <path d="M4.5 4.5l7 7M11.5 4.5l-7 7" />
-  </Icon>
-);
-const IconHelp = () => (
-  <Icon>
-    <circle cx="8" cy="8" r="5.75" />
-    <path d="M6.6 6.4a1.5 1.5 0 1 1 2.1 1.4c-.45.2-.7.55-.7 1v.4M8 10.9v.1" />
   </Icon>
 );
 const IconDup = () => <IconCopy />;
@@ -385,7 +380,7 @@ function FigureMove({ post, layout, scale }: { post: Post; layout: CardLayout | 
   const drag = useRef<{ mode: 'move' | Corner; x: number; y: number; box: Rect; k: number } | null>(null);
   const frame = useRef(0);
   const L = layout;
-  const box = L && L.size && hasFigure(post) ? figureBox(L, post) : null;
+  const box = L && L.size ? pictureBox(L, post) : null;
   if (!L || !L.size || !box) return null;
   const size = L.size;
   const save = (b: Rect) => {
@@ -398,7 +393,7 @@ function FigureMove({ post, layout, scale }: { post: Post; layout: CardLayout | 
     e.stopPropagation();
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    drag.current = { mode, x: e.clientX, y: e.clientY, box, k: placeOf(L, post)?.k ?? 1 };
+    drag.current = { mode, x: e.clientX, y: e.clientY, box, k: effectivePlace(L, post)?.k ?? 1 };
   };
   const move = (e: React.PointerEvent) => {
     const d = drag.current;
@@ -433,7 +428,7 @@ function FigureMove({ post, layout, scale }: { post: Post; layout: CardLayout | 
         onPointerUp={up}
         onPointerCancel={up}
         onDoubleClick={() => setPlace(post.id, size, null)}
-        title="Drag to move the drawing, pull a corner to scale it. Double-click to put it back."
+        title={`Drag to move the ${L.visual === 'chart' ? 'chart' : 'drawing'}, pull a corner to scale it. Double-click to put it back.`}
         data-testid="fig-move"
       >
         {(['nw', 'ne', 'sw', 'se'] as const).map(c => (
@@ -453,11 +448,12 @@ function FigureMove({ post, layout, scale }: { post: Post; layout: CardLayout | 
 /** Where the drawing sits: nine spots inside the margins, its size against the layout's own, and back to the layout's place. */
 function FigurePlaceField({ post, layout }: { post: Post; layout: CardLayout | null }) {
   const L = layout;
-  const box = L && L.size && hasFigure(post) ? figureBox(L, post) : null;
+  const box = L && L.size ? pictureBox(L, post) : null;
   if (!L || !L.size || !box) return null;
   const size = L.size;
   const place = placeOf(L, post);
-  const k = place?.k ?? 1;
+  const k = effectivePlace(L, post)?.k ?? 1;
+  const what = L.visual === 'chart' ? 'chart' : 'drawing';
   const at = spotOf(L, box);
   const put = (b: Rect) => {
     const p = placeForBox(L, post, b);
@@ -490,7 +486,7 @@ function FigurePlaceField({ post, layout }: { post: Post; layout: CardLayout | n
           )}
         </div>
       </div>
-      <span className="tp-faint">Drag the drawing on the card to move it, or pull a corner to scale it. It snaps to the margins, the grid, the middle, the words and the edges. Each size keeps its own place.</span>
+      <span className="tp-faint">Drag the {what} on the card to move it, or pull a corner to scale it. It snaps to the margins, the grid, the middle, the words and the edges. Each size keeps its own place.</span>
     </div>
   );
 }
@@ -1446,7 +1442,6 @@ function Inspector({
   busy,
   onUpload,
   onUploadBackdrop,
-  onGuide,
 }: {
   thread: Thread;
   post: Post;
@@ -1456,7 +1451,6 @@ function Inspector({
   busy: boolean;
   onUpload: () => void;
   onUploadBackdrop: () => void;
-  onGuide: () => void;
 }) {
   const { updatePost, setDefaults, reset } = useThread.getState();
   const set = (patch: Partial<Post>) => updatePost(post.id, patch);
@@ -1495,15 +1489,11 @@ function Inspector({
         <h2>
           {single ? 'Post' : `Post ${index + 1}`} {!single && <span className="tp-faint">of {n}</span>}
         </h2>
-        <span className="sub">
-          <button className="btn icon small" title="How it works" aria-label="How it works" onClick={onGuide} data-testid="guide-open">
-            <IconHelp />
-          </button>
-        </span>
+        <span className="sub">{CARD_SIZES[sizeOfPost(thread, post)].short}</span>
       </div>
 
       {fmt === 'avatar' && (
-        <Section title="Profile picture">
+        <Section title="Profile picture" help={HELP['post:Profile picture']}>
           <div className="tp-hint">The Strike mark from the logo files, sized to sit inside the circle X and LinkedIn crop it to. Download it as a PNG and upload it as your profile picture.</div>
           <div className="row">
             <span className="label">Background</span>
@@ -1523,7 +1513,7 @@ function Inspector({
       {fmt !== 'avatar' && (
       <>
       <div data-sec="words">
-        <Section title="Words">
+        <Section title="Words" help={HELP['post:Words']}>
           <Field label="Headline" hint={<>The biggest thing on the poster. 3–8 words read best. Put *stars* round a phrase to show it in {hlName}.</>}>
             <textarea className="tp-area" rows={3} value={post.headline} onChange={e => set({ headline: e.target.value })} placeholder="The big words" data-testid="headline" />
           </Field>
@@ -1539,7 +1529,7 @@ function Inspector({
 
       {/* 2. the picture, and only the settings for the one chosen */}
       <div data-sec="picture">
-        <Section title={post.layout === 'listing' ? 'Logo and screen' : 'Picture'}>
+        <Section title={post.layout === 'listing' ? 'Logo and screen' : 'Picture'} help={HELP[post.layout === 'listing' ? 'post:Logo and screen' : 'post:Picture']}>
           {post.layout === 'listing' ? (
             <ListingFields post={post} layout={layout} onUpload={onUpload} />
           ) : (
@@ -1579,6 +1569,8 @@ function Inspector({
           )}
           {post.visual === 'chart' && fmt === 'banner' && <div className="tp-hint">On a header the chart is drawn as shapes only: its labels and numbers would be too small to read.</div>}
           {post.visual === 'chart' && <ChartEditor chart={post.chart} onChange={chart => set({ chart })} panel={!POSTER_SYSTEM.includes(post.layout)} />}
+          {post.visual === 'chart' && layout?.chartGhost && !GHOST_KINDS.includes(post.chart.kind) && <div className="tp-hint">Behind the big number only quiet bars, a line or an area are drawn, as hairlines: the number stays the main thing. Pick one of those, or another layout for this chart.</div>}
+          {post.visual === 'chart' && <FigurePlaceField post={post} layout={layout} />}
           {(shot || post.visual === 'photo') && (
             <>
               <button className="tp-upload" onClick={onUpload} data-testid="upload">
@@ -1640,7 +1632,7 @@ function Inspector({
 
       {/* 3. the format */}
       {fmt !== 'avatar' && (
-      <Section title={fmt === 'banner' ? 'Size' : 'Size and layout'}>
+      <Section title={fmt === 'banner' ? 'Size' : 'Size and layout'} help={HELP[fmt === 'banner' ? 'post:Size' : 'post:Size and layout']}>
         <div className="row">
           <span className="label">Size</span>
           <Seg
@@ -1727,7 +1719,7 @@ function Inspector({
 
       {/* 4. extras: off or quiet by default */}
       {fmt !== 'avatar' && (
-      <Section title="Extras" defaultOpen={false}>
+      <Section title="Extras" help={HELP['post:Extras']} defaultOpen={false}>
         {fmt === 'post' && !labelUnderLogo(post) && (
           <Field label="Label above the headline" hint="Optional. A word or two in small capitals.">
             <input className="text" value={post.eyebrow} onChange={e => set({ eyebrow: e.target.value })} placeholder="e.g. Trading hours" data-testid="eyebrow" />
@@ -1787,7 +1779,7 @@ function Inspector({
       )}
 
       {fmt === 'post' && (
-      <Section title="Text for X" defaultOpen={false}>
+      <Section title="Text for X" help={HELP['post:Text for X']} defaultOpen={false}>
         <textarea className="tp-area" rows={4} value={post.text} placeholder="What the post says on X" onChange={e => set({ text: e.target.value })} data-testid="post-text" aria-label="Post text" />
         <div className="tp-count">
           <span className={`tp-meter${len > X_LIMIT ? ' over' : len > X_LIMIT - 20 ? ' near' : ''}`}>
@@ -1806,7 +1798,7 @@ function Inspector({
       </Section>
       )}
 
-      <Section title={single ? 'All posts' : 'Whole thread'} defaultOpen={false}>
+      <Section title={single ? 'All posts' : 'Whole thread'} help={HELP[single ? 'post:All posts' : 'post:Whole thread']} defaultOpen={false}>
         <div className="tp-hint" style={{ marginTop: -4 }}>
           Set the usual look once: every post follows it unless you change that post.
         </div>
@@ -2149,7 +2141,6 @@ export function ThreadTool() {
       openGallery(category === 'thread' ? 'threads' : 'posts');
     }
   }, [guideSeen, setGuideSeen, setTour, category]);
-  const tour = useThread(s => s.tour);
   const [more, setMore] = useState(false);
   const upload = () => fileInput.current?.click();
   /* the card layout's second picture: the photo under the card */
@@ -2264,7 +2255,7 @@ export function ThreadTool() {
           </div>
         </div>
       </main>
-      <Inspector thread={thread} post={post} index={index} layout={layout} setStatus={setStatus} busy={busy} onUpload={upload} onUploadBackdrop={uploadBackdrop} onGuide={() => setTour(0)} />
+      <Inspector thread={thread} post={post} index={index} layout={layout} setStatus={setStatus} busy={busy} onUpload={upload} onUploadBackdrop={uploadBackdrop} />
       <input
         ref={backInput}
         type="file"
@@ -2277,7 +2268,7 @@ export function ThreadTool() {
           if (f) void takeBackdrop(f);
         }}
       />
-      {guideSeen && tour < 4 && <Tour />}
+      {guideSeen && <Tour />}
       <input
         ref={fileInput}
         type="file"

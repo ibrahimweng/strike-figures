@@ -348,6 +348,11 @@ Same thing, same look, same place, on every screen of a product.
   - then sections that fold, all with one header style;
   - a label above each field, help in ink-3 under it; sliders show their value in a box on the right.
 - **Actions:** each view's one primary action is green, at the right of the top bar (Download, Export, Use on a post). Everything else is a secondary or ghost button; actions on the thing shown sit in a bar under it.
+- **Help, the same on every page:**
+  - a How it works button in the top bar, just left of the primary action, starts the page's tour;
+  - the tour starts by itself on a page's first visit: three to six steps, each pointing at the part it explains, with Skip on every step;
+  - every panel section has a ? beside its name that opens one short explanation of what the section is for and how to use it.
+- **Moving a picture:** a drawing or chart on a card can be dragged and scaled from a corner; it snaps to the margins, the grid, the middle, the words and the edges, and a guide shows the line. Nothing is placed over a big number.
 
 - **States:** default, hover (one step lighter), active, focus (green ring), disabled (40% opacity), loading (no layout shift), error (loss color plus a line saying what happened and what to do).
 - **Icons:** 24 px grid, 2 px stroke, round ends and corners, outline style; ink-2 by default.

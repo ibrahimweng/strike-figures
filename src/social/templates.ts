@@ -72,6 +72,14 @@ export const TEMPLATES: Template[] = [
     post: { layout: 'poster', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'rising-blocks' }, figureStyle: 'lines', headline: 'Options on every market, every hour.', sub: 'Stocks, indices, crypto and compute, on one exchange.', eyebrow: '', details: '', pattern: null },
   },
   {
+    id: 'token-quiet',
+    group: 'poster',
+    ref: '',
+    label: 'Coin, headline on top',
+    note: 'The headline under the logo, the coin below it.',
+    post: { layout: 'quiet', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: '', eyebrow: '', details: '', pattern: null },
+  },
+  {
     id: 'new-token',
     group: 'poster',
     ref: '',
@@ -86,14 +94,6 @@ export const TEMPLATES: Template[] = [
     label: 'Coin, centered',
     note: 'The same coin, the headline centered under it.',
     post: { layout: 'poster', side: 'right', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: 'Calls and puts, settled in USDC, open every hour.', eyebrow: '', details: '', pattern: null },
-  },
-  {
-    id: 'token-quiet',
-    group: 'poster',
-    ref: '',
-    label: 'Coin, headline on top',
-    note: 'The headline under the logo, the coin below it.',
-    post: { layout: 'quiet', ground: 'dark', visual: 'panel', figure: { kind: 'library', id: 'coin' }, figureStyle: 'lines', figureIcon: { kind: 'text', text: 'XYZ' }, headline: 'XYZ options are live.', sub: '', eyebrow: '', details: '', pattern: null },
   },
   {
     id: 'token-product',

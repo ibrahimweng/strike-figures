@@ -17,6 +17,7 @@ import { patternDots } from './halftone';
 import { GROUND_COLOR, patternMoves, type DiscLayout, type DotShape, inkOf, KINDS, LOUD, type PatternGround, type PatternKind, patternContrast, type PatternSpec, PRESETS, presetSpec, type Screen, type ShapeKind } from './spec';
 import { PATTERN_GROUNDS, PATTERN_SIZES, type PatternSize, SIZE_LIST, usePattern } from './store';
 import { toneFor, toneKey } from './sources';
+import { HELP } from '../ui/help';
 
 /** The tone map a pattern reads, loaded when its picture changes. */
 export function useToneMap(spec: PatternSpec): ToneMap | null {
@@ -133,7 +134,7 @@ function Controls({ spec, ground, onUpload, onFigure }: { spec: PatternSpec; gro
   const loud = patternContrast(spec, ground) > LOUD;
   return (
     <>
-      <Section title="Pattern">
+      <Section title="Pattern" help={HELP['pattern:Pattern']}>
         <div className="pt-kinds" role="radiogroup" aria-label="Kind">
           {KINDS.map(k => (
             <button key={k.value} className={`chip${spec.kind === k.value ? ' on' : ''}`} role="radio" aria-checked={spec.kind === k.value} title={k.title} onClick={() => set({ kind: k.value as PatternKind, screen: k.value === 'rings' ? 'rings' : spec.screen === 'rings' && k.value !== 'shape' ? 'grid' : spec.screen })} data-testid={`pkind-${k.value}`}>
@@ -217,7 +218,7 @@ function Controls({ spec, ground, onUpload, onFigure }: { spec: PatternSpec; gro
         )}
       </Section>
 
-      <Section title="Dots">
+      <Section title="Dots" help={HELP['pattern:Dots']}>
         <Group label="Screen">
           <Seg value={spec.screen} options={SCREENS} onChange={screen => set({ screen })} />
         </Group>
@@ -232,7 +233,7 @@ function Controls({ spec, ground, onUpload, onFigure }: { spec: PatternSpec; gro
         <SliderRow label="Density" value={spec.density} min={-1} max={1} step={0.05} places={2} onChange={v => set({ density: v })} title="Smaller or larger dots throughout" />
       </Section>
 
-      <Section title="Place">
+      <Section title="Place" help={HELP['pattern:Place']}>
         <SliderRow label="Across" value={spec.x} min={-0.2} max={1.2} step={0.01} places={2} onChange={v => set({ x: v })} />
         <SliderRow label="Down" value={spec.y} min={-0.2} max={1.2} step={0.01} places={2} onChange={v => set({ y: v })} />
         <SliderRow label="Scale" value={spec.scale} min={0.2} max={3} step={0.05} places={2} onChange={v => set({ scale: v })} />
@@ -244,7 +245,7 @@ function Controls({ spec, ground, onUpload, onFigure }: { spec: PatternSpec; gro
         )}
       </Section>
 
-      <Section title="Color">
+      <Section title="Color" help={HELP['pattern:Color']}>
         <div className="pt-swatches" role="radiogroup" aria-label="Dot color">
           <button className={`pt-sw auto${spec.color === null ? ' on' : ''}`} role="radio" aria-checked={spec.color === null} title="Quiet: a dark gray on black, a very light gray on white" onClick={() => set({ color: null, opacity: 1 })} data-testid="pcolor-auto">
             Quiet
@@ -260,7 +261,7 @@ function Controls({ spec, ground, onUpload, onFigure }: { spec: PatternSpec; gro
         {loud && <div className="tp-warn">These dots stand out strongly. Behind words, keep them quiet so the headline stays first: lower the strength or use Quiet.</div>}
       </Section>
 
-      <Section title="Motion">
+      <Section title="Motion" help={HELP['pattern:Motion']}>
         <SliderRow label="Drift" value={spec.motion.drift} min={0} max={1} step={0.05} places={2} onChange={v => setPart('motion', { drift: v })} title="The pattern flows slowly, and comes back round" />
         <SliderRow label="Glitch" value={spec.motion.glitch} min={0} max={1} step={0.05} places={2} onChange={v => setPart('motion', { glitch: v })} title="Single dots flicker" />
         <SliderRow label="Loop" value={spec.motion.seconds} min={3} max={20} step={1} unit="s" onChange={v => setPart('motion', { seconds: v })} />
@@ -501,7 +502,7 @@ export function PatternTool() {
           <h2>Pattern</h2>
           <span className="sub">{PATTERN_SIZES[size].title}</span>
         </div>
-        <Section title="Artboard">
+        <Section title="Artboard" help={HELP['pattern:Artboard']}>
           <Group label="Size">
             <select className="select" value={size} onChange={e => setSize(e.target.value as PatternSize)} data-testid="pattern-size">
               {SIZE_LIST.map(s => (

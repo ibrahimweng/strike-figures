@@ -14,10 +14,11 @@ import type { Scene } from '../model/types';
 import { cardScene, contentBox, drawnBox, facesOf, figureInLines, figureSvg, hasFigure, hasIcon, iconOnlySvg, postFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure, withoutLabels } from './figure';
 import { coverRect, imageOf } from './images';
 import { CARD_SIZES, CAP, posterScale, type CardLayout, type CardSpec, fitFigure, type FontSpec, GRID, layoutCard, type Measure, PALETTES, type Rect, type TextBlock, type PostGround } from './layout';
+import type { ChartKind } from './chart';
 import { CORNERS, type Corner, innerCorner } from './listing';
 import { dotMask, type DotMask, drawLogoDots } from './listingDraw';
 import { logoImage, wordmarkImage } from './logos';
-import { placeIssues } from './place';
+import { designedPlace, placeIssues } from './place';
 import { type FigurePlace, groundOfPost, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
 
 const FAMILY = {
@@ -271,17 +272,19 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
     if (L.visual === 'chart') drawChart(ctx, post.chart, p, L.card ? PALETTES[L.ground] : pal, t, greenPanel, { mark: assets.mark });
   }
   /* a chart with no panel: behind the hero's number, or the split layout's rays */
-  if (L.visual === 'chart' && L.chartArea) {
-    /* on a header the chart keeps to its own part, clear of the words beside it */
+  const area = chartRect(L, post);
+  if (L.visual === 'chart' && area && ghostAllowed(L, post)) {
+    /* on a header the chart keeps to its own part, clear of the words beside it, until it is moved */
     const header = !!L.quietData;
-    if (header) {
+    const keep = header && !placeOf(L, post);
+    if (keep) {
       ctx.save();
       ctx.beginPath();
-      ctx.rect(L.chartArea.x - GRID / 2, 0, L.width, L.height);
+      ctx.rect(area.x - GRID / 2, 0, L.width, L.height);
       ctx.clip();
     }
-    drawChart(ctx, post.chart, L.chartArea, gp, t, false, { noText: header, mark: assets.mark, ghost: L.chartGhost, hub: L.hub, bare: true, hubGap: L.logo.h / 2 + L.logo.clear, margin: L.chartArea.x <= 0 || L.chartArea.x + L.chartArea.w >= L.width ? posterScale(L.width, L.height).side : 0 });
-    if (header) ctx.restore();
+    drawChart(ctx, post.chart, area, gp, t, false, { noText: header, mark: assets.mark, ghost: L.chartGhost, hub: L.hub, bare: true, hubGap: L.logo.h / 2 + L.logo.clear, margin: area.x <= 0 || area.x + area.w >= L.width ? posterScale(L.width, L.height).side : 0 });
+    if (keep) ctx.restore();
   }
 
   /* an illustration in dots */
@@ -507,14 +510,35 @@ function laidOut(L: CardLayout, post: Post): { src: Scene; r: Rect } | null {
   return src ? { src, r: fitFigure(L.figureArea, contentBox(src), src.artboard, L.figureMax ?? (L.visual === 'corner' ? 6 : undefined)) } : null;
 }
 
-/** Where the post's drawing was moved to at this card's size, if it was. */
+/** Where the post's picture was moved to at this card's size, if it was. */
 export const placeOf = (L: CardLayout, post: Post): FigurePlace | null => (L.size && post.figurePlace?.[L.size]) || null;
 
-/** Where a post's figure is drawn on its card (its whole artboard; the clip trims it): where the layout puts it, or where it was moved to. */
+/** Where the picture goes: where it was moved to, else where its design puts it (the coin designs draw it large), else null (the layout's own fit). */
+export const effectivePlace = (L: CardLayout, post: Post): FigurePlace | null => placeOf(L, post) ?? designedPlace(post, L.size);
+
+/** Behind a big number only a quiet chart may sit, as hairlines with no words: the number is the main thing. */
+export const GHOST_KINDS: ChartKind[] = ['bars', 'histogram', 'line', 'area'];
+export const ghostAllowed = (L: CardLayout, post: Post) => !L.chartGhost || GHOST_KINDS.includes(post.chart.kind);
+
+/** A chart on a poster that may move: not the rays drawn round the logo (the split layout), which belong where they are, nor the hairlines behind a big number, which nothing may cover. */
+const movableChart = (L: CardLayout) => L.visual === 'chart' && !!L.chartArea && !L.hub && !L.chartGhost;
+
+/** Where a poster's chart is drawn: its area, moved and scaled by its place. */
+export function chartRect(L: CardLayout, post: Post): Rect | null {
+  const a = L.chartArea;
+  if (!a) return null;
+  const place = movableChart(L) ? placeOf(L, post) : null;
+  if (!place) return a;
+  const w = a.w * place.k;
+  const h = a.h * place.k;
+  return { x: place.cx * L.width - w / 2, y: place.cy * L.height - h / 2, w, h };
+}
+
+/** Where a post's figure is drawn on its card (its whole artboard; the clip trims it): where the layout puts it, its design's place, or where it was moved to. */
 export function figureRect(L: CardLayout, post: Post): Rect | null {
   const lo = laidOut(L, post);
   if (!lo) return null;
-  const place = placeOf(L, post);
+  const place = effectivePlace(L, post);
   if (!place) return lo.r;
   const b = contentBox(lo.src);
   const s = (lo.r.w / lo.src.artboard.width) * place.k;
@@ -531,10 +555,20 @@ export function figureBox(L: CardLayout, post: Post): Rect | null {
   return { x: r.x + b.minX * s, y: r.y + b.minY * s, w: (b.maxX - b.minX) * s, h: (b.maxY - b.minY) * s };
 }
 
-/** The place that draws the drawing in `box` (card px, the shape of figureBox): what a move or a scale saves. */
+/** The picture that can be moved and scaled on this card, and its box: a drawing, or a poster's chart. */
+export function pictureBox(L: CardLayout, post: Post): Rect | null {
+  if (laidOut(L, post)) return figureBox(L, post);
+  return movableChart(L) ? chartRect(L, post) : null;
+}
+
+/** The place that draws the picture in `box` (card px, the shape of pictureBox): what a move or a scale saves. */
 export function placeForBox(L: CardLayout, post: Post, box: Rect): FigurePlace | null {
   const lo = laidOut(L, post);
-  if (!lo) return null;
+  if (!lo) {
+    const a = L.chartArea;
+    if (!a || !movableChart(L)) return null;
+    return { cx: (box.x + box.w / 2) / L.width, cy: (box.y + box.h / 2) / L.height, k: box.w / Math.max(1e-6, a.w) };
+  }
   const d = drawnBox(lo.src);
   const c = contentBox(lo.src);
   const s = box.w / Math.max(1e-6, d.maxX - d.minX);
@@ -544,15 +578,15 @@ export function placeForBox(L: CardLayout, post: Post, box: Rect): FigurePlace |
   return { cx: (x + ((c.minX + c.maxX) / 2) * s) / L.width, cy: (y + ((c.minY + c.maxY) / 2) * s) / L.height, k: s / s0 };
 }
 
-/** What the drawing is clipped to: the layout's own area, or the whole card once it has been moved. */
+/** What the drawing is clipped to: the layout's own area, or the whole card once it has a place of its own. */
 export function figureClipOf(L: CardLayout, post: Post): Rect | null {
   if (!L.figureClip) return null;
-  return placeOf(L, post) ? { x: 0, y: 0, w: L.width, h: L.height } : L.figureClip;
+  return effectivePlace(L, post) ? { x: 0, y: 0, w: L.width, h: L.height } : L.figureClip;
 }
 
 /** A drawing moved over the words never hides them: they are painted again on top of it. */
 export function wordsOverFigure(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post) {
-  if (!placeOf(L, post)) return;
+  if (!effectivePlace(L, post)) return;
   const box = figureBox(L, post);
   if (!box || !placeIssues(L, box).words) return;
   for (const b of [L.eyebrow, L.headline, L.sub, L.number]) drawBlock(ctx, b);

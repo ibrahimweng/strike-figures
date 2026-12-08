@@ -3,7 +3,8 @@
    Everything here is in card pixels and works on the box the drawing
    actually draws (render.ts figureBox); placeForBox turns a box back into
    the place a post keeps per size. */
-import { CAP, type CardLayout, GRID, posterScale, type Rect, type TextBlock } from './layout';
+import { CAP, type CardLayout, type CardSize, GRID, posterScale, type Rect, type TextBlock } from './layout';
+import type { FigurePlace, Post } from './types';
 
 export type SnapKind = 'margin' | 'grid' | 'center' | 'words' | 'edge' | 'bleed';
 export interface SnapLine {
@@ -177,4 +178,40 @@ export function placeIssues(L: CardLayout, box: Rect): { words: boolean; logo: b
   const logo = { x: g.x - g.clear, y: g.y - g.clear, w: g.w + 2 * g.clear, h: g.h + 2 * g.clear };
   const cut = box.y < -0.5 ? 'top' : box.x < -0.5 ? 'left' : null;
   return { words: wordBoxes(L).some(r => hits(r, box)), logo: hits(logo, box), cut };
+}
+
+/* ---------- designed places: where a design draws its picture, when nobody has moved it ---------- */
+
+/** The coin designs draw the coin larger than the layout's own fit, running off the bottom on wide and square cards: per design (layout and side) and size, against the layout's fit (see render.ts placeForBox). */
+export const DESIGNED_PLACES: Record<string, Partial<Record<CardSize, FigurePlace>>> = {
+  /* Coin, headline on top: the brand owner's own placements */
+  'coin|quiet|': {
+    landscape: { cx: 0.4975, cy: 0.8611, k: 1.83 },
+    square: { cx: 0.5242, cy: 0.8106, k: 1.54 },
+    portrait: { cx: 0.5642, cy: 0.603, k: 1 },
+  },
+  /* Coin and Coin, Strike mark: the words bottom left, the coin large to their right (wide) or above them */
+  'coin|poster|': {
+    landscape: { cx: 0.775, cy: 0.49, k: 1.4 },
+    square: { cx: 0.6, cy: 0.31, k: 1.15 },
+    portrait: { cx: 0.58, cy: 0.355, k: 1.1 },
+  },
+  /* Coin, centered: the same, the coin over the middle above centered words */
+  'coin|poster|right': {
+    landscape: { cx: 0.775, cy: 0.49, k: 1.4 },
+    square: { cx: 0.5, cy: 0.32, k: 1.15 },
+    portrait: { cx: 0.5, cy: 0.355, k: 1.1 },
+  },
+  /* Coin, listing: the coin large beside or below the words, clear of the risk line */
+  'coin|product|': {
+    landscape: { cx: 0.75, cy: 0.52, k: 1.3 },
+    square: { cx: 0.55, cy: 0.67, k: 1.15 },
+    portrait: { cx: 0.56, cy: 0.665, k: 1.15 },
+  },
+};
+
+/** The designed place of a post's picture at a size, if its design has one. */
+export function designedPlace(post: Post, size: CardSize | undefined): FigurePlace | null {
+  if (!size || !(post.visual === 'panel' || post.visual === 'corner') || post.figure.kind !== 'library' || post.figure.id !== 'coin') return null;
+  return DESIGNED_PLACES[`coin|${post.layout}|${post.side === 'right' ? 'right' : ''}`]?.[size] ?? null;
 }

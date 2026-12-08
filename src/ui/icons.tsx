@@ -120,3 +120,11 @@ export const IconRepeat = () => (
 
 /** The Strike lockup, the logo file itself (3D green mark, white STRIKE), for the dark tool bar: never redrawn or retyped. */
 export const StrikeLockup = ({ height = 20 }: { height?: number }) => <img className="brand-logo" src={lockupGreenUrl} height={height} width={Math.round(height * (547.19 / 126.18))} alt="Strike" />;
+
+/** A question mark in a circle: help. */
+export const IconHelp = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="8" cy="8" r="5.75" />
+    <path d="M6.6 6.4a1.5 1.5 0 1 1 2.1 1.4c-.45.2-.7.55-.7 1v.4M8 10.9v.1" />
+  </svg>
+);

@@ -5,19 +5,33 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { IconChev } from './icons';
 
-export function Section({ title, children, defaultOpen = true, extra }: { title: string; children: ReactNode; defaultOpen?: boolean; extra?: ReactNode }) {
+/** A panel section that folds; with `help`, a ? beside its name opens what the section is for (the interface rule). */
+export function Section({ title, children, defaultOpen = true, extra, help }: { title: string; children: ReactNode; defaultOpen?: boolean; extra?: ReactNode; help?: string }) {
   const [open, setOpen] = useState(defaultOpen);
+  const [about, setAbout] = useState(false);
   return (
     <div className={`section${open ? '' : ' closed'}`}>
-      <button className="title" onClick={() => setOpen(!open)} aria-expanded={open}>
-        <span>{title}</span>
-        <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+      <div className="section-head">
+        <button className="title" onClick={() => setOpen(!open)} aria-expanded={open}>
+          <span>{title}</span>
+        </button>
+        {help && (
+          <button className={`sec-help${about ? ' on' : ''}`} onClick={() => setAbout(!about)} aria-expanded={about} aria-label={`About ${title}`} title={`What ${title} is for`} data-testid="sec-help">
+            ?
+          </button>
+        )}
+        <button className="section-end" onClick={() => setOpen(!open)} tabIndex={-1} aria-hidden="true">
           {extra}
           <span className="chev">
             <IconChev />
           </span>
-        </span>
-      </button>
+        </button>
+      </div>
+      {help && about && (
+        <div className="sec-about" role="note">
+          {help}
+        </div>
+      )}
       <div className="body">{children}</div>
     </div>
   );

@@ -703,27 +703,66 @@ button {
   border-bottom: 0;
 }
 
-.section > .title {
+.section-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
+  gap: 6px;
+}
+.section-head > .title {
   border: 0;
   padding: 0;
   background: transparent;
   color: var(--muted);
   font-size: 12px;
   text-align: left;
+  cursor: pointer;
 }
-
-.section > .title .chev {
+.section-end {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  justify-content: flex-end;
+  min-height: 18px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.section-end .chev {
   color: var(--faint);
   transition: transform var(--t-fast) var(--ease-ui);
 }
-
-.section.closed > .title .chev {
+.section.closed .section-end .chev {
   transform: rotate(-90deg);
+}
+/* the ? beside a section's name, and what it opens */
+.sec-help {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--faint);
+  font: 600 10px/1 var(--sans);
+  cursor: pointer;
+}
+.sec-help:hover,
+.sec-help.on {
+  border-color: var(--muted);
+  color: var(--text);
+}
+.sec-about {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--field);
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .section.closed > .body {
@@ -4750,4 +4789,9 @@ a.sk-code {
   font-size: 12px;
   padding: 0 8px;
   white-space: nowrap;
+}
+
+/* How it works, in the same place in every page's top bar */
+.how-it-works {
+  gap: 6px;
 }
