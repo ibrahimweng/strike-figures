@@ -115,7 +115,7 @@ export const defaultDots = (color = ''): DotFill => ({
   spacing: 4,
   size: 0.9,
   sizeMin: 0.15,
-  shape: 'circle',
+  shape: 'square',
   color,
   opacity: 1,
   opacityMin: 0.1,

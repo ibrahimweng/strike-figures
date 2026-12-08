@@ -87,9 +87,8 @@ const SCREENS: { value: Screen; label: string; title: string }[] = [
   { value: 'rings', label: 'Rings', title: 'Concentric rings around the center' },
 ];
 const SHAPES: { value: DotShape; label: string; title: string }[] = [
-  { value: 'circle', label: 'Dots', title: 'Round dots' },
-  { value: 'square', label: 'Squares', title: 'Square dots' },
-  { value: 'char', label: 'ASCII', title: 'Characters, · : + * #, in Geist Mono' },
+  { value: 'square', label: 'Squares', title: 'Square dots with soft corners' },
+  { value: 'circle', label: 'Round', title: 'Round dots' },
 ];
 const SOLIDS: { value: ShapeKind; label: string }[] = [
   { value: 'cube', label: 'Cube' },

@@ -6,7 +6,7 @@ alwaysApply: false
 
 # Data and infographics
 
-- **Number first:** the headline number stands alone, large (Geist Medium, or Geist Pixel Circle on posters).
+- **Number first:** the headline number stands alone, large (Geist Medium, or Geist Pixel Square on posters).
 - **Chart types:** radar, segmented radial, bubbles, concentric circles, bars, lines, dot-matrix area. One idea per chart.
 - **Color:** grays plus one green for the series that matters. Profit #3FD4AB and loss #EE5E74 mean only that. Yellow, sky and purple only when more series must be told apart, and as few as work.
 - **Line art:** marks (bars, segments, rings, planes, cards) are outlines in the line grays with faces in the ground color; areas are gray dots. The one that matters is drawn in green lines with green dots on its face, kept clear behind its label. No solid color fills, no gradients.

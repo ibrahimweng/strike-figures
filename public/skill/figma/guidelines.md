@@ -49,7 +49,7 @@ Strike is dark: about 80% of a screen is the darkest background. Websites #090B0
 - **The main title is never more than 2 lines.** Shorten the words before you shrink the type. Headings Geist Medium; body Geist Regular.
 - Line height and tracking tighten as type grows (see type.md).
 - Body lines 45–75 characters. Tabular figures for numbers in tables and prices. Round bullets (•).
-- Geist Mono for code, addresses and poster details; Geist Pixel Circle for big poster numbers only. Fallback: Arial.
+- Geist Mono for code, addresses and poster details; Geist Pixel Square for big poster numbers only. Fallback: Arial.
 
 ## Logo
 - **3D on screens** (app, web, social, slides): 3D green mark with white STRIKE on dark; 3D black on light and on mint. **Flat for print and merch**, and on screen under 32 px. On photos always white: flat on busy images, 3D on soft ones.
@@ -67,7 +67,7 @@ Strike is dark: about 80% of a screen is the darkest background. Websites #090B0
 - Leave room: fewer elements, aligned to the grid.
 
 ## Illustration and motion
-- Line art, flat by default or 2:1 isometric for depth, never the logo files or a solid block, and quieter than its title. Grays with one green focus; faces hide what's behind; dashed means "not real yet"; dots carry tone. A partial fill is fine when it adds contrast or meaning.
+- Line art, flat by default or 2:1 isometric for depth, never the logo files or a solid block, and quieter than its title. Grays with one green focus; faces hide what's behind; dashed means "not real yet"; dots carry tone (soft squares or round: ask which). A partial fill is fine when it adds contrast or meaning.
 - Lines 1 px at every size; nodes 10 px (large) or 20 px (small) on the 50 px grid. Never tiny: no text under 12 px.
 - Motion is calm: one thing moves at a time and returns to rest. No bounce, no flashing.
 - Shapes **gather** with cubic-bezier(0.55, 0, 0.85, 0), 400 ms, **release** with cubic-bezier(0.15, 1, 0.6, 1), 320 ms, then rest 280 ms (a 1 s loop). Plain UI: cubic-bezier(0.2, 0, 0, 1), 120–200 ms.
@@ -118,7 +118,7 @@ Tailwind classes use the same names (`bg-ground`, `text-ink-2`); see In code bel
 |---|---|---|
 | sans | Geist, Arial, sans-serif | Geist for everything; Arial when web fonts are unavailable |
 | mono | Geist Mono, ui-monospace, monospace | Code, wallet addresses, order books only |
-| display-pixel | Geist Pixel Circle, Geist, sans-serif | Large display type and numbers on posters only, where contrast is high; never body text or company documents |
+| display-pixel | Geist Pixel Square, Geist, sans-serif | Large display type and numbers on posters only, where contrast is high; never body text or company documents |
 | wordmark | Ciburial | The STRIKE wordmark only; use the logo files |
 
 ## Type scale
@@ -177,7 +177,7 @@ Generated code uses Tailwind v4. Put this in the global stylesheet after `@impor
   --font-*: initial;
   --font-sans: Geist, Arial, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
-  --font-pixel: "Geist Pixel Circle", Geist, sans-serif;
+  --font-pixel: "Geist Pixel Square", Geist, sans-serif;
 
   --text-*: initial;
   --text-display: 72px;

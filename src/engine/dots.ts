@@ -1,8 +1,10 @@
 /* Dotted fills: dots laid flat on a face, either an even grid or a halftone
-   whose dots grow, shrink or fade with a gradient. Each dot is a circle on
-   the face, so on screen it is the ellipse the face's tilt makes of it. */
+   whose dots grow, shrink or fade with a gradient. Each dot is a square with
+   soft corners (or a circle) on the face, so on screen the face's tilt
+   slants it the way it slants the face. */
 import type { DotFill, DotMask, Gradient } from '../model/types';
 import { type P2, DEG, TAU, clamp, lerp } from './math';
+import { SQUARE_HALF } from './square';
 
 /** A dot on the artboard: centre and two conjugate half-axes. */
 export interface Dot {
@@ -174,8 +176,10 @@ export function faceDots(fill: DotFill, frame: FaceFrame, color: string): DotGro
       let a: P2 = { x: m.U.x * r, y: m.U.y * r };
       let b: P2 = { x: m.V.x * r, y: m.V.y * r };
       if (fill.shape === 'square') {
-        a = { x: (m.U.x * ca + m.V.x * sa) * r, y: (m.U.y * ca + m.V.y * sa) * r };
-        b = { x: (-m.U.x * sa + m.V.x * ca) * r, y: (-m.U.y * sa + m.V.y * ca) * r };
+        /* a square as heavy as the round dot, turned with the grid */
+        const h = r * SQUARE_HALF;
+        a = { x: (m.U.x * ca + m.V.x * sa) * h, y: (m.U.y * ca + m.V.y * sa) * h };
+        b = { x: (-m.U.x * sa + m.V.x * ca) * h, y: (-m.U.y * sa + m.V.y * ca) * h };
       }
       const key = `${col}|${Math.round(clamp(o) * 20)}`;
       let list = buckets.get(key);

@@ -31,7 +31,7 @@ export interface ChartSpec {
   /** the big number, as written ("81%", "$4.2M"), and what it counts */
   big: string;
   caption: string;
-  /** the big number in Geist Pixel Circle */
+  /** the big number in Geist Pixel Square */
   pixel: boolean;
   /** data marks in dots instead of solid */
   dots: boolean;

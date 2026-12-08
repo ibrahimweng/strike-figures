@@ -7,6 +7,7 @@
 import { type Curve, clipOutside, curvesToPath, ellipseOf, num, regionToPath } from './curves';
 import type { Dot } from './dots';
 import { insideDepth } from './math';
+import { squareDotSvg } from './square';
 import type { LineDraw } from './lines';
 import type { Layer, RenderModel } from './render';
 
@@ -32,8 +33,8 @@ function dotPath(dots: Dot[], shape: 'circle' | 'square'): string {
   let d = '';
   for (const t of dots) {
     if (shape === 'square') {
-      const p = (sa: number, sb: number) => `${num(t.c.x + sa * t.a.x + sb * t.b.x, 2)} ${num(t.c.y + sa * t.a.y + sb * t.b.y, 2)}`;
-      d += `M${p(1, 1)}L${p(-1, 1)}L${p(-1, -1)}L${p(1, -1)}Z`;
+      /* a square with soft corners, slanted with its face */
+      d += squareDotSvg(t.c, t.a, t.b, v => num(v, 2));
       continue;
     }
     const { rx, ry, rot } = ellipseOf(t.a, t.b);

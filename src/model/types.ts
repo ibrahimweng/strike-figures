@@ -42,6 +42,7 @@ export interface DotFill {
   /** dot radius at full value, and at none */
   size: number;
   sizeMin: number;
+  /** squares with soft corners, or round */
   shape: 'circle' | 'square';
   color: string;
   opacity: number;

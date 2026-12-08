@@ -36,6 +36,7 @@
 | D29 | Mockups show items in real-world scenes. | 25 Nov 2026 |
 | D30 | Sentence case for every heading, including the reference posters ("of the week", the tagline). | 25 Nov 2026 |
 | D31 | Strike is open: nothing says or hints it is in beta. The risk line is "Options involve risk.", used sparingly: only on ads and in page and email footers; posts, threads and headers leave it off. Replaces D10. | 8 Dec 2026 |
+| D32 | Dots are only squares with soft corners (radius 30% of the side) or round, whichever the person picks; always ask which. No ASCII characters. The pixel display face is Geist Pixel Square, replacing Geist Pixel Circle. | 8 Dec 2026 |
 
 This spec turns the brand book into exact rules that an AI skill can follow. Once it's approved, it is split into the skill's files.
 
@@ -241,7 +242,7 @@ The table below is the brand book's secondary palette, kept for reference.
 - Geist (Light, Regular, Medium, SemiBold) for headlines and body.
 - Ciburial Regular for the wordmark and its lock-ups only.
 - The live site and the /brand page currently use Ciburial for text, so they need updating to match.
-- Geist Pixel Circle is for display only: big numbers and posters (the dot-matrix "24%").
+- Geist Pixel Square is for display only: big numbers and posters (the dot-matrix "24%").
 - When web fonts are blocked: Arial Regular and Bold.
 - Bullets are rounded (•).
 
@@ -338,7 +339,7 @@ The table below is the brand book's secondary palette, kept for reference.
 
 ## 15. Data and infographics [Book + Agreed]
 
-- **Number first:** the headline number is big and on its own (Geist Medium or Geist Pixel Circle).
+- **Number first:** the headline number is big and on its own (Geist Medium or Geist Pixel Square).
 - **Labels:** "AMD" over "IV 106.2%".
 - **Charts:** only the brand's chart types (the illustration library: radar, segments, bubbles, circles, bars, lines).
 - **Source and date:** every chart has a source line and a date [Draft].

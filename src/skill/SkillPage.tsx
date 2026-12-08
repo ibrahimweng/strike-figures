@@ -183,7 +183,7 @@ export function SkillPage() {
         setManifest(m);
         const pixel = m.fonts.find(f => /pixel/i.test(f.family))?.files.find(f => f.endsWith('.woff2'));
         if (pixel && 'FontFace' in window)
-          new FontFace('Geist Pixel Circle', `url(${at(pixel)})`)
+          new FontFace('Geist Pixel Square', `url(${at(pixel)})`)
             .load()
             .then(f => document.fonts.add(f))
             .catch(() => undefined);

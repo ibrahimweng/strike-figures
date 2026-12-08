@@ -48,7 +48,7 @@ alwaysApply: false
 - **Grid:** 50 px cells, 50 px margins; edges of text, panels and frames on the grid.
 - **Poster layouts for posts** (from the brand book):
   - *Tagline* (4.9): the picture fills the top and runs off it; the lockup sits above the words at the foot.
-  - *Big number* (4.10): the headline's number set huge, the words before it above and after it below ("Listed options are closed / 81% / of the week."), a faint chart behind it, the mark centered at the foot. Geist Medium, or Geist Pixel Circle.
+  - *Big number* (4.10): the headline's number set huge, the words before it above and after it below ("Listed options are closed / 81% / of the week."), a faint chart behind it, the mark centered at the foot. Geist Medium, or Geist Pixel Square.
   - *Split* (4.10): the headline in two parts, top left and right of center, broken at its comma; rays from the mark at the foot to each ticker.
   - *Card* (4.10): the words on a white card over two pictures: a screenshot at the top right, running off the top and right edges, and a photo at the lower left under the card, with a quiet halftone screen (light dots, largest at the top, fading out) down the strip left of the card. The headline about 7.5% of the width, the rest of the sentence continuing in gray at the same size; the logo and risk line at the foot of the card.
   - *Cover* (1.5): a photo or a quiet dot pattern, the lockup large in the middle (a third of the width at most), the tagline small and centered at the foot.
@@ -70,7 +70,7 @@ When asked to check or improve a post, list what you noticed as problems (one li
 - **Kinds:** tagline posters carry "Options on every market, every hour."; campaign posters carry one fact ("Listed options are closed 81% of the week") or one product line ("The terminal, rebuilt for options.").
 - **Ground:** black, light gray, or the green gradient (mint → green).
 - **Headline:** Geist Regular or Medium, sentence case, 2 lines at most, tracking −3%. On the green gradient, white.
-- **Big number:** in Geist Medium or Geist Pixel Circle.
+- **Big number:** in Geist Medium or Geist Pixel Square.
 - **Lockup:** one, in a corner, in the version for the ground (flat in print).
 - **Grid:** the 50 px grid structures every poster, deck and document. Designers may break it creatively, provided the layout still holds together.
 - **Illustration:** one illustration or one number, never both competing.

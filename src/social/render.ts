@@ -1,7 +1,8 @@
 /* Drawing cards on a canvas, from the one layout (layout.ts), for the
    preview and for every export: PNG, MP4 and GIF. */
-import pixelFont from '../../skill/assets/fonts/geist-pixel/GeistPixel-Circle.woff2?url';
+import pixelFont from '../../skill/assets/fonts/geist-pixel/GeistPixel-Square.woff2?url';
 import { FPS } from '../anim/motion';
+import { SQUARE_HALF, squareDotAt } from '../engine/square';
 import { drawDots } from '../pattern/draw';
 import type { ToneMap } from '../pattern/field';
 import { patternDots } from '../pattern/halftone';
@@ -22,7 +23,7 @@ import { type FigurePlace, groundOfPost, isSingle, type Post, riskOfPost, sizeOf
 const FAMILY = {
   sans: '"Geist Variable", ui-sans-serif, system-ui, sans-serif',
   mono: '"Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace',
-  pixel: '"Geist Pixel Circle", "Geist Variable", ui-sans-serif, sans-serif',
+  pixel: '"Geist Pixel Square", "Geist Variable", ui-sans-serif, sans-serif',
 };
 
 export const cssFont = (f: FontSpec) => `${f.weight} ${f.size}px ${FAMILY[f.family]}`;
@@ -32,9 +33,9 @@ let fontsReady: Promise<void> | null = null;
 /** Geist, loaded before anything is measured or drawn. */
 export function ensureFonts(): Promise<void> {
   fontsReady ??= (async () => {
-    /* Geist Pixel Circle, for big numbers on posters, comes with the skill */
+    /* Geist Pixel Square, for big numbers on posters, comes with the skill */
     try {
-      if (![...document.fonts].some(f => f.family.replace(/"/g, '') === 'Geist Pixel Circle')) document.fonts.add(await new FontFace('Geist Pixel Circle', `url(${pixelFont})`).load());
+      if (![...document.fonts].some(f => f.family.replace(/"/g, '') === 'Geist Pixel Square')) document.fonts.add(await new FontFace('Geist Pixel Square', `url(${pixelFont})`).load());
     } catch {
       /* falls back to Geist */
     }
@@ -437,7 +438,7 @@ function drawListing(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post, a
   drawBlock(ctx, L.risk);
 }
 
-/** A quiet halftone screen: light dots on a square grid, largest at the top, fading out two thirds of the way down. */
+/** A quiet halftone screen: light square dots on a square grid, largest at the top, fading out two thirds of the way down. */
 function drawScreen(ctx: CanvasRenderingContext2D, r: Rect, H: number) {
   const step = Math.max(18, Math.round(H / 58));
   ctx.save();
@@ -449,12 +450,9 @@ function drawScreen(ctx: CanvasRenderingContext2D, r: Rect, H: number) {
     const k = 1 - (y - r.y) / (r.h * 0.72);
     if (k <= 0) break;
     ctx.globalAlpha = 0.07 + 0.16 * k;
-    const rad = step * (0.16 + 0.2 * k);
+    const half = step * (0.16 + 0.2 * k) * SQUARE_HALF;
     ctx.beginPath();
-    for (let x = r.x + step / 2; x < r.x + r.w; x += step) {
-      ctx.moveTo(x + rad, y);
-      ctx.arc(x, y, rad, 0, Math.PI * 2);
-    }
+    for (let x = r.x + step / 2; x < r.x + r.w; x += step) squareDotAt(ctx, x, y, half);
     ctx.fill();
   }
   ctx.restore();

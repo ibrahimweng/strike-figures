@@ -995,7 +995,7 @@ function ChartEditor({ chart, onChange, panel }: { chart: ChartSpec; onChange: (
             <input className="text" value={chart.caption} onChange={e => set({ caption: e.target.value })} placeholder="of the week" />
           </Field>
           <Toggle on={chart.pixel} onChange={pixel => set({ pixel })}>
-            Pixel type (Geist Pixel Circle)
+            Pixel type (Geist Pixel Square)
           </Toggle>
         </>
       ) : (

@@ -43,7 +43,7 @@ module.exports = {
         "monospace"
       ],
       "pixel": [
-        "Geist Pixel Circle",
+        "Geist Pixel Square",
         "Geist",
         "sans-serif"
       ]

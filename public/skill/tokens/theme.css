@@ -28,7 +28,7 @@
   --font-*: initial;
   --font-sans: Geist, Arial, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, monospace;
-  --font-pixel: "Geist Pixel Circle", Geist, sans-serif;
+  --font-pixel: "Geist Pixel Square", Geist, sans-serif;
 
   --text-*: initial;
   --text-display: 72px;

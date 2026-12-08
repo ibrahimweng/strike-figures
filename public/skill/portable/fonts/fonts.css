@@ -19,9 +19,9 @@
 @font-face { font-family: "Geist Mono"; font-style: normal; font-weight: 500; font-display: swap;
   src: url("geist-mono/GeistMono-Medium.woff2") format("woff2"), url("geist-mono/GeistMono-Medium.ttf") format("truetype"); }
 
-/* Geist Pixel Circle: display only (big numbers on posters) */
-@font-face { font-family: "Geist Pixel Circle"; font-style: normal; font-weight: 400; font-display: swap;
-  src: url("geist-pixel/GeistPixel-Circle.woff2") format("woff2"), url("geist-pixel/GeistPixel-Circle.ttf") format("truetype"); }
+/* Geist Pixel Square: display only (big numbers on posters) */
+@font-face { font-family: "Geist Pixel Square"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("geist-pixel/GeistPixel-Square.woff2") format("woff2"), url("geist-pixel/GeistPixel-Square.ttf") format("truetype"); }
 
 /* Ciburial: the wordmark's typeface; not for text */
 @font-face { font-family: "Ciburial"; font-style: normal; font-weight: 400; font-display: swap;

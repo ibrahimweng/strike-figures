@@ -48,7 +48,7 @@ Link `fonts/fonts.css`, then use the family names below. All four are under the 
 |---|---|---|
 | Geist | `geist/` Light, Regular, Medium, SemiBold, Bold (woff2 and ttf); `Geist-Variable.woff2` | Headlines (Medium) and body (Regular). Fallback: Arial. |
 | Geist Mono | `geist-mono/` Regular, Medium (woff2 and ttf) | Code, wallet addresses, order books |
-| Geist Pixel Circle | `geist-pixel/` (woff2 and ttf) | Big display numbers on posters only |
+| Geist Pixel Square | `geist-pixel/` Square (woff2 and ttf) | Big display numbers on posters only |
 | Ciburial | `ciburial/` (woff2, otf, ttf) | The wordmark's typeface. Not for text. |
 
 `fonts.css` also declares "Geist Variable" (weights 100–900 from one file) for apps that need in-between weights.

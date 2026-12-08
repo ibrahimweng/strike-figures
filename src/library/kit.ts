@@ -151,7 +151,8 @@ interface DotOpts {
   opacityMin?: number;
   inset?: number;
   stagger?: boolean;
-  square?: boolean;
+  /** round dots; squares with soft corners otherwise */
+  round?: boolean;
   gradient?: Partial<Gradient>;
   region?: DotFill['region'];
   mask?: { mode: 'below' | 'above'; points: [number, number][]; alt?: string | null; altOpacity?: number };
@@ -167,7 +168,7 @@ export function dots(o: DotOpts = {}): DotFill {
   d.opacityMin = o.opacityMin ?? 0.15;
   d.inset = o.inset ?? 2.5;
   d.pattern = o.stagger ? 'stagger' : 'grid';
-  d.shape = o.square ? 'square' : 'circle';
+  d.shape = o.round ? 'circle' : 'square';
   d.angle = o.angle ?? 0;
   d.region = o.region ?? null;
   d.gradient = { ...defaultGradient(), ...(o.gradient ?? {}) };

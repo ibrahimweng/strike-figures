@@ -444,7 +444,7 @@ function FaceEditor({
                 <Seg value={dots.pattern} options={[{ value: 'grid', label: 'Grid' }, { value: 'stagger', label: 'Stagger' }]} onChange={v => setDots(d => void (d.pattern = v), 'pat')} />
               </Row>
               <Row label="Dot">
-                <Seg value={dots.shape} options={[{ value: 'circle', label: 'Round' }, { value: 'square', label: 'Square' }]} onChange={v => setDots(d => void (d.shape = v), 'shape')} />
+                <Seg value={dots.shape} options={[{ value: 'square', label: 'Square' }, { value: 'circle', label: 'Round' }]} onChange={v => setDots(d => void (d.shape = v), 'shape')} />
               </Row>
               <Row label="Spacing">
                 <NumberField value={dots.spacing} min={0.5} step={0.25} onChange={(v, l) => setDots(d => void (d.spacing = v), 'sp', l)} />

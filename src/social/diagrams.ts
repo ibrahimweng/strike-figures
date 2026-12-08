@@ -13,6 +13,7 @@
    `k` is how far the drawing has grown in (0..1). */
 import { type ChartSpec, formatValue, highlightOf } from './chart';
 import type { Rect } from './layout';
+import { SQUARE_HALF, squareDotAt } from '../engine/square';
 
 const SANS = '"Geist Variable", ui-sans-serif, system-ui, sans-serif';
 const MONO = '"Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace';
@@ -37,14 +38,13 @@ export interface DiagramInk {
   noTags?: boolean;
 }
 
-/** Dots filling the current clip: the one green focus, or tone. Skips the rects in `keep` (labels stay on a clear ground). */
+/** Square dots filling the current clip: the one green focus, or tone. Skips the rects in `keep` (labels stay on a clear ground). `rad` is the round dot each square weighs as much as. */
 export function dotsIn(ctx: CanvasRenderingContext2D, box: Rect, step: number, rad: number, keep: Rect[] = []) {
   ctx.beginPath();
   for (let y = box.y + step / 2; y <= box.y + box.h; y += step)
     for (let x = box.x + step / 2; x <= box.x + box.w; x += step) {
       if (keep.some(r => x > r.x - rad && x < r.x + r.w + rad && y > r.y - rad && y < r.y + r.h + rad)) continue;
-      ctx.moveTo(x + rad, y);
-      ctx.arc(x, y, rad, 0, TAU);
+      squareDotAt(ctx, x, y, rad * SQUARE_HALF);
     }
   ctx.fill();
 }

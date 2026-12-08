@@ -49,7 +49,7 @@ Strike is dark: about 80% of a screen is the darkest background. Websites #090B0
 - **The main title is never more than 2 lines.** Shorten the words before you shrink the type. Headings Geist Medium; body Geist Regular.
 - Line height and tracking tighten as type grows (see type.md).
 - Body lines 45–75 characters. Tabular figures for numbers in tables and prices. Round bullets (•).
-- Geist Mono for code, addresses and poster details; Geist Pixel Circle for big poster numbers only. Fallback: Arial.
+- Geist Mono for code, addresses and poster details; Geist Pixel Square for big poster numbers only. Fallback: Arial.
 
 ## Logo
 - **3D on screens** (app, web, social, slides): 3D green mark with white STRIKE on dark; 3D black on light and on mint. **Flat for print and merch**, and on screen under 32 px. On photos always white: flat on busy images, 3D on soft ones.
@@ -67,7 +67,7 @@ Strike is dark: about 80% of a screen is the darkest background. Websites #090B0
 - Leave room: fewer elements, aligned to the grid.
 
 ## Illustration and motion
-- Line art, flat by default or 2:1 isometric for depth, never the logo files or a solid block, and quieter than its title. Grays with one green focus; faces hide what's behind; dashed means "not real yet"; dots carry tone. A partial fill is fine when it adds contrast or meaning.
+- Line art, flat by default or 2:1 isometric for depth, never the logo files or a solid block, and quieter than its title. Grays with one green focus; faces hide what's behind; dashed means "not real yet"; dots carry tone (soft squares or round: ask which). A partial fill is fine when it adds contrast or meaning.
 - Lines 1 px at every size; nodes 10 px (large) or 20 px (small) on the 50 px grid. Never tiny: no text under 12 px.
 - Motion is calm: one thing moves at a time and returns to rest. No bounce, no flashing.
 - Shapes **gather** with cubic-bezier(0.55, 0, 0.85, 0), 400 ms, **release** with cubic-bezier(0.15, 1, 0.6, 1), 320 ms, then rest 280 ms (a 1 s loop). Plain UI: cubic-bezier(0.2, 0, 0, 1), 120–200 ms.
@@ -175,7 +175,7 @@ Geist for words. Use as few styles as possible: two weights per layout is usuall
 |---|---|
 | Geist (Light, Regular, Medium, SemiBold) | All headlines and text |
 | Geist Mono | Code, wallet addresses, order books; and small capitals for technical details on posters and posts (header details, chips, axis labels), Medium, +4% tracking, 16–20 px on a 1200 px card |
-| Geist Pixel Circle | Large display type and big numbers on posters ("24%"), where contrast is high. Never body text or company documents |
+| Geist Pixel Square | Large display type and big numbers on posters ("24%"), where contrast is high. Never body text or company documents |
 | Ciburial | The STRIKE wordmark's typeface. Never set text in it; use the logo files |
 | Arial (Regular, Bold) | The system fallback when web fonts are unavailable (blocked, email newsletters) |
 
@@ -394,7 +394,8 @@ Any line illustration can be redrawn as halftone dots: the dark parts (lines and
 A field of dots that grow and shrink to draw a shape: a wave or band, a twisted ribbon, discs shaded from one side, concentric rings swelling into blobs, a dotted isometric cube (or stack, steps, cylinder, sphere), any line figure redrawn in dots, or a photo turned into dots. They fill posts, posters, slides and headers that look empty; they are texture, never the message.
 - **Quiet by default:** on black, dark gray dots (#2A2A2A, about 1.3:1 against #0C0C0C); on white, very light gray (#E8E8E9); on light gray (#E8E8E9), white; on the green gradient, white at about 16%. Another brand color only when asked, and then quiet enough that the headline stays first (under about 1.9:1 against the ground behind words).
 - **Clear of the words:** dots shrink away behind the headline, the sub-line and the logo's clear space. One pattern per layout, and only behind words alone: never with an illustration, chart, screenshot or photo.
-- **The screen:** a square grid, a staggered grid or concentric rings, 12–24 px apart on a 1600 px card; the largest dot about 0.9 of the spacing. Round dots; squares or ASCII characters (· : + * #) only for a deliberate technical feel.
+- **The screen:** a square grid, a staggered grid or concentric rings, 12–24 px apart on a 1600 px card; the largest dot about 0.9 of the spacing.
+- **Dot shape:** only squares with soft corners (corner radius 30% of the side) or round dots, whichever the person picks. Always ask which before making dots. Every dotted thing in one piece uses the same shape.
 - **Motion:** a slow drift (the band flows, the rings sway, light passes over the cube) and, if wanted, a light glitch (single dots flicker). Both loop seamlessly, 6–12 s.
 - **Export:** SVG keeps every dot editable; PNG, MP4 or GIF for posts.
 
@@ -430,7 +431,7 @@ Every move has a meeting point: the moment shapes come together (or pass through
 
 ## Data and infographics
 
-- **Number first:** the headline number stands alone, large (Geist Medium, or Geist Pixel Circle on posters).
+- **Number first:** the headline number stands alone, large (Geist Medium, or Geist Pixel Square on posters).
 - **Chart types:** radar, segmented radial, bubbles, concentric circles, bars, lines, dot-matrix area. One idea per chart.
 - **Color:** grays plus one green for the series that matters. Profit #3FD4AB and loss #EE5E74 mean only that. Yellow, sky and purple only when more series must be told apart, and as few as work.
 - **Line art:** marks (bars, segments, rings, planes, cards) are outlines in the line grays with faces in the ground color; areas are gray dots. The one that matters is drawn in green lines with green dots on its face, kept clear behind its label. No solid color fills, no gradients.
@@ -489,7 +490,7 @@ Every move has a meeting point: the moment shapes come together (or pass through
 - **Grid:** 50 px cells, 50 px margins; edges of text, panels and frames on the grid.
 - **Poster layouts for posts** (from the brand book):
   - *Tagline* (4.9): the picture fills the top and runs off it; the lockup sits above the words at the foot.
-  - *Big number* (4.10): the headline's number set huge, the words before it above and after it below ("Listed options are closed / 81% / of the week."), a faint chart behind it, the mark centered at the foot. Geist Medium, or Geist Pixel Circle.
+  - *Big number* (4.10): the headline's number set huge, the words before it above and after it below ("Listed options are closed / 81% / of the week."), a faint chart behind it, the mark centered at the foot. Geist Medium, or Geist Pixel Square.
   - *Split* (4.10): the headline in two parts, top left and right of center, broken at its comma; rays from the mark at the foot to each ticker.
   - *Card* (4.10): the words on a white card over two pictures: a screenshot at the top right, running off the top and right edges, and a photo at the lower left under the card, with a quiet halftone screen (light dots, largest at the top, fading out) down the strip left of the card. The headline about 7.5% of the width, the rest of the sentence continuing in gray at the same size; the logo and risk line at the foot of the card.
   - *Cover* (1.5): a photo or a quiet dot pattern, the lockup large in the middle (a third of the width at most), the tagline small and centered at the foot.
@@ -511,7 +512,7 @@ When asked to check or improve a post, list what you noticed as problems (one li
 - **Kinds:** tagline posters carry "Options on every market, every hour."; campaign posters carry one fact ("Listed options are closed 81% of the week") or one product line ("The terminal, rebuilt for options.").
 - **Ground:** black, light gray, or the green gradient (mint → green).
 - **Headline:** Geist Regular or Medium, sentence case, 2 lines at most, tracking −3%. On the green gradient, white.
-- **Big number:** in Geist Medium or Geist Pixel Circle.
+- **Big number:** in Geist Medium or Geist Pixel Square.
 - **Lockup:** one, in a corner, in the version for the ground (flat in print).
 - **Grid:** the 50 px grid structures every poster, deck and document. Designers may break it creatively, provided the layout still holds together.
 - **Illustration:** one illustration or one number, never both competing.
@@ -627,7 +628,7 @@ Write like the left column, never like the right.
 
 - [ ] Dark ground, unless the user asked for light or it's for print
 - [ ] Backgrounds only from the set: #090B0A / #0F1110 on the web, #0C0C0C modules on #2E2E2E in apps, #0C0C0C on posters; about 80% the darkest
-- [ ] Geist only (Geist Mono for code and addresses, Geist Pixel Circle for poster display type)
+- [ ] Geist only (Geist Mono for code and addresses, Geist Pixel Square for poster display type)
 - [ ] Main title at most 2 lines, Geist Medium, sentence case; line height and tracking from the chart in the Type section
 - [ ] Contrast: titles 7:1, body 4.5:1; no white text on flat green in UI
 - [ ] Green at most about 5% of the layout; one primary button
@@ -683,7 +684,7 @@ CSS variables come from tokens.css; Tailwind uses the same names (`bg-ground`, `
 |---|---|---|
 | sans | Geist, Arial, sans-serif | Geist for everything; Arial when web fonts are unavailable |
 | mono | Geist Mono, ui-monospace, monospace | Code, wallet addresses, order books only |
-| display-pixel | Geist Pixel Circle, Geist, sans-serif | Large display type and numbers on posters only, where contrast is high; never body text or company documents |
+| display-pixel | Geist Pixel Square, Geist, sans-serif | Large display type and numbers on posters only, where contrast is high; never body text or company documents |
 | wordmark | Ciburial | The STRIKE wordmark only; use the logo files |
 
 ## Type scale

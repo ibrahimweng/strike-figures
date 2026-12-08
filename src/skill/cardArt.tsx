@@ -284,7 +284,7 @@ function TypeArt({ active }: { active: boolean }) {
       if (!el || !back || !front) return;
       const k = inout(p);
       el.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
-<defs><pattern id="${prefix}-dots" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.35" fill="${C.emerald}"/></pattern></defs>
+<defs><pattern id="${prefix}-dots" width="6" height="6" patternUnits="userSpaceOnUse"><rect x="1.75" y="1.75" width="2.5" height="2.5" rx="0.75" fill="${C.emerald}"/></pattern></defs>
 <path d="${back.d}" fill="none" stroke="${C.dim}" stroke-width="1.1" stroke-linejoin="round"/>
 <path d="${front.d}" fill="#0C0C0C" stroke="none"/>
 <path d="${front.d}" fill="url(#${prefix}-dots)" fill-opacity="${k.toFixed(3)}" stroke="${k > 0.5 ? C.line : C.mid}" stroke-width="1.1" stroke-linejoin="round"/>

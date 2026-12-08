@@ -7,7 +7,7 @@ import { dotsIn, drawDiagram, isDiagram, type DiagramInk } from './diagrams';
 import type { Palette, Rect } from './layout';
 
 const SANS = '"Geist Variable", ui-sans-serif, system-ui, sans-serif';
-const PIXEL = '"Geist Pixel Circle", "Geist Variable", ui-sans-serif, sans-serif';
+const PIXEL = '"Geist Pixel Square", "Geist Variable", ui-sans-serif, sans-serif';
 const TAU = Math.PI * 2;
 
 /** How far in the marks are at moment t: grow (0–25%), hold, fall away (92–100%). */

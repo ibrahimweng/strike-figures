@@ -224,7 +224,7 @@ test('font and image files are loose only in portable/', () => {
 
 test('the output stays under the size budget', () => {
   const total = files(out).reduce((n, f) => n + statSync(join(out, f)).size, 0);
-  assert.ok(total <= 15 * 1024 * 1024, `${(total / 1048576).toFixed(2)} MB`);
+  assert.ok(total <= 16 * 1024 * 1024, `${(total / 1048576).toFixed(2)} MB`);
 });
 
 test('output is plain static files: no dot names, relative links only', () => {

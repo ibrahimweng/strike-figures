@@ -1,8 +1,9 @@
-/* A listing's company logo, redrawn as a grid of gray dots: the shape read
-   once into a coverage map, then one dot per grid cell, full where the logo
-   covers its cell and smaller along the edges. */
+/* A listing's company logo, redrawn as a grid of gray dots (squares with soft
+   corners): the shape read once into a coverage map, then one dot per grid
+   cell, full where the logo covers its cell and smaller along the edges. */
 import { svgImage } from '../anim/encode';
 import { logoFile } from '../engine/logo';
+import { SQUARE_HALF, squareDotAt } from '../engine/square';
 import type { ListingPlan } from './layout';
 import type { FigureIcon } from './types';
 
@@ -125,7 +126,8 @@ export function drawLogoDots(ctx: CanvasRenderingContext2D, m: DotMask, d: Listi
   const top = Math.max(d.clip.y, p.y);
   const bottom = Math.min(d.clip.y + d.clip.h, p.y + p.h);
   if (right <= left || bottom <= top) return;
-  const rMax = step * 0.36;
+  /* a square dot weighs what a round dot of 0.36 of the step would */
+  const hMax = step * 0.36 * SQUARE_HALF;
   const toMap = (v: number, o: number, b0: number) => b0 + (v - o) / p.k;
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -138,9 +140,7 @@ export function drawLogoDots(ctx: CanvasRenderingContext2D, m: DotMask, d: Listi
       const cov = coverage(m, toMap(cx - step / 2, p.x, m.box.x0), toMap(cy - step / 2, p.y, m.box.y0), toMap(cx + step / 2, p.x, m.box.x0), toMap(cy + step / 2, p.y, m.box.y0));
       /* a dot matrix: whole dots where the logo fills the cell, a smaller one where it only clips it */
       if (cov < 0.3) continue;
-      const r = cov >= 0.5 ? rMax : rMax * 0.72;
-      ctx.moveTo(cx + r, cy);
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      squareDotAt(ctx, cx, cy, cov >= 0.5 ? hMax : hMax * 0.72);
     }
   }
   ctx.fill();

@@ -234,7 +234,7 @@ function TypePage() {
               <div className="sk-spec-mono">0x05a1…c996</div>
             </div>
           </Tip>
-          <Tip tip={<span>Geist Pixel Circle · large display type and numbers on posters only, where contrast is high.</span>}>
+          <Tip tip={<span>Geist Pixel Square · large display type and numbers on posters only, where contrast is high.</span>}>
             <div className="sk-type-cell">
               <h4>Geist Pixel · poster display</h4>
               <div className="sk-spec-pixel">24%</div>

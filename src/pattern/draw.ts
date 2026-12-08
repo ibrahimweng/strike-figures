@@ -1,12 +1,19 @@
-/* Drawing dots: on a canvas (previews, PNG, video) and as SVG (vector export). */
+/* Drawing dots: on a canvas (previews, PNG, video) and as SVG (vector export).
+   A dot is a square with soft corners or a round one, as the pattern says. */
+import { DOT_CORNER, SQUARE_HALF, squareDot } from '../engine/square';
 import { type Dot, type DotOptions, patternDots } from './halftone';
 import { GROUND_COLOR, type PatternGround, type PatternSpec } from './spec';
 
-/** ASCII from light to dark, for the character dot shape. */
-export const CHARS = ['·', ':', '+', '*', '#'];
-const MONO = '"Geist Mono Variable", ui-monospace, "SF Mono", Menlo, monospace';
-
-const charOf = (tone: number) => CHARS[Math.min(CHARS.length - 1, Math.max(0, Math.floor(tone * CHARS.length)))]!;
+/** A square dot's two half-sides: turned with the grid, or with the dot where a ribbon squashes it. */
+function sidesOf(d: Dot, turn: number): { a: { x: number; y: number }; b: { x: number; y: number } } {
+  const squashed = Math.abs(d.ry - d.r) > 0.05;
+  const t = squashed ? d.rot : turn;
+  const c = Math.cos(t);
+  const s = Math.sin(t);
+  const u = d.r * SQUARE_HALF;
+  const v = d.ry * SQUARE_HALF;
+  return { a: { x: c * u, y: s * u }, b: { x: -s * v, y: c * v } };
+}
 
 /* opacity in tenths, so dots draw in a few batches instead of one by one */
 const bucket = (a: number) => Math.max(0, Math.min(10, Math.round(a * 10)));
@@ -25,36 +32,14 @@ export function drawDots(ctx: CanvasRenderingContext2D, dots: Dot[], spec: Patte
     g.push(d);
   }
   const turn = (spec.angle * Math.PI) / 180;
-  const c = Math.cos(turn);
-  const s = Math.sin(turn);
   for (const [b, list] of groups) {
     ctx.globalAlpha = ink.opacity * (b / 10);
-    if (spec.shape === 'char') {
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      let size = -1;
-      for (const d of list) {
-        const want = Math.max(4, Math.round(spec.spacing * 1.05));
-        if (want !== size) {
-          size = want;
-          ctx.font = `500 ${size}px ${MONO}`;
-        }
-        ctx.fillText(charOf(d.tone), d.x, d.y);
-      }
-      continue;
-    }
     ctx.beginPath();
     for (const d of list) {
       if (spec.shape === 'square') {
-        const r = d.r * 0.886;
-        /* a square of the same area as the dot, turned with the grid */
-        const ax = c * r;
-        const ay = s * r;
-        ctx.moveTo(d.x - ax + ay, d.y - ay - ax);
-        ctx.lineTo(d.x + ax + ay, d.y + ay - ax);
-        ctx.lineTo(d.x + ax - ay, d.y + ay + ax);
-        ctx.lineTo(d.x - ax - ay, d.y - ay + ax);
-        ctx.closePath();
+        /* a square with soft corners, as heavy as the round dot, turned with the grid */
+        const { a, b: side } = sidesOf(d, turn);
+        squareDot(ctx, { x: d.x, y: d.y }, a, side);
       } else if (Math.abs(d.ry - d.r) > 0.05) {
         ctx.moveTo(d.x + d.r * Math.cos(d.rot), d.y + d.r * Math.sin(d.rot));
         ctx.ellipse(d.x, d.y, d.r, d.ry, d.rot, 0, Math.PI * 2);
@@ -69,7 +54,6 @@ export function drawDots(ctx: CanvasRenderingContext2D, dots: Dot[], spec: Patte
 }
 
 const n2 = (v: number) => (Math.round(v * 100) / 100).toString();
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
 /** The dots as SVG elements, grouped by strength (no <svg> wrapper). */
 export function dotsSvg(dots: Dot[], spec: PatternSpec, ink: { color: string; opacity: number }): string {
@@ -87,16 +71,20 @@ export function dotsSvg(dots: Dot[], spec: PatternSpec, ink: { color: string; op
     const op = n2(ink.opacity * (b / 10));
     const body: string[] = [];
     for (const d of list) {
-      if (spec.shape === 'char') body.push(`<text x="${n2(d.x)}" y="${n2(d.y)}">${esc(charOf(d.tone))}</text>`);
-      else if (spec.shape === 'square') {
-        const a = n2(d.r * 1.772);
-        body.push(`<rect x="${n2(d.x - d.r * 0.886)}" y="${n2(d.y - d.r * 0.886)}" width="${a}" height="${a}"${turn ? ` transform="rotate(${n2(turn)} ${n2(d.x)} ${n2(d.y)})"` : ''}/>`);
+      if (spec.shape === 'square') {
+        /* the canvas's soft square: a rect with the same corners, turned the same way */
+        const squashed = Math.abs(d.ry - d.r) > 0.05;
+        const w = 2 * d.r * SQUARE_HALF;
+        const h = 2 * d.ry * SQUARE_HALF;
+        const deg = squashed ? (d.rot * 180) / Math.PI : turn;
+        const rx = n2(w * DOT_CORNER);
+        const ry = n2(h * DOT_CORNER);
+        body.push(`<rect x="${n2(d.x - w / 2)}" y="${n2(d.y - h / 2)}" width="${n2(w)}" height="${n2(h)}" rx="${rx}"${ry === rx ? '' : ` ry="${ry}"`}${deg ? ` transform="rotate(${n2(deg)} ${n2(d.x)} ${n2(d.y)})"` : ''}/>`);
       } else if (Math.abs(d.ry - d.r) > 0.05)
         body.push(`<ellipse cx="${n2(d.x)}" cy="${n2(d.y)}" rx="${n2(d.r)}" ry="${n2(d.ry)}" transform="rotate(${n2((d.rot * 180) / Math.PI)} ${n2(d.x)} ${n2(d.y)})"/>`);
       else body.push(`<circle cx="${n2(d.x)}" cy="${n2(d.y)}" r="${n2(d.r)}"/>`);
     }
-    const textAttrs = spec.shape === 'char' ? ` font-family='${MONO.replace(/"/g, '')}' font-weight="500" font-size="${Math.round(spec.spacing * 1.05)}" text-anchor="middle" dominant-baseline="central"` : '';
-    parts.push(`<g fill="${ink.color}" fill-opacity="${op}"${textAttrs}>${body.join('')}</g>`);
+    parts.push(`<g fill="${ink.color}" fill-opacity="${op}">${body.join('')}</g>`);
   }
   return parts.join('');
 }

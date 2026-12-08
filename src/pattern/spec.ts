@@ -14,7 +14,8 @@ import type { FigureRef } from '../social/types';
 
 export type PatternKind = 'wave' | 'ribbon' | 'discs' | 'rings' | 'shape' | 'image' | 'figure';
 export type Screen = 'grid' | 'stagger' | 'rings';
-export type DotShape = 'circle' | 'square' | 'char';
+/** Square dots with soft corners, or round ones. */
+export type DotShape = 'circle' | 'square';
 export type ShapeKind = 'cube' | 'stack' | 'steps' | 'cylinder' | 'sphere';
 export type DiscLayout = 'petals' | 'pair' | 'row' | 'scatter';
 
@@ -79,7 +80,7 @@ export const DEFAULT_PATTERN: PatternSpec = {
   angle: 0,
   dot: 0.9,
   floor: 0,
-  shape: 'circle',
+  shape: 'square',
   contrast: 0,
   density: 0,
   x: 0.5,
@@ -107,6 +108,8 @@ export function fillPattern(raw: Partial<PatternSpec> | null | undefined): Patte
   return {
     ...d,
     ...r,
+    /* characters are gone: dots are square or round, so a pattern saved in characters comes back in squares */
+    shape: r.shape === 'circle' ? 'circle' : 'square',
     wave: { ...d.wave, ...r.wave },
     ribbon: { ...d.ribbon, ...r.ribbon },
     discs: { ...d.discs, ...r.discs },

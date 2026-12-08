@@ -38,7 +38,7 @@
   /* Type */
   --strike-font-sans: Geist, Arial, sans-serif; /* Geist for everything; Arial when web fonts are unavailable */
   --strike-font-mono: "Geist Mono", ui-monospace, monospace; /* Code, wallet addresses, order books only */
-  --strike-font-display-pixel: "Geist Pixel Circle", Geist, sans-serif; /* Large display type and numbers on posters only, where contrast is high; never body text or company documents */
+  --strike-font-display-pixel: "Geist Pixel Square", Geist, sans-serif; /* Large display type and numbers on posters only, where contrast is high; never body text or company documents */
   --strike-font-wordmark: Ciburial; /* The STRIKE wordmark only; use the logo files */
   --strike-weight-light: 300;
   --strike-weight-regular: 400;

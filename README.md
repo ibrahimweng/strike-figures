@@ -94,7 +94,7 @@ Posts follow a poster system, always on black: the logo top left, the picture in
 ## Making dot patterns
 
 In the gallery, open **Pattern maker** (or a look under **Patterns**). Start from a look (wave, soft wave, ribbon, halftone discs, rings, cube, stack, steps, sphere), from an image, or from any figure. Then set:
-- the **dots**: grid, staggered or rings; spacing, size, round, square or ASCII;
+- the **dots**: grid, staggered or rings; spacing, size; squares with soft corners (the default) or round;
 - the **color**: Quiet by default (dark gray on black, very light gray on white), or any color you pick;
 - the **motion**: a slow drift and a glitch that flickers single dots;
 - the **artboard**: post sizes, a 9:16 story, an A-series poster, a slide or an X header.
@@ -206,7 +206,7 @@ Any shape can be dashed, or see-through (just its lines).
 
 Any face can take a solid color and a dotted fill:
 - An even grid, or staggered dots.
-- Round or square dots.
+- Square dots with soft corners (the default), or round ones.
 - A halftone, whose dots grow, shrink or fade with a linear, radial, wave or noise gradient.
 - A fill on just part of a face.
 

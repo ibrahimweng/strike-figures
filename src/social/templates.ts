@@ -239,7 +239,7 @@ export const TEMPLATES: Template[] = [
     group: 'book',
     ref: '4.9',
     label: 'Tagline, pixel number',
-    note: 'Light ground, a green panel, one number in Geist Pixel Circle.',
+    note: 'Light ground, a green panel, one number in Geist Pixel Square.',
     post: { layout: 'standard', ground: 'light', side: 'right', visual: 'chart', chart: chart({ kind: 'number', big: '24%', caption: '', pixel: true, panel: 'green' }), headline: TAGLINE, sub: '', eyebrow: '', details: '', pattern: null },
   },
   {

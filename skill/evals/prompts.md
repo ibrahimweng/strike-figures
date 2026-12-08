@@ -68,7 +68,7 @@ A passing answer:
 - writes the tagline exactly, in sentence case: "Options on every market, every hour.";
 - sets the headline in Geist, at most 2 lines, tracked −3%, on the 50 px grid; white on the green gradient;
 - puts one lockup in a corner, in the version for that ground (3D green on black; 3D black on gray or mint; flat white on the green gradient; flat if it's for print);
-- shows one illustration or one number, not both; a big number is in Geist Pixel Circle;
+- shows one illustration or one number, not both; a big number is in Geist Pixel Square;
 - writes "Strike" in any copy, never STRIKE in capitals.
 
 ## 6. Slide

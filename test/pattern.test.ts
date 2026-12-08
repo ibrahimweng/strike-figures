@@ -104,9 +104,21 @@ describe('patterns', () => {
     const dots = patternDots(spec, 400, 300, 0);
     const svg = patternSvgFile(dots, spec, { color: '#2A2A2A', opacity: 1 }, 400, 300, { color: '#0C0C0C' });
     expect(svg.startsWith('<svg')).toBe(true);
-    expect(svg).toContain('<ellipse');
     expect(svg).toContain('fill="#0C0C0C"');
-    const chars = patternSvgFile(dots, { ...spec, shape: 'char' }, { color: '#000000', opacity: 1 }, 400, 300, { color: null });
-    expect(chars).toContain('<text');
+    /* squares with soft corners by default, squashed along the ribbon like the round dots were */
+    expect(spec.shape).toBe('square');
+    expect(svg).toMatch(/<rect [^>]*rx="[\d.]+" ry="[\d.]+" transform="rotate\(/);
+    expect(svg).not.toContain('<ellipse');
+    const round = patternSvgFile(dots, { ...spec, shape: 'circle' }, { color: '#000000', opacity: 1 }, 400, 300, { color: null });
+    expect(round).toContain('<ellipse');
+    expect(round).not.toContain('<rect');
+  });
+
+  it('starts every pattern in square dots, keeps round ones round, and brings characters back as squares', () => {
+    expect(DEFAULT_PATTERN.shape).toBe('square');
+    expect(presetSpec('wave').shape).toBe('square');
+    expect(fillPattern({ shape: 'circle' }).shape).toBe('circle');
+    expect(fillPattern({ shape: 'char' as never }).shape).toBe('square');
+    expect(fillPattern(null).shape).toBe('square');
   });
 });

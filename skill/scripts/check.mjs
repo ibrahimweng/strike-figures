@@ -41,7 +41,7 @@ export const EXTRA_COLOURS = {
   '#6EE7B7': 'logo gradient',
 };
 
-const ALLOWED_FONTS = new Set(['geist', 'geist variable', 'geist mono', 'geist pixel circle', 'arial', 'system-ui', 'sans-serif', 'monospace', 'ui-monospace']);
+const ALLOWED_FONTS = new Set(['geist', 'geist variable', 'geist mono', 'geist pixel square', 'arial', 'system-ui', 'sans-serif', 'monospace', 'ui-monospace']);
 const FONT_KEYWORDS = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 const RADII_PX = new Set([0, 6, 8, 12, 9999]);
 const STRIKE_GREEN = '#10B981';

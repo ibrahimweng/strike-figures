@@ -199,7 +199,7 @@ export interface CardSpec {
   risk: boolean;
   /** the standard layout, or one of the poster layouts */
   layout: PostLayout;
-  /** big numbers in Geist Pixel Circle */
+  /** big numbers in Geist Pixel Square */
   pixel: boolean;
   /** small technical details, set in Geist Mono capitals: top right on a data poster, the row across a product poster (one item per line) */
   details: string;

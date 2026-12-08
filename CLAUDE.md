@@ -11,6 +11,7 @@ Standing rules for anyone (person or AI) changing this repo. They come from the 
 ## The illustration style
 - Every illustration, chart and diagram is Strike line art: 1 px lines in the three grays (subject #D0D6E0, support #62666D, background #3E3E44 on dark), faces in the ground color, small nodes, dashed lines only for "not real yet".
 - One green focus: the mark that matters, drawn in green lines with green dots on its face. No solid color fills, no gradients, no colored blocks.
+- Dots are squares with soft corners (corner radius 30% of the side), or round where a person picks round; never ASCII characters. Every square dot is drawn with `src/engine/square.ts`, as heavy as the round dot it replaces. The pixel display face is Geist Pixel Square.
 - Drawings are whole: never cut by a box or the card's edge, clear of the logo and the words. A drawing that only sets the scene is set back (about 60%) and carries no labels.
 - One exception, by the brand owner's design: on a listing, the company's logo in gray dots runs off its panel and the card's edge. It is the company's logo, never the Strike mark (the Strike mark is never redrawn in dots).
 - Dot patterns only behind words alone. No stray marks (dots, rings) on empty space.

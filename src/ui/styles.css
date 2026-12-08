@@ -591,7 +591,7 @@ button {
   touch-action: none;
   user-select: none;
   background:
-    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.04) 1px, transparent 0) 0 0 / 16px 16px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='2' height='2' rx='0.6' fill='%23fff' fill-opacity='0.04'/%3E%3C/svg%3E") 0 0 / 16px 16px,
     #08090a;
 }
 
@@ -1359,7 +1359,7 @@ select.select:focus {
   border-radius: var(--r);
   border: 1px solid var(--line);
   background:
-    radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.04) 1px, transparent 0) 0 0 / 16px 16px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='2' height='2' rx='0.6' fill='%23fff' fill-opacity='0.04'/%3E%3C/svg%3E") 0 0 / 16px 16px,
     #08090a;
   overflow: hidden;
 }
@@ -2803,7 +2803,7 @@ details.sk-group[open] > .sk-swatches {
   font-size: 22px;
 }
 .sk-spec-pixel {
-  font-family: 'Geist Pixel Circle', var(--sans);
+  font-family: 'Geist Pixel Square', var(--sans);
   font-size: 56px;
   line-height: 1;
   color: var(--accent);

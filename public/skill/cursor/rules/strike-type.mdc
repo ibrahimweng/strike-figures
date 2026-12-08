@@ -12,7 +12,7 @@ Geist for words. Use as few styles as possible: two weights per layout is usuall
 |---|---|
 | Geist (Light, Regular, Medium, SemiBold) | All headlines and text |
 | Geist Mono | Code, wallet addresses, order books; and small capitals for technical details on posters and posts (header details, chips, axis labels), Medium, +4% tracking, 16–20 px on a 1200 px card |
-| Geist Pixel Circle | Large display type and big numbers on posters ("24%"), where contrast is high. Never body text or company documents |
+| Geist Pixel Square | Large display type and big numbers on posters ("24%"), where contrast is high. Never body text or company documents |
 | Ciburial | The STRIKE wordmark's typeface. Never set text in it; use the logo files |
 | Arial (Regular, Bold) | The system fallback when web fonts are unavailable (blocked, email newsletters) |
 
