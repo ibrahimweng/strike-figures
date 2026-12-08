@@ -2,7 +2,8 @@
    in production, .env.local when running it on your computer. The files in
    api/ hand each request to one of these. */
 import { createAuth, parseAllowed, workosProvider } from './auth.js';
-import { ensureSchema, neonSql, ping, upsertMember, type Sql } from './db.js';
+import { ensureSchema, isOnTeam, neonSql, ping, upsertMember, type Sql } from './db.js';
+import { createTeam } from './team.js';
 
 export type Env = Record<string, string | undefined>;
 export type Handler = (req: Request) => Response | Promise<Response>;
@@ -46,23 +47,27 @@ export function makeServer(raw0: Env, opts: { devOpen?: boolean } = {}) {
       }
     : null;
   const provider = workosProvider({ clientId: env.WORKOS_CLIENT_ID || env.VITE_WORKOS_CLIENT_ID, apiKey: env.WORKOS_API_KEY, cookiePassword: env.WORKOS_COOKIE_PASSWORD });
+  const owners = parseAllowed(env.ALLOWED_EMAILS);
   const auth = createAuth({
     provider,
-    allowed: parseAllowed(env.ALLOWED_EMAILS),
+    allowed: owners,
+    isMember: db ? async email => isOnTeam(await db(), email) : undefined,
     onMember: db ? async u => upsertMember(await db(), u) : undefined,
     database: async () => (db ? ping(await db()) : 'missing'),
     devOpen: !!opts.devOpen,
     missing: missingSettings(env),
     environment: env.VERCEL_ENV,
   });
+  const team = createTeam({ auth, owners, db, provider });
   const routes: Record<string, Handler> = {
     '/login': auth.login,
     '/callback': auth.callback,
     '/logout': auth.logout,
     '/api/me': auth.me,
     '/api/health': () => auth.health(),
+    '/api/team': team.handle,
   };
-  return { auth, db, routes };
+  return { auth, team, db, routes };
 }
 
 let server: ReturnType<typeof makeServer> | null = null;

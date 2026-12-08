@@ -14,8 +14,8 @@ const STORAGE_POSTS = 'strike-figures:posts';
 const STORAGE_PREFS = 'strike-figures:post-prefs';
 
 /** The three parts of the tool: the design skill (where everyone lands), the figure editor, and the post and thread maker. */
-export type Mode = 'skill' | 'gallery' | 'figures' | 'thread' | 'patterns';
-const MODES: Mode[] = ['skill', 'gallery', 'figures', 'thread', 'patterns'];
+export type Mode = 'skill' | 'gallery' | 'figures' | 'thread' | 'patterns' | 'team';
+const MODES: Mode[] = ['skill', 'gallery', 'figures', 'thread', 'patterns', 'team'];
 
 /** Single posts, or one numbered thread. */
 export type Category = Thread['kind'];

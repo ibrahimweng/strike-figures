@@ -31,7 +31,8 @@ The tool follows the interface patterns in `skill/source/rules/layout-ui.md`; ke
 - Before adding a new control, use one of these; if none fits, ask.
 
 ## Sign-in and the team's data
-- The Skill page is the only public part. Everything else is behind sign-in (`src/auth`, `server/auth.ts`); only people on `ALLOWED_EMAILS` get in, and an empty list lets in nobody.
+- The Skill page is the only public part. Everything else is behind sign-in (`src/auth`, `server/auth.ts`). Only the owners (`ALLOWED_EMAILS`, in Vercel) and the people on the Team page (`server/team.ts`, the `team` table) get in, checked on every request.
+- Owners can't be removed from the Team page; only owners can see or change it; every change is logged. Never put owners' or members' emails in the repo (it is public).
 - Every server route that reads or writes the team's data calls `auth.member(req)` first and returns its answer when that is a Response. Team content never goes in the static files, the bundle or a public URL.
 - Secrets (the WorkOS API key, the cookie password, database and storage tokens) live in Vercel only. Never in the repo, never in a `VITE_` variable (those reach the browser), never asked for in chat.
 

@@ -30,6 +30,8 @@ export interface AuthProvider {
   check(session: string): Promise<Check>;
   refresh(session: string): Promise<Refresh>;
   logoutUrl(session: string, returnTo: string): Promise<string | null>;
+  /** sign someone out everywhere (when they are taken off the team) */
+  endSessions(userId: string): Promise<void>;
 }
 
 export interface AuthEnv {
@@ -68,6 +70,10 @@ export function workosProvider(env: AuthEnv): AuthProvider | null {
       } catch {
         return null;
       }
+    },
+    async endSessions(userId) {
+      const sessions = await (await um.listSessions(userId)).autoPagination();
+      for (const s of sessions) if (s.status === 'active') await um.revokeSession({ sessionId: s.id });
     },
   };
 }
@@ -110,7 +116,10 @@ export function isAllowed(user: Pick<AuthUser, 'email' | 'verified'>, allowed: s
 
 export interface AuthDeps {
   provider: AuthProvider | null;
+  /** the owners (ALLOWED_EMAILS): always in, and they manage the team */
   allowed: string[];
+  /** whether someone is on the team list (the Team page), asked on every request so a removal takes effect at once */
+  isMember?: (email: string) => Promise<boolean>;
   /** called once a team member signs in (to keep the members list); a failure never blocks the sign-in */
   onMember?: (user: AuthUser) => Promise<void>;
   /** whether the database answers, for the health check */
@@ -123,7 +132,7 @@ export interface AuthDeps {
 }
 
 type Who =
-  | { kind: 'in'; user: AuthUser; cookies: string[] }
+  | { kind: 'in'; user: AuthUser; owner: boolean; cookies: string[] }
   | { kind: 'denied'; user: AuthUser; cookies: string[] }
   | { kind: 'out'; cookies: string[] }
   | { kind: 'busy' }
@@ -138,6 +147,17 @@ export function createAuth(deps: AuthDeps) {
   const secure = (req: Request) => isSecure(req);
   const setSession = (req: Request, value: string) => cookie(SESSION_COOKIE, value, { maxAge: SESSION_AGE, secure: secure(req) });
   const clearSession = (req: Request) => cookie(SESSION_COOKIE, '', { maxAge: 0, secure: secure(req) });
+
+  /** owner (in ALLOWED_EMAILS), member (on the Team page's list), none, or the list couldn't be read */
+  async function accessOf(user: AuthUser): Promise<'owner' | 'member' | 'none' | 'error'> {
+    if (isAllowed(user, allowed)) return 'owner';
+    if (!user.verified || !deps.isMember) return 'none';
+    try {
+      return (await deps.isMember(user.email)) ? 'member' : 'none';
+    } catch {
+      return 'error';
+    }
+  }
 
   async function who(req: Request): Promise<Who> {
     if (!provider) return deps.devOpen ? { kind: 'local' } : { kind: 'off' };
@@ -159,7 +179,9 @@ export function createAuth(deps: AuthDeps) {
     } catch {
       return { kind: 'busy' };
     }
-    return isAllowed(user, allowed) ? { kind: 'in', user, cookies } : { kind: 'denied', user, cookies };
+    const access = await accessOf(user);
+    if (access === 'error') return { kind: 'busy' };
+    return access === 'none' ? { kind: 'denied', user, cookies } : { kind: 'in', user, owner: access === 'owner', cookies };
   }
 
   const pub = (u: AuthUser) => ({ email: u.email, name: u.name, picture: u.picture });
@@ -189,7 +211,8 @@ export function createAuth(deps: AuthDeps) {
       } catch {
         return withCookies(page('Sign-in didn’t go through', 'WorkOS didn’t accept that sign-in. Start again and it should work.', 400, { href: '/login', label: 'Sign in again' }), [clearState]);
       }
-      if (isAllowed(signed.user, allowed) && deps.onMember) await deps.onMember(signed.user).catch(() => undefined);
+      const access = await accessOf(signed.user);
+      if ((access === 'owner' || access === 'member') && deps.onMember) await deps.onMember(signed.user).catch(() => undefined);
       return redirect(`/#${to && BACK_TO.test(to) ? to : 'gallery'}`, [clearState, setSession(req, signed.session)]);
     },
 
@@ -206,7 +229,7 @@ export function createAuth(deps: AuthDeps) {
       const w = await who(req);
       switch (w.kind) {
         case 'in':
-          return json({ user: pub(w.user) }, 200, w.cookies);
+          return json({ user: pub(w.user), owner: w.owner }, 200, w.cookies);
         case 'denied':
           return json({ error: 'not-on-team', user: pub(w.user), verified: w.user.verified }, 403, w.cookies);
         case 'out':
@@ -221,10 +244,11 @@ export function createAuth(deps: AuthDeps) {
     },
 
     /** For the APIs behind sign-in: the member, or the response to send instead. */
-    async member(req: Request): Promise<{ user: AuthUser | null; cookies: string[] } | Response> {
+    async member(req: Request): Promise<{ user: AuthUser | null; owner: boolean; cookies: string[] } | Response> {
       const w = await who(req);
-      if (w.kind === 'in') return { user: w.user, cookies: w.cookies };
-      if (w.kind === 'local') return { user: null, cookies: [] };
+      if (w.kind === 'in') return { user: w.user, owner: w.owner, cookies: w.cookies };
+      /* local development with sign-in off: the person at the computer runs it */
+      if (w.kind === 'local') return { user: null, owner: true, cookies: [] };
       if (w.kind === 'denied') return json({ error: 'not-on-team' }, 403, w.cookies);
       if (w.kind === 'out') return json({ error: 'signed-out' }, 401, w.cookies);
       return json({ error: w.kind === 'busy' ? 'busy' : 'not-configured' }, 503);

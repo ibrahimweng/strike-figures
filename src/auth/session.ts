@@ -11,8 +11,8 @@ export interface Member {
 
 export type Session =
   | { status: 'checking' }
-  /** a team member */
-  | { status: 'in'; user: Member }
+  /** a team member; owners (set in Vercel) also manage the team */
+  | { status: 'in'; user: Member; owner: boolean }
   /** running on a computer with no WorkOS keys: sign-in is off */
   | { status: 'local' }
   | { status: 'out' }
@@ -32,9 +32,9 @@ export async function fetchSession(): Promise<Session> {
   } catch {
     return { status: 'error', reason: 'offline' };
   }
-  const body = (await r.json().catch(() => null)) as { user?: Member | null; local?: boolean; error?: string; verified?: boolean } | null;
+  const body = (await r.json().catch(() => null)) as { user?: Member | null; owner?: boolean; local?: boolean; error?: string; verified?: boolean } | null;
   if (r.status === 200 && body?.local) return { status: 'local' };
-  if (r.status === 200 && body?.user) return { status: 'in', user: body.user };
+  if (r.status === 200 && body?.user) return { status: 'in', user: body.user, owner: body.owner === true };
   if (r.status === 401) return { status: 'out' };
   if (r.status === 403) return { status: 'denied', email: body?.user?.email ?? '', verified: body?.verified !== false };
   if (body?.error === 'not-configured') return { status: 'error', reason: 'not-configured' };
@@ -47,6 +47,9 @@ export const useSession = create<SessionState>(set => ({
   session: { status: 'checking' },
   check: async () => set({ session: await fetchSession() }),
 }));
+
+/** May manage the team: an owner, or anyone on a computer with sign-in off. */
+export const canManage = (s: Session) => (s.status === 'in' && s.owner) || s.status === 'local';
 
 export const canUse = (s: Session): s is Extract<Session, { status: 'in' | 'local' }> => s.status === 'in' || s.status === 'local';
 

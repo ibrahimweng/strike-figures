@@ -1,5 +1,6 @@
 import { type ReactElement, useEffect, useState } from 'react';
 import { Account, SignInPage } from '../auth/SignIn';
+import { TeamPage } from '../auth/TeamPage';
 import { canUse, useSession } from '../auth/session';
 import { renderScene } from '../engine/render';
 import { KINDS, type Kind } from '../model/defaults';
@@ -132,6 +133,23 @@ export function App() {
           <span className="spacer" />
         </header>
         <SignInPage session={session} />
+      </div>
+    );
+
+  /* Team: who can open the tool, managed by the owners (src/auth/TeamPage.tsx, server/team.ts) */
+  if (mode === 'team')
+    return (
+      <div className="app app-page">
+        <header className="top">
+          <div className="brand">
+            <StrikeLockup height={18} />
+          </div>
+          <ModeSwitch />
+          <BackToGallery />
+          <span className="spacer" />
+          <Account />
+        </header>
+        <TeamPage />
       </div>
     );
 

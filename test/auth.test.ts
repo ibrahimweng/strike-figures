@@ -27,6 +27,7 @@ function fake(over: Partial<AuthProvider> = {}): AuthProvider {
       return { ok: false, retry: state === 'busy' };
     },
     logoutUrl: async (_s, returnTo) => `https://auth.example/logout?return_to=${encodeURIComponent(returnTo)}`,
+    endSessions: async () => undefined,
     ...over,
   };
 }
@@ -123,7 +124,7 @@ describe('who is signed in', () => {
     const r = await me('wos-session=ann%40strike.money%7Cok');
     expect(r.status).toBe(200);
     expect(r.headers.get('cache-control')).toBe('no-store');
-    expect(await r.json()).toEqual({ user: { email: 'ann@strike.money', name: 'Ann Lee', picture: null } });
+    expect(await r.json()).toEqual({ user: { email: 'ann@strike.money', name: 'Ann Lee', picture: null }, owner: true });
   });
 
   it('answers 401 with no cookie, and clears a broken one', async () => {

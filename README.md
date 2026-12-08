@@ -125,7 +125,9 @@ Other commands:
 
 ## Sign-in
 
-The Skill page is open to everyone. Everything else (the gallery, the editors, and the team's posts and calendar as they arrive) needs a sign-in with WorkOS, and only people on the team list get in.
+The Skill page is open to everyone. Everything else (the gallery, the editors, and the team's posts and calendar as they arrive) needs a sign-in with WorkOS, and only the owners and the people on the Team page get in.
+
+**Team page** (account menu, top right, owners only): type an email and **Add**; that person can sign in right away. **Remove** shuts them out on their next click and ends their WorkOS sessions. Owners are set in Vercel, so they can't be removed there. Every change is listed under Recent changes.
 
 Set these in Vercel (Project, Settings, Environment Variables), for Production and Preview:
 
@@ -134,14 +136,14 @@ Set these in Vercel (Project, Settings, Environment Variables), for Production a
 | `VITE_WORKOS_CLIENT_ID` | The WorkOS Client ID (`client_…`). Not secret. |
 | `WORKOS_API_KEY` | The WorkOS API key (`sk_…`). Secret: paste it in Vercel only. |
 | `WORKOS_COOKIE_PASSWORD` | Any random text, at least 32 characters, used to lock the sign-in cookie. Secret. Make one with `openssl rand -base64 32`. |
-| `ALLOWED_EMAILS` | The team list: emails or whole domains, split by commas. `@strike.money` lets in everyone with a strike.money address. Empty means nobody gets in. |
+| `ALLOWED_EMAILS` | The owners: emails (or whole domains, like `@example.com`), split by commas. Owners are always in and manage the Team page. Empty means only people on the Team page get in, and nobody can manage it. |
 | `DATABASE_URL` | Added by Vercel's Neon integration (Storage tab). |
 
 In WorkOS (Redirects), the redirect URIs are `https://<your domain>/callback` and `http://localhost:5173/callback`, and the sign-out redirect is the site's address.
 
-To see what a deployment has set up (never the values), open `/api/health`.
+To see what a deployment has set up (never the values), open `/api/health`; `missing` names any setting it can't see.
 
-How it works: `/login` sends people to WorkOS; WorkOS sends them back to `/callback`, which puts a locked, script-proof cookie on the browser; `/api/me` says who is signed in and whether they are on the team list; the Sign out button posts to `/logout`. The code is in `server/` (shared by Vercel's `api/` functions and the local dev server) and `src/auth/`.
+How it works: `/login` sends people to WorkOS; WorkOS sends them back to `/callback`, which puts a locked, script-proof cookie on the browser; `/api/me` says who is signed in and whether they are an owner or on the team list (checked on every request); `/api/team` is the Team page (owners only, changes only from the tool's own pages); the Sign out button posts to `/logout`. The code is in `server/` (shared by Vercel's `api/` functions and the local dev server) and `src/auth/`.
 
 ## The house rules
 

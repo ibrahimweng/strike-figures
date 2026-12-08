@@ -116,12 +116,18 @@ function SignOutButton({ primary }: { primary?: boolean }) {
 /** The signed-in person in the top bar, with Sign out. */
 export function Account() {
   const session = useSession(s => s.session);
+  const setMode = useThread(s => s.setMode);
   const [open, setOpen] = useState(false);
   if (session.status === 'local')
     return (
-      <span className="acct-local" title="No WorkOS keys on this computer, so sign-in is off here. It is always on at the live address.">
-        Sign-in off (local)
-      </span>
+      <>
+        <span className="acct-local" title="No WorkOS keys on this computer, so sign-in is off here. It is always on at the live address.">
+          Sign-in off (local)
+        </span>
+        <button className="btn soft small" onClick={() => setMode('team')} data-testid="open-team">
+          Team
+        </button>
+      </>
     );
   if (session.status !== 'in') return null;
   const u = session.user;
@@ -139,6 +145,18 @@ export function Account() {
               <span className="acct-name">{u.name}</span>
               <span className="acct-email">{u.email}</span>
             </div>
+            {session.owner && (
+              <button
+                className="btn soft small acct-team"
+                onClick={() => {
+                  setOpen(false);
+                  setMode('team');
+                }}
+                data-testid="open-team"
+              >
+                Team: who can open the tool
+              </button>
+            )}
             <SignOutButton />
           </div>
         </>
@@ -147,7 +165,7 @@ export function Account() {
   );
 }
 
-function Avatar({ user, big }: { user: Member; big?: boolean }) {
+export function Avatar({ user, big }: { user: Pick<Member, 'email' | 'name' | 'picture'>; big?: boolean }) {
   const [broken, setBroken] = useState(false);
   const initials = (user.name || user.email)
     .split(/[\s@.]+/)
