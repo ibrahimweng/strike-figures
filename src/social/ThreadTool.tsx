@@ -1624,6 +1624,7 @@ function Inspector({
             Risk line on the card
           </Toggle>
         )}
+        {fmt === 'post' && <div className="tp-hint">Only ads carry it. Most posts don't need it.</div>}
         {fmt === 'post' && (post.ground || post.size || post.risk !== null) && (
           <button className="tp-link" onClick={() => set({ ground: null, size: null, risk: null })}>
             This post differs from the {single ? 'others' : 'thread'} · use the usual look

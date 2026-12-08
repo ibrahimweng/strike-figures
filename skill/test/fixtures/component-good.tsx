@@ -9,7 +9,7 @@ export function Hero({ title }: { title: string }) {
       <h1 className="strike-h1">Options that never close</h1>
       <p className="text-ink-2">{ready ? title : 'Hedge when it happens.'}</p>
       <button className="bg-green text-ground rounded-md" style={{ borderRadius: 8 }} onClick={() => setOpen(!open)}>
-        Join the waitlist
+        Open app
       </button>
       <a href="#fees">Fees</a>
     </section>

@@ -78,7 +78,7 @@ export function examplePosts(): Thread {
     numberText: false,
     numberCards: false,
     posts: [
-      fromTemplate('poster-wheel', { text: 'Options on every market, every hour.\n\nOptions involve risk. Closed beta, invite required.' }),
+      fromTemplate('poster-wheel', { text: 'Options on every market, every hour.\n\nOptions involve risk.' }),
       fromTemplate('poster-network', { text: 'Stocks, indices, crypto and compute, all from one margin account.' }),
       fromTemplate('new-token', { text: 'Options on XYZ, every hour. Calls and puts, settled in USDC.' }),
     ],

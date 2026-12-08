@@ -65,8 +65,8 @@ export const sizeFamily = (s: CardSize): CardSize[] => (isAvatar(s) ? ['avatar']
 
 export const GRID = 50;
 
-/** The risk line Strike puts on every ad. */
-export const RISK_LINE = 'Options involve risk. Closed beta, invite required.';
+/** The risk line Strike puts on ads. */
+export const RISK_LINE = 'Options involve risk.';
 
 export interface Palette {
   ground: string;

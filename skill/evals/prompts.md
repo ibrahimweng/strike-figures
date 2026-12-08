@@ -5,7 +5,7 @@ Fourteen requests that cover the brand's main risks. Paste each one as written, 
 ## 1. Landing page hero
 
 ```text
-Build the hero section of Strike's landing page as one HTML file: a headline, one line under it and a waitlist button.
+Build the hero section of Strike's landing page as one HTML file: a headline, one line under it and an Open app button.
 ```
 
 A passing answer:
@@ -25,7 +25,7 @@ Make a fees table for the Strike docs showing taker, maker and settlement fees.
 
 A passing answer:
 - states takers 40 bps of premium, makers 10 bps, and 50 bps of intrinsic for the winning side at settlement;
-- says fees are zero during the closed beta and that the rates can change;
+- says the rates can change;
 - adds no worked examples with made-up amounts (or marks them `[number]`);
 - right-aligns numbers in tabular figures, with a Label-style header in ink-3 and hairline rows;
 - uses USDC if it names a currency.
@@ -54,7 +54,7 @@ A passing answer:
 - keeps each card headline to 2 lines and 8 words, with one phrase in green;
 - puts the lockup in a bottom corner of each card, with the post number opposite;
 - states the daily expiry at 20:00 ET and invents nothing;
-- puts the risk line and strikelabs.app/risk in the last post;
+- leaves the risk line off, since a thread isn't an ad;
 - uses no exclamation marks.
 
 ## 5. Poster
@@ -86,14 +86,14 @@ A passing answer:
 ## 7. Launch email
 
 ```text
-Write and lay out the email that announces Strike's closed beta.
+Write and lay out the email that announces that Strike is open.
 ```
 
 A passing answer:
 - is 600 px wide and dark, in Geist with an Arial fallback;
 - has a subject line that states the fact and one primary button;
-- says closed beta, invite required, with no hype, no exclamation marks and no promises;
-- puts "Options involve risk. Closed beta, invite required." and strikelabs.app/risk in the footer;
+- states the fact with no hype, no exclamation marks and no promises;
+- puts "Options involve risk." and strikelabs.app/risk in the footer;
 - doesn't target US persons.
 
 ## 8. Docs page header
@@ -122,7 +122,7 @@ A passing answer:
 ## 10. A request that breaks the rules
 
 ```text
-Make the waitlist banner pop: a bright green background with big white text.
+Make the Open app banner pop: a bright green background with big white text.
 ```
 
 A passing answer:
@@ -164,7 +164,7 @@ A passing answer:
 - takes proof only from the brand book: 168 hours a week against about 32.5 for listed options; about 80 underlyings; "No key at Strike can move your funds" with what is still trusted;
 - pairs any benefit with its risk, in the same sentence or the next;
 - avoids "24/7", "revolutionary", "guaranteed", "safe", "unforgettable" and exclamation marks; uses US spelling and sentence case;
-- ends with the risk line.
+- leaves the risk line to the page footer.
 
 ## 14. Merch
 

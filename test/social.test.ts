@@ -230,7 +230,8 @@ describe('card layout', () => {
     const wide = layoutCard(spec({ visual: 'none' }), fake);
     expect(wide.risk!.lines).toHaveLength(1);
     expect(wide.risk!.align).toBe('right');
-    const narrow = layoutCard(spec({ visual: 'panel' }), fake);
+    /* the line is short now, so it takes its own row only where the foot is too tight for it (here: wider type) */
+    const narrow = layoutCard(spec({ visual: 'panel' }), (t, f) => fake(t, f) * 3);
     expect(narrow.risk!.lines[0]!.baseline).toBeLessThan(narrow.logo.y);
     expect(layoutCard(spec({ risk: false }), fake).risk).toBeNull();
     expect(plainOf(wide.risk!.lines.map(l => l.line.text).join(' '))).toBe(RISK_LINE);

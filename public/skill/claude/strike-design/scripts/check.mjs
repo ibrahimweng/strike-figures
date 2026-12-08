@@ -45,7 +45,7 @@ const ALLOWED_FONTS = new Set(['geist', 'geist variable', 'geist mono', 'geist p
 const FONT_KEYWORDS = new Set(['inherit', 'initial', 'unset', 'revert', 'revert-layer']);
 const RADII_PX = new Set([0, 6, 8, 12, 9999]);
 const STRIKE_GREEN = '#10B981';
-const RISK_LINE = 'Options involve risk. Closed beta, invite required.';
+const RISK_LINE = 'Options involve risk.';
 
 // Tailwind's default palette. A few shades equal Strike colors exactly.
 const TW_FAMILIES = 'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';

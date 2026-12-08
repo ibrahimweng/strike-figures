@@ -99,9 +99,9 @@ describe('suggestions', () => {
     expect(ids({ headline: 'Volume up *37%* this week.' }).some(i => i.startsWith('check:'))).toBe(true);
   });
 
-  it('asks for the risk line on an ad without it, and forgets what was dismissed', () => {
-    expect(ids({ headline: 'Trade options every hour.', risk: false })).toContain('risk');
-    expect(ids({ headline: 'Trade options every hour.', risk: false, dismissed: ['risk'] })).not.toContain('risk');
+  it('never asks for the risk line: only ads carry it, and the switch adds it', () => {
+    expect(ids({ headline: 'Trade options every hour.', risk: false })).not.toContain('risk');
+    expect(ids({ headline: 'Trade options every hour.' })).not.toContain('risk');
   });
 
   it('finds nothing to fix in the examples', () => {

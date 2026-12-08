@@ -22,7 +22,7 @@ Strike is an options exchange that never closes. Its design is precise and plain
 - **Use:** options exchange, self-custodial, margin account, underlying, listed options, expiry. **Avoid:** "24/7", "revolutionary", "guaranteed", "safe", "unforgettable", exclamation marks, emoji.
 - **Mechanics:** sentence case for every heading; US spelling (color, center, gray); numbers as digits with units (168 hours, 20:00 ET); write Strike, never STRIKE (capitals are the logo only).
 - **Facts and custody:** use only the facts and the custody wording in words.md, word for word.
-- **Risk line:** "Options involve risk. Closed beta, invite required." In page and email footers, every ad and the last post of a trading thread, with strikelabs.app/risk where there's room. Never target the US or sanctioned regions.
+- **Risk line:** "Options involve risk." Only on ads and in page and email footers, with strikelabs.app/risk where there's room; posts, threads and headers leave it off. Never target the US or sanctioned regions.
 
 ## Color
 | Token | Hex | Use |
@@ -471,7 +471,7 @@ Every move has a meeting point: the moment shapes come together (or pass through
   - *Screenshots* fill the card edge to edge, left to right: from the top down to the words, or, with the words at the top, from them down to the bottom. Never a small framed image in the middle.
   - *Headline:* sized by its length, as a share of the shorter side: up to 3 words 10–16%, 4–6 words 8–13%, 7–10 words 6.5–10.5%, longer 4–8%; two or three lines filling the width, in Geist Regular, at the foot: left, or centered over a centered picture. Plain: the accent lives in the data, not in the words.
   - *Sub:* one sentence under the headline, about a third of its size, gray.
-  - *Foot:* the risk line, small.
+  - *Foot:* the risk line, small, on ads only.
   - Margins about 5% of the shorter side at the sides and foot, a little more at the top.
   - Variants: *Data poster* (the four zones); *Quiet* (the lockup and a short headline centered at the top, or a statement set large at the top left; open space, or a quiet dot pattern behind the words, or a ray burst filling the space; no stray marks); *Product* (a band of mono capitals across the top, a very large headline under it, the product drawn below as line art: a table card, a flow, a timeline; the lockup at the foot).
   - Ground: always black (#0C0C0C). One accent per poster, Strike Green, on the path or number that matters; everything else faint.
@@ -485,7 +485,7 @@ Every move has a meeting point: the moment shapes come together (or pass through
   - *Screenshot (analytics):* as it is, never recolored or redrawn; crop to the part that matters. In the poster system, edge to edge (see above); in the brand book's layouts, in a frame (12–16 px corners, 1 px hairline), a tall one beside the words at full height.
   - *Photo:* fills the card, cropped on its subject, toned down so the words read; the logo is white.
 - **Logo:** one, top left in the poster system, in a bottom corner in the brand book's layouts, with clear space of 0.37 × the mark's height on every side: nothing touches or overlaps it. The lockup when it fits; the mark alone when space is tight, never a squeezed lockup. The version for the ground: 3D green on black, 3D black on light, flat white on the green gradient and on photos.
-- **Foot:** in a thread, the post number ("2/5") sits opposite the logo. The risk line is on single posts and the last post of a thread, on by default.
+- **Foot:** in a thread, the post number ("2/5") sits opposite the logo. The risk line is off by default; only ads carry it.
 - **Grid:** 50 px cells, 50 px margins; edges of text, panels and frames on the grid.
 - **Poster layouts for posts** (from the brand book):
   - *Tagline* (4.9): the picture fills the top and runs off it; the lockup sits above the words at the foot.
@@ -497,7 +497,7 @@ Every move has a meeting point: the moment shapes come together (or pass through
 - **Profile headers:** the title only (no line under it), at the left, clear of where the profile picture covers the header (the lower left on X; the left third on LinkedIn); a drawing set back, a quiet pattern, or a chart drawn as shapes only at the right; the lockup small at the bottom right. No risk line, no details, no small words anywhere.
 - **Article headers** (X 1500 × 600, LinkedIn 16:9): the article's title and an optional line under it at the left; a drawing, a chart drawn as shapes only, or a quiet pattern at the right; the lockup at the bottom right. Nothing smaller than the line under the title.
 - **Profile pictures:** the mark from the logo files alone, centered at about half the width so it sits inside the circle: 3D green on black, flat white on the green gradient, or 3D black on white.
-- **Thread:** 3–7 posts, one idea each, numbered "1/5" at the end. The last post carries the risk line.
+- **Thread:** 3–7 posts, one idea each, numbered "1/5" at the end.
 - **Hashtags:** none, or one tag for an event.
 
 #### Reviewing a post
@@ -602,21 +602,20 @@ Write like the left column, never like the right.
 - **What you can trade:** US and Asian stocks, indices and ETFs, pre-IPO companies (OpenAI, Anthropic), GPU compute (H100, H200, B200, A100, RTX 5090 rental rates, settled to the Ornn index) and crypto (BTC, ETH, SOL, HYPE).
 - **Margin:** one self-custodial margin account; positions across all of these net against each other.
 - **Speed:** orders match in under a microsecond.
-- **Fees:** takers 40 bps of premium, makers 10 bps, and at settlement the winning side 50 bps of intrinsic. Fees are zero during the closed beta, and the rates can change.
+- **Fees:** takers 40 bps of premium, makers 10 bps, and at settlement the winning side 50 bps of intrinsic. The rates can change.
 - **Custody:** "No key at Strike can move your funds." The vault has no operator role and accepts new state only with a zero-knowledge proof and an attester quorum. Always pair this with what is still trusted:
   - settlement prints;
   - prices on market orders;
   - liquidation prices;
   - the attesters, all three of which Strike runs today.
-- **Access:** closed beta, invite required.
 
 ### Legal
-- **Risk line:** "Options involve risk. Closed beta, invite required."
-- **Where it goes:**
-  - page and email footers;
+- **Risk line:** "Options involve risk."
+- **Where it goes:** use it sparingly; most designs don't need it, and it can throw a quiet layout off balance.
   - every ad;
-  - the last post of any thread about trading;
+  - page and email footers;
   - a link to strikelabs.app/risk wherever there's room.
+  - Posts, threads and headers leave it off unless they are ads.
 - **Who can use Strike:** 18 or older, not US persons, not in sanctioned regions (Cuba, Iran, North Korea, Syria, Crimea, Donetsk, Luhansk). Never target them in copy or ads.
 - **Never:**
   - promise returns;

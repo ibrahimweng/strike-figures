@@ -315,7 +315,7 @@ export const TEMPLATES: Template[] = [
   },
 ];
 
-/** Ready-made threads: a few posts that tell one story, numbered, the risk line on the last. */
+/** Ready-made threads: a few posts that tell one story, numbered. */
 export const THREAD_STARTERS: { id: string; label: string; note: string; posts: { from: string; headline: string; sub: string }[] }[] = [
   {
     id: 'launch',

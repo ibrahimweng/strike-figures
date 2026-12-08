@@ -1,6 +1,6 @@
 /* Posts: what goes into X (the text) and the card that goes with it (words,
    picture, look). Single posts and threads are both lists of posts; a
-   thread numbers them and signs off with the risk line on its last card. */
+   thread numbers them. */
 import type { LogoPart } from '../engine/logo';
 import type { Scene } from '../model/types';
 import type { PatternSpec } from '../pattern/spec';
@@ -64,7 +64,7 @@ export interface Post {
   side: Side;
   /** the full lockup when it fits (auto), or always the lockup, or the mark alone */
   logo: LogoChoice;
-  /** the risk line; null: on for single posts and a thread's last card */
+  /** the risk line; null: off (only ads carry it, and the panel's switch adds it) */
   risk: boolean | null;
   /** null follows the list */
   ground: PostGround | null;
@@ -91,6 +91,6 @@ export const POSTER_SYSTEM: Post['layout'][] = ['poster', 'quiet', 'product'];
 export const blackOnly = (p: Post) => POSTER_SYSTEM.includes(p.layout) && p.size !== 'avatar';
 export const groundOfPost = (t: Thread, p: Post): PostGround => (blackOnly(p) ? 'dark' : p.ground ?? t.ground);
 export const sizeOfPost = (t: Thread, p: Post): CardSize => p.size ?? t.size;
-/** single posts stand alone: no numbers, and each carries the risk line */
+/** single posts stand alone: no numbers */
 export const isSingle = (t: Thread) => t.kind === 'posts' || t.posts.length < 2;
-export const riskOfPost = (t: Thread, p: Post, index: number): boolean => p.risk ?? (isSingle(t) || index === t.posts.length - 1);
+export const riskOfPost = (_t: Thread, p: Post, _index: number): boolean => p.risk ?? false;

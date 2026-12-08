@@ -26,7 +26,7 @@ Strike is an options exchange that never closes. Its design is precise and plain
 - **Use:** options exchange, self-custodial, margin account, underlying, listed options, expiry. **Avoid:** "24/7", "revolutionary", "guaranteed", "safe", "unforgettable", exclamation marks, emoji.
 - **Mechanics:** sentence case for every heading; US spelling (color, center, gray); numbers as digits with units (168 hours, 20:00 ET); write Strike, never STRIKE (capitals are the logo only).
 - **Facts and custody:** use only the facts and the custody wording in words.md, word for word.
-- **Risk line:** "Options involve risk. Closed beta, invite required." In page and email footers, every ad and the last post of a trading thread, with strikelabs.app/risk where there's room. Never target the US or sanctioned regions.
+- **Risk line:** "Options involve risk." Only on ads and in page and email footers, with strikelabs.app/risk where there's room; posts, threads and headers leave it off. Never target the US or sanctioned regions.
 
 ## Color
 | Token | Hex | Use |

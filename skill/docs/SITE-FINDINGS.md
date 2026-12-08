@@ -1,7 +1,7 @@
 # What strikelabs.app answers (read 20 Nov 2026)
 
 **Pages read:**
-- the 7 main pages: home, brand, options, waitlist, terms, privacy and risk;
+- the main pages: home, brand, options, terms, privacy and risk;
 - all 71 market pages that load;
 - the docs: overview, market structure, custody and fees.
 
@@ -19,17 +19,15 @@ Each finding says where it comes from.
 | One margin account | "A put on NVDA, a call on BTC and a spread on H100 sit in the same account and net against each other." USD collateral. | home |
 | Custody (public) | "No key at Strike can move your money." The vault has no operator role, and new state needs a zero-knowledge proof plus an attester quorum. Claiming a proven withdrawal needs nobody's permission. | home, docs/custody |
 | Still trusted (must accompany custody claims) | The settlement print; execution prices you did not bound (market orders); liquidation prices; trade authorisation rests on the attester quorum, which is 2 of 3 and **all three are run by Strike today**. | docs/custody |
-| Fees | Takers 40 bps of premium, makers 10 bps; only the winning side pays 50 bps of intrinsic at settlement. The rates can change; the ones in force are published in the API. **Zero during closed beta.** | home, docs/fees |
+| Fees | Takers 40 bps of premium, makers 10 bps; only the winning side pays 50 bps of intrinsic at settlement. The rates can change; the ones in force are published in the API. | home, docs/fees |
 | Engine | Matches in under a microsecond; built for 2 million signed orders and 50 million quote updates a second | home |
 | Money | Deposits in USDC to the vault on Arbitrum, or through Hyperliquid. Price references are Hyperliquid perpetuals. | terms, risk, market pages |
 | Products | Options, strategies (spreads, straddles, condors), parlays, vaults, RFQ, API and builder codes | home, risk, docs |
-| Status | Closed beta, invite required; waitlist needs only an email | everywhere |
 | Company | Strike Labs Ltd., support@strikelabs.app | terms |
 
 ## Legal (confirmed)
 
-- **Short risk line:** "Options involve risk. Closed beta, invite required." It's in the footer of every page.
-- **Waitlist line:** "24/7 markets · Self-custodied · Options involve risk."
+- **Short risk line:** "Options involve risk." It's in the footer of every page.
 - **Full disclosure:** /risk (11 sections, last updated 4 Nov 2026). Key lines:
   - "You can lose money".
   - "Past prices… say nothing about future results".
@@ -39,8 +37,7 @@ Each finding says where it comes from.
   - 18 or older;
   - **not a US person**, and not in the US;
   - not in sanctioned places (Cuba, Iran, North Korea, Syria, Crimea, Donetsk, Luhansk);
-  - no VPN to hide your location;
-  - admitted to the closed beta.
+  - no VPN to hide your location.
 
 ## Logo (confirmed, /brand)
 

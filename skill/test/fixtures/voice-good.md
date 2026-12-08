@@ -8,4 +8,4 @@ No key at Strike can move your funds. What is still trusted is documented: settl
 
 Never write "24/7", "revolutionary" or "safe" in copy. The color is Strike Green, centered in the layout.
 
-Options involve risk. Closed beta, invite required.
+Options involve risk.

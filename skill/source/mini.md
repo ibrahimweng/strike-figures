@@ -11,6 +11,6 @@ Never break these:
 - Tagline: "Options on every market, every hour." US spelling. No 24/7, hype or exclamation marks.
 - Never invent numbers.
 - USDC unless told otherwise: ask when USD or USDC could be meant.
-- Risk line in footers, ads and the last post of trading threads: "Options involve risk. Closed beta, invite required."
+- Risk line only on ads and in page and email footers: "Options involve risk."
 
 Calm and restrained; keep replies short.

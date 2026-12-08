@@ -35,6 +35,7 @@
 | D28 | Illustration lines are 1 px at every size; nodes 10 px (large) or 20 px (small). Partial fills are allowed when they add contrast or meaning. | 25 Nov 2026 |
 | D29 | Mockups show items in real-world scenes. | 25 Nov 2026 |
 | D30 | Sentence case for every heading, including the reference posters ("of the week", the tagline). | 25 Nov 2026 |
+| D31 | Strike is open: nothing says or hints it is in beta. The risk line is "Options involve risk.", used sparingly: only on ads and in page and email footers; posts, threads and headers leave it off. Replaces D10. | 8 Dec 2026 |
 
 This spec turns the brand book into exact rules that an AI skill can follow. Once it's approved, it is split into the skill's files.
 
@@ -77,9 +78,8 @@ Every claim must be checkable. The skill uses only the facts on this list, and s
 | One margin account; positions net against each other; USD collateral | Book, site | ✓ |
 | "No key at Strike can move your money." Every new state needs a zero-knowledge proof and an attester quorum. | Site, docs | ✓, and it **always** comes with the still-trusted list below |
 | Still trusted: the settlement print, prices on market orders, liquidation prices, and the attesters (all three run by Strike today) | Docs | ✓ |
-| Fees: takers 40 bps of premium, makers 10 bps, winning side 50 bps of intrinsic at settlement; zero during closed beta | Site, docs | ✓ |
+| Fees: takers 40 bps of premium, makers 10 bps, winning side 50 bps of intrinsic at settlement | Site, docs | ✓ |
 | Matches in under a microsecond; built for 2 million signed orders and 50 million quote updates a second | Site | ✓ |
-| Closed beta, invite required | Site | ✓ |
 | Settlement currency | "USD" in marketing, "USDC" in legal | [You] pick one wording |
 
 **Rules [Draft]:**
@@ -365,8 +365,7 @@ The book's mockups (hoodie, matchbox) use a blackletter "24/7 Options Trading". 
 
 ## 19. Legal and risk [You]
 
-- **Short risk line [Site]:** "Options involve risk. Closed beta, invite required."
-- **Waitlist line [Site]:** "24/7 markets · Self-custodied · Options involve risk."
+- **Short risk line [Site]:** "Options involve risk."
 - **Full disclosure [Site]:** strikelabs.app/risk. Key lines:
   - "You can lose money."
   - "Strike is not registered as an exchange, broker or investment adviser in any jurisdiction."
@@ -375,8 +374,7 @@ The book's mockups (hoodie, matchbox) use a blackletter "24/7 Options Trading". 
   - 18 or older;
   - not US persons;
   - not in sanctioned regions (Cuba, Iran, North Korea, Syria, Crimea, Donetsk, Luhansk);
-  - no VPNs to hide location;
-  - closed beta by invite.
+  - no VPNs to hide location.
 - **Never target [Draft]:** no copy or ads aimed at US audiences or the restricted regions.
 - **Where it goes [Draft]:**
   - the short risk line on every page and email footer;

@@ -12,7 +12,7 @@ import { LOUD, patternContrast, presetSpec } from '../pattern/spec';
 import { chartIssues } from './chart';
 import { CARD_SIZES, type CardLayout, type CardSize, SIZE_ORDER, splitHero } from './layout';
 import { parseHighlight, plainOf } from './text';
-import { groundOfPost, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
+import { groundOfPost, type Post, sizeOfPost, type Thread } from './types';
 import { avoidedIn, britishIn, isTitleCase, taglineVariant, TAGLINE, toSentenceCase, toUS } from './voice';
 
 export interface Advice {
@@ -126,7 +126,7 @@ export interface AdviceContext {
   headlineSizes?: Partial<Record<CardSize, { size: number; overflow: boolean }>>;
 }
 
-export function adviseFor(thread: Thread, post: Post, index: number, ctx: AdviceContext): Advice[] {
+export function adviseFor(thread: Thread, post: Post, _index: number, ctx: AdviceContext): Advice[] {
   const out: Advice[] = [];
   const size = sizeOfPost(thread, post);
   const ground = groundOfPost(thread, post);
@@ -260,11 +260,6 @@ export function adviseFor(thread: Thread, post: Post, index: number, ctx: Advice
     const nums = [...`${headPlain} ${plainOf(post.sub)}`.matchAll(/\d[\d.,]*%?/g)].map(m => m[0].replace(/[.,]$/, '')).filter(n => !KNOWN.test(n));
     if (nums.length) out.push({ id: `check:${nums.join(',')}`, level: 'tip', about: 'numbers', text: `Check ${nums.map(n => `“${n}”`).join(', ')} ${nums.length > 1 ? 'are' : 'is'} current, and say where ${nums.length > 1 ? 'they come' : 'it comes'} from in the post text.` });
   }
-
-  /* the risk line */
-  const risky = /\b(options?|trad\w*|hedg\w*|leverage|margin|returns?|profit)\b/i.test(`${head} ${post.sub} ${post.text}`);
-  if (!riskOfPost(thread, post, index) && risky && (thread.kind === 'posts' || index === thread.posts.length - 1))
-    out.push({ id: 'risk', level: 'tip', about: 'legal', text: 'Ads and the last post of a trading thread carry the risk line.', apply: { label: 'Show it', patch: { risk: true } } });
 
   const dismissed = new Set(post.dismissed);
   return out.filter(a => !dismissed.has(a.id)).sort((a, b) => (a.level === b.level ? 0 : a.level === 'fix' ? -1 : 1));

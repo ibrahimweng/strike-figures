@@ -69,21 +69,20 @@ Write like the left column, never like the right.
 - **What you can trade:** US and Asian stocks, indices and ETFs, pre-IPO companies (OpenAI, Anthropic), GPU compute (H100, H200, B200, A100, RTX 5090 rental rates, settled to the Ornn index) and crypto (BTC, ETH, SOL, HYPE).
 - **Margin:** one self-custodial margin account; positions across all of these net against each other.
 - **Speed:** orders match in under a microsecond.
-- **Fees:** takers 40 bps of premium, makers 10 bps, and at settlement the winning side 50 bps of intrinsic. Fees are zero during the closed beta, and the rates can change.
+- **Fees:** takers 40 bps of premium, makers 10 bps, and at settlement the winning side 50 bps of intrinsic. The rates can change.
 - **Custody:** "No key at Strike can move your funds." The vault has no operator role and accepts new state only with a zero-knowledge proof and an attester quorum. Always pair this with what is still trusted:
   - settlement prints;
   - prices on market orders;
   - liquidation prices;
   - the attesters, all three of which Strike runs today.
-- **Access:** closed beta, invite required.
 
 ## Legal
-- **Risk line:** "Options involve risk. Closed beta, invite required."
-- **Where it goes:**
-  - page and email footers;
+- **Risk line:** "Options involve risk."
+- **Where it goes:** use it sparingly; most designs don't need it, and it can throw a quiet layout off balance.
   - every ad;
-  - the last post of any thread about trading;
+  - page and email footers;
   - a link to strikelabs.app/risk wherever there's room.
+  - Posts, threads and headers leave it off unless they are ads.
 - **Who can use Strike:** 18 or older, not US persons, not in sanctioned regions (Cuba, Iran, North Korea, Syria, Crimea, Donetsk, Luhansk). Never target them in copy or ads.
 - **Never:**
   - promise returns;
