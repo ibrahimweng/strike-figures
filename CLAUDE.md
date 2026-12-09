@@ -30,6 +30,10 @@ The tool follows the interface patterns in `skill/source/rules/layout-ui.md`; ke
 - **Help:** every page has `HowItWorks` in its top bar (just left of the main action) and its own tour in `src/ui/tours.tsx` (the post editor's is in `social/Simple.tsx`): three to six steps, skippable, starting on the page's first visit. Every `Section` gets `help={HELP['editor:Name']}` from `src/ui/help.ts`: a test fails if one is missing.
 - Before adding a new control, use one of these; if none fits, ask.
 
+## Pictures people add
+- Every picture goes through `addImage` (src/social/images.ts), however it comes (file picker, drop, paste, Pro, Patterns): never store a file as it was given. `addImage` opens iPhone HEIC photos (natively in Safari; elsewhere with libheif in a worker, loaded only then), reads iPhone P3 colours as P3, scales to 3200 px at most and draws the picture afresh, so no location, date or phone details survive. Photos are kept as JPEG; screenshots and see-through pictures as PNG.
+- Drops and pastes go through `src/social/dropPaste.ts`; the bytes, not the name or type, say what a file is (`pictureFile.ts`).
+
 ## Pro (src/pro)
 - A Pro design (`ProDoc`) is a list of layers, bottom to top, each in card pixels with its own turn and opacity. `docFromPost` (src/pro/fromPost.ts) makes one from a post with the same look: what has an editable form comes out as its own layer (words, chart, illustration, screenshot, panel, card, logo); the rest stays in a locked background picture. When a post's look changes in src/social, open the templates in Pro and compare them with the post (the downloads should match pixel for pixel).
 - Dots in Pro are Strike dots only, round or square, and the user is asked which every time.

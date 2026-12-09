@@ -16,6 +16,7 @@ import { useLibraryThumb, useSceneThumb } from '../ui/thumbs';
 import { type Advice, adviseFor, suggestFigures } from './advice';
 import { cardScene, facesOf, figureName, figureSvg, hasFigure, loopFrames, loopSeconds, figureInLines, withIcon, hasIcon, resolveFigure } from './figure';
 import { ACCEPT, addImage, coverRect } from './images';
+import { mayHoldPicture, readDrop, readPaste, resolveDrop } from './dropPaste';
 import { CARD_SIZES, type CardLayout, type CardSize, type Rect, isArticle, isAvatar, isBanner, layoutCard, PALETTES, type PostGround, SIZE_ORDER, sizeFamily } from './layout';
 import { Picker } from './Picker';
 import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, drawBase, ensureFonts, effectivePlace, figureRect, GHOST_KINDS, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, pictureBox, placeForBox, placeOf, specOf } from './render';
@@ -641,7 +642,7 @@ function ListingFields({ post, layout, onUpload }: { post: Post; layout: CardLay
   );
 }
 
-function Stage({ thread, post, index, layout, onLayout, onFile, children }: { thread: Thread; post: Post; index: number; layout: CardLayout | null; onLayout: (L: CardLayout) => void; onFile: (f: File) => void; children?: ReactNode }) {
+function Stage({ thread, post, index, layout, onLayout, onFile, onNote, children }: { thread: Thread; post: Post; index: number; layout: CardLayout | null; onLayout: (L: CardLayout) => void; onFile: (f: File) => void; onNote: (text: string) => void; children?: ReactNode }) {
   const wrap = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState({ w: 800, h: 450 });
   const [over, setOver] = useState(false);
@@ -693,7 +694,7 @@ function Stage({ thread, post, index, layout, onLayout, onFile, children }: { th
         if (!t.closest('button, a, input, textarea, select, [role=dialog], .tp-figmove, .tp-drag, .tp-cross-bar, .tp-cross-knob, .tp-tipsbadge, .tp-pop, .tour, .tp-bar')) usePanel.getState().close();
       }}
       onDragOver={e => {
-        if ([...e.dataTransfer.items].some(i => i.kind === 'file')) {
+        if (mayHoldPicture(e.dataTransfer)) {
           e.preventDefault();
           setOver(true);
         }
@@ -702,8 +703,7 @@ function Stage({ thread, post, index, layout, onLayout, onFile, children }: { th
       onDrop={e => {
         e.preventDefault();
         setOver(false);
-        const f = [...e.dataTransfer.files].find(x => x.type.startsWith('image/'));
-        if (f) onFile(f);
+        void resolveDrop(readDrop(e.dataTransfer)).then(r => r && ('file' in r ? onFile(r.file) : onNote(r.note)));
       }}
     >
       <div className="tp-shadow">
@@ -2027,14 +2027,14 @@ export function ThreadTool() {
         return;
       }
       try {
-        const image = await addImage(f);
+        const image = await addImage(f, text => setStatus({ text, tone: 'busy' }));
         useThread.getState().updatePost(p.id, {
           /* a listing shows its screen from the top, on the side by the cross */
           image: p.layout === 'listing' ? { ...image, fx: 0, fy: 0 } : image,
           visual: p.visual === 'photo' && p.layout !== 'listing' ? 'photo' : 'screenshot',
         });
         setStatus({
-          text: `Added ${f.name || 'the picture'}. Drag it on the card to choose what shows.`,
+          text: `Added ${image.name === 'Pasted picture' ? 'the pasted picture' : image.name}. Drag it on the card to choose what shows.`,
           tone: 'ok',
         });
       } catch (e) {
@@ -2047,15 +2047,15 @@ export function ThreadTool() {
     [post.id],
   );
 
-  /* paste a screenshot straight in, unless someone is pasting into a field */
+  /* paste a screenshot or a photo straight in (from this Mac, or copied on an iPhone), unless someone is pasting words into a field */
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (t && (t.tagName === 'TEXTAREA' || t.tagName === 'INPUT')) return;
-      const f = [...(e.clipboardData?.files ?? [])].find(x => x.type.startsWith('image/'));
-      if (!f) return;
+      if (useThread.getState().mode === 'pro') return;
+      const r = readPaste(e);
+      if (!r) return;
       e.preventDefault();
-      void takeFile(f);
+      if ('file' in r) void takeFile(r.file);
+      else setStatus({ text: r.note, tone: 'warn' });
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
@@ -2180,9 +2180,9 @@ export function ThreadTool() {
   const uploadBackdrop = () => backInput.current?.click();
   const takeBackdrop = async (f: File) => {
     try {
-      const backdrop = await addImage(f);
+      const backdrop = await addImage(f, text => setStatus({ text, tone: 'busy' }));
       useThread.getState().updatePost(post.id, { backdrop });
-      setStatus({ text: `Added ${f.name || 'the photo'} under the card.`, tone: 'ok' });
+      setStatus({ text: `Added ${backdrop.name === 'Pasted picture' ? 'the pasted photo' : backdrop.name} under the card.`, tone: 'ok' });
     } catch (e) {
       setStatus({ text: e instanceof Error ? e.message : String(e), tone: 'warn' });
     }
@@ -2204,7 +2204,7 @@ export function ThreadTool() {
       {/* the post list is for building a thread; a single post opens from the gallery and goes back to it */}
       {category === 'thread' && <PostList thread={thread} selectedId={post.id} onNew={() => openGallery('posts', 'thread')} />}
       <main className="tp-stage" style={{ ['--tp-ground' as string]: pal.ground }}>
-        <Stage thread={thread} post={post} index={index} layout={layout} onLayout={onLayout} onFile={f => void takeFile(f)}>
+        <Stage thread={thread} post={post} index={index} layout={layout} onLayout={onLayout} onFile={f => void takeFile(f)} onNote={text => setStatus({ text, tone: 'warn' })}>
           <TipsBadge post={post} list={advice} onUpload={upload} />
         </Stage>
         <div className="tp-bar">

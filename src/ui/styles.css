@@ -5074,6 +5074,10 @@ a.sk-code {
   min-height: 0;
   scrollbar-width: thin;
 }
+.pro-stage.drop .pro-card {
+  outline: 2px dashed var(--accent);
+  outline-offset: 6px;
+}
 .pro-scroll {
   display: grid;
   place-items: center;

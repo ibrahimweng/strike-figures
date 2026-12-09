@@ -13,6 +13,8 @@ export default defineConfig(({ mode }) => {
     /* strikeServer: sign-in and the team's data, the same as on Vercel (server/) */
     plugins: [react(), strikeServer(env)],
     build: { chunkSizeWarningLimit: 700 },
+    /* workers load their own parts (the iPhone photo decoder), so they are ES modules */
+    worker: { format: 'es' },
     base: './',
     define: { __STRIKE_SITE__: JSON.stringify(site.replace(/\/+$/, '')) },
     test: { include: ['test/**/*.test.ts'] },

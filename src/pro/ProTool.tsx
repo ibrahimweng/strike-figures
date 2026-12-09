@@ -8,7 +8,8 @@ import { IconDownload, IconImage, IconRedo, IconUndo } from '../ui/icons';
 import { docPng } from './draw';
 import { blankDoc } from './fromPost';
 import { copies, type Layer, type ProDoc } from './model';
-import { AddBar, addLayer, backToPost, duplicateLayers, LayerList, newText, nudge, PropsPanel, removeLayers, stackLayers } from './ProPanels';
+import { readPaste } from '../social/dropPaste';
+import { AddBar, addLayer, addPicture, backToPost, duplicateLayers, LayerList, newText, nudge, PropsPanel, removeLayers, sayPro, stackLayers } from './ProPanels';
 import { ProStage } from './ProStage';
 import { useDoc, usePro } from './store';
 
@@ -21,6 +22,18 @@ const fileName = (doc: ProDoc) =>
 
 /* copy and paste between designs, within this visit */
 let clip: Layer[] = [];
+/* what ⌘C puts on the computer's clipboard, so a paste knows the layers are newer than any photo copied before */
+const CLIP_MARK = 'Strike Pro layers';
+let pasteLater = 0;
+
+function pasteLayers() {
+  const st = usePro.getState();
+  const d = st.docs.find(x => x.id === st.current);
+  if (!d || !clip.length) return;
+  const made = copies(clip, d.layers.some(l => clip.some(c => c.id === l.id)) ? 24 : 0);
+  st.change(x => ({ ...x, layers: [...x.layers, ...made] }));
+  st.select(made.map(l => l.id));
+}
 
 export function ProActions() {
   const doc = useDoc();
@@ -162,12 +175,12 @@ export function ProTool() {
       } else if (mod && (k === 'c' || k === 'x') && sel.length) {
         e.preventDefault();
         clip = d.layers.filter(l => sel.includes(l.id));
+        void navigator.clipboard?.writeText?.(CLIP_MARK).catch(() => undefined);
         if (k === 'x') removeLayers(sel);
-      } else if (mod && k === 'v' && clip.length) {
-        e.preventDefault();
-        const made = copies(clip, d.layers.some(l => clip.some(c => c.id === l.id)) ? 24 : 0);
-        st.change(x => ({ ...x, layers: [...x.layers, ...made] }));
-        st.select(made.map(l => l.id));
+      } else if (mod && k === 'v') {
+        /* the paste itself arrives as a paste event (a photo, or these layers); if the browser sends none, the layers go in anyway */
+        window.clearTimeout(pasteLater);
+        if (clip.length) pasteLater = window.setTimeout(pasteLayers, 120);
       } else if (mod && (e.key === ']' || e.key === '[') && sel.length) {
         e.preventDefault();
         stackLayers(sel, e.key === ']' ? (e.shiftKey ? 'top' : 'up') : e.shiftKey ? 'bottom' : 'down');
@@ -196,8 +209,31 @@ export function ProTool() {
         setZoom('fit');
       }
     };
+    /* a photo or screenshot pasted in (copied on this computer or an iPhone) becomes a picture layer; otherwise the copied layers */
+    const onPaste = (e: ClipboardEvent) => {
+      if (useThread.getState().mode !== 'pro') return;
+      window.clearTimeout(pasteLater);
+      const fromLayers = e.clipboardData?.getData('text/plain') === CLIP_MARK;
+      const r = fromLayers ? null : readPaste(e);
+      if (r) {
+        e.preventDefault();
+        if ('file' in r) void addPicture(r.file);
+        else sayPro(r.note);
+        return;
+      }
+      const el = e.target as HTMLElement | null;
+      if (el?.closest?.('input, select, textarea, [contenteditable], [role=dialog]')) return;
+      if (clip.length) {
+        e.preventDefault();
+        pasteLayers();
+      }
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('paste', onPaste);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('paste', onPaste);
+    };
   }, [fitK]);
 
   if (!doc) return <Empty />;

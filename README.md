@@ -94,6 +94,14 @@ Posts open from the gallery. A single post fills the screen: the card, and the p
 
 Posts follow a poster system, always on black: the logo top left, the picture in the middle, the headline at the foot, sized by how many words it has. Screenshots fill the card edge to edge. Drawings, charts and diagrams are Strike line art (outlines, one green focus in lines and dots, no solid fills), always whole; a drawing that only sets the scene is set back. Diagrams that show Strike use the logo file itself. Small mono details sit top right when the words stand alone, and at the foot otherwise (off by default). Dot patterns go only behind words alone. The brand book's layouts (big number, tagline, split, card, cover) are in the Layout menu. Everything saves as you go, in your browser. Standing rules for changing the tool are in `CLAUDE.md`.
 
+## Adding photos and screenshots
+
+Any way works: **choose a file**, **drop it** on the card, or **paste it** (⌘V). That includes iPhone photos (HEIC) sent by AirDrop, copied on the iPhone and pasted on the Mac, dragged out of Photos, or saved from WhatsApp, Drive or Slack. JPG, PNG, WebP, AVIF and GIF work too. Opening a HEIC takes a second or two outside Safari.
+
+Every picture is saved fresh: where and when a photo was taken, and on which phone, never stay in it. Pictures are kept up to 3200 px on their long side, sharp on any post even zoomed in.
+
+If dragging from the Photos app does nothing, copy the photo (⌘C) and paste it on the card (⌘V) instead. Videos (MP4, MOV) come in the next update.
+
 ## Pro: a design as layers
 
 For designers who want every detail: under the card in the post editor, **Open in Pro** turns the design into layers on a free canvas, with the same look (the logo, each block of words, the chart with its numbers, the illustration, the screenshot, the panel; the rest stays as a locked background). The quick version stays as it was: **Back to the quick editor** returns to it, and the post's button then reads **Carry on in Pro**. Pro designs show in the gallery under **Recent → Pro**.
@@ -341,3 +349,5 @@ The animation code is in `src/anim`:
 - `lottie.ts`: the Lottie file.
 
 Fonts are Geist and Geist Mono (SIL Open Font License), from Fontsource. Labels are drawn as Geist outlines (`npm run glyphs`), so they look the same in every file.
+
+iPhone photos (HEIC) are opened with [libheif](https://github.com/strukturag/libheif) (LGPL-3.0), through the unmodified `libheif-js` build, loaded as its own file only when such a photo is added.

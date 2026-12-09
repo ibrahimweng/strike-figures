@@ -10,6 +10,8 @@ import { drawDoc, onLoaded, textHeight } from './draw';
 import { bounds, boundsOf, type Layer, layerAt, layersIn, type ProDoc, type TextLayer } from './model';
 import { type Guide, type Handle, resizeBox, snapAngle, snapMove, snapResize, targetsOf } from './snap';
 import { usePro } from './store';
+import { mayHoldPicture, readDrop, resolveDrop } from '../social/dropPaste';
+import { addPicture, sayPro } from './ProPanels';
 
 /** Which layers keep their shape when a corner is pulled (shift does the other). */
 const KEEPS: Record<Layer['kind'], boolean> = { text: true, image: true, raster: true, logo: true, chart: false, figure: true, shape: false, dots: true };
@@ -41,6 +43,7 @@ export function ProStage({ doc, zoom, onFit }: { doc: ProDoc; zoom: number | 'fi
   const [avail, setAvail] = useState({ w: 800, h: 600 });
   const [guides, setGuides] = useState<Guide[]>([]);
   const [marquee, setMarquee] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const [over, setOver] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const [fontsIn, setFontsIn] = useState(0);
   const drag = useRef<Drag | null>(null);
@@ -243,7 +246,29 @@ export function ProStage({ doc, zoom, onFit }: { doc: ProDoc; zoom: number | 'fi
   const handles: Handle[] = one?.kind === 'text' ? ['nw', 'ne', 'sw', 'se', 'e', 'w'] : ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 
   return (
-    <div className="pro-stage" ref={wrap} data-testid="pro-stage">
+    <div
+      className={`pro-stage${over ? ' drop' : ''}`}
+      ref={wrap}
+      data-testid="pro-stage"
+      onDragOver={e => {
+        if (mayHoldPicture(e.dataTransfer)) {
+          e.preventDefault();
+          setOver(true);
+        }
+      }}
+      onDragLeave={e => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false);
+      }}
+      onDrop={e => {
+        e.preventDefault();
+        setOver(false);
+        /* where it lands on the card, so the picture goes there */
+        const r = overlay.current?.getBoundingClientRect();
+        const at = r ? { x: (e.clientX - r.left) / scale, y: (e.clientY - r.top) / scale } : undefined;
+        const inside = at && at.x >= 0 && at.y >= 0 && at.x <= doc.w && at.y <= doc.h;
+        void resolveDrop(readDrop(e.dataTransfer)).then(t => t && ('file' in t ? addPicture(t.file, inside ? at : undefined) : sayPro(t.note)));
+      }}
+    >
       <div className="pro-scroll" style={{ minWidth: W + 64, minHeight: H + 64 }}>
         <div className="pro-card" style={{ width: W, height: H }}>
           <canvas ref={canvas} style={{ width: W, height: H }} data-testid="pro-canvas" />

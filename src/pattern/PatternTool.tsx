@@ -9,6 +9,7 @@ import { Section, Seg, SliderRow, Toggle } from '../ui/controls';
 import { IconDownload, IconUpload } from '../ui/icons';
 import { figureName } from '../social/figure';
 import { ACCEPT, addImage } from '../social/images';
+import { mayHoldPicture, readDrop, readPaste, resolveDrop } from '../social/dropPaste';
 import { Picker } from '../social/Picker';
 import { useThread } from '../social/store';
 import type { ToneMap } from './field';
@@ -355,14 +356,29 @@ export function PatternTool() {
 
   const takeFile = async (f: File) => {
     try {
-      const image = await addImage(f);
+      const image = await addImage(f, text => setStatus({ text, tone: 'busy' }));
       /* on dark grounds the dots are light, so they draw the light parts */
       set({ kind: 'image', image, invert: ground === 'dark' || ground === 'night' || ground === 'green' || ground === 'none', x: 0.5, y: 0.5, scale: 1, rotate: 0, screen: spec.screen === 'rings' ? 'grid' : spec.screen });
-      setStatus({ text: `Made dots from ${f.name || 'the image'}.`, tone: 'ok' });
+      setStatus({ text: `Made dots from ${image.name === 'Pasted picture' ? 'the pasted picture' : image.name}.`, tone: 'ok' });
     } catch (e) {
       setStatus({ text: e instanceof Error ? e.message : String(e), tone: 'warn' });
     }
   };
+
+  /* paste a picture (copied on this Mac or on an iPhone) to make dots from it */
+  const takeRef = useRef(takeFile);
+  takeRef.current = takeFile;
+  useEffect(() => {
+    const onPaste = (e: ClipboardEvent) => {
+      const r = readPaste(e);
+      if (!r) return;
+      e.preventDefault();
+      if ('file' in r) void takeRef.current(r.file);
+      else setStatus({ text: r.note, tone: 'warn' });
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, []);
 
   const name = `strike-pattern-${spec.kind}-${PATTERN_SIZES[size].label.toLowerCase().replace(/[^a-z0-9]+/g, 'x')}`;
   const run = async (label: string, job: (signal: AbortSignal, progress: (d: number, t: number) => void) => Promise<Status>) => {
@@ -440,7 +456,7 @@ export function PatternTool() {
           className={`tp-canvas${over ? ' drop' : ''}`}
           ref={stage}
           onDragOver={e => {
-            if ([...e.dataTransfer.items].some(i => i.kind === 'file')) {
+            if (mayHoldPicture(e.dataTransfer)) {
               e.preventDefault();
               setOver(true);
             }
@@ -449,14 +465,13 @@ export function PatternTool() {
           onDrop={e => {
             e.preventDefault();
             setOver(false);
-            const f = [...e.dataTransfer.files].find(x => x.type.startsWith('image/'));
-            if (f) void takeFile(f);
+            void resolveDrop(readDrop(e.dataTransfer)).then(r => r && ('file' in r ? takeFile(r.file) : setStatus({ text: r.note, tone: 'warn' })));
           }}
         >
           <div className={`tp-shadow${ground === 'none' ? ' pt-checker' : ''}`} data-testid="pattern-canvas">
             <PatternCanvas spec={spec} ground={ground} W={W} H={H} width={width} playing={playing} map={map} />
           </div>
-          {(spec.kind === 'image' && !spec.image) || (spec.kind === 'figure' && !spec.figure) ? <div className="pt-empty">{spec.kind === 'image' ? 'Choose an image, or drop one here' : 'Choose a figure'}</div> : null}
+          {(spec.kind === 'image' && !spec.image) || (spec.kind === 'figure' && !spec.figure) ? <div className="pt-empty">{spec.kind === 'image' ? 'Choose an image, or drop or paste one here' : 'Choose a figure'}</div> : null}
           {over && <div className="tp-drop">Drop the image to turn it into dots</div>}
         </div>
         <div className="tp-bar">

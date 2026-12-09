@@ -1,6 +1,7 @@
 /* Pro's panels: what you can add, the layer stack, and the settings of what
    is chosen (or of the design, when nothing is). */
-import { type ReactNode, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { create } from 'zustand';
 import { DEFAULT_CHART } from '../social/chart';
 import { resolveFigure } from '../social/figure';
 import { imageTone } from '../pattern/sources';
@@ -27,6 +28,40 @@ export function addLayer(l: Layer) {
   const st = usePro.getState();
   st.change(d => ({ ...d, layers: [...d.layers, l] }));
   st.select([l.id]);
+}
+
+/* Pro's one line of news: a photo being opened, or why something couldn't be added */
+export const useProNote = create<{ text: string | null; busy: boolean }>(() => ({ text: null, busy: false }));
+export const sayPro = (text: string | null, busy = false) => useProNote.setState({ text, busy });
+
+/** A picture from a file, a drop or the clipboard, as a new layer: centered, or where it was dropped (card px). */
+export async function addPicture(f: File, at?: { x: number; y: number }): Promise<void> {
+  try {
+    const image = await addImage(f, text => sayPro(text, true));
+    const st = usePro.getState();
+    const doc = st.docs.find(d => d.id === st.current);
+    if (!doc) return sayPro(null);
+    const { w, h } = fitIn(doc, image.w / image.h);
+    const l: ImageLayer = { ...base(image.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Picture', doc, w, h), kind: 'image', image, radius: 0, border: null };
+    addLayer(at ? { ...l, x: Math.round(at.x - w / 2), y: Math.round(at.y - h / 2) } : l);
+    sayPro(null);
+  } catch (err) {
+    sayPro(err instanceof Error ? err.message : "That picture couldn't be added.");
+  }
+}
+
+function ProNote() {
+  const { text, busy } = useProNote();
+  useEffect(() => {
+    if (!text || busy) return;
+    const t = setTimeout(() => sayPro(null), 9000);
+    return () => clearTimeout(t);
+  }, [text, busy]);
+  return text ? (
+    <span className={`pro-note${busy ? '' : ' warn'}`} role="status" data-testid="pro-note">
+      {text}
+    </span>
+  ) : null;
 }
 
 export function newText(doc: ProDoc, text = 'Your words'): TextLayer {
@@ -172,7 +207,13 @@ export function DotsDialog({ doc, from, onClose }: { doc: ProDoc; from: Layer | 
               onChange={async e => {
                 const f = e.target.files?.[0];
                 e.target.value = '';
-                if (f) make({ kind: 'image', image: await addImage(f) });
+                if (!f) return;
+                try {
+                  make({ kind: 'image', image: await addImage(f, text => sayPro(text, true)) });
+                  sayPro(null);
+                } catch (err) {
+                  sayPro(err instanceof Error ? err.message : "That picture couldn't be used.");
+                }
               }}
             />
           </div>
@@ -190,7 +231,6 @@ export function AddBar({ doc }: { doc: ProDoc }) {
   const file = useRef<HTMLInputElement>(null);
   const [picking, setPicking] = useState(false);
   const [dots, setDots] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
   return (
     <div className="pro-add" role="toolbar" aria-label="Add to the design">
       <button className="btn soft small" onClick={() => addLayer(newText(doc))} data-testid="pro-add-text" title="Add words (T)">
@@ -251,18 +291,10 @@ export function AddBar({ doc }: { doc: ProDoc }) {
         onChange={async e => {
           const f = e.target.files?.[0];
           e.target.value = '';
-          if (!f) return;
-          try {
-            const image = await addImage(f);
-            const { w, h } = fitIn(doc, image.w / image.h);
-            addLayer({ ...base(f.name.replace(/\.[^.]+$/, '').slice(0, 40) || 'Picture', doc, w, h), kind: 'image', image, radius: 0, border: null } satisfies ImageLayer);
-            setNote(null);
-          } catch (err) {
-            setNote(err instanceof Error ? err.message : "That picture couldn't be added.");
-          }
+          if (f) await addPicture(f);
         }}
       />
-      {note && <span className="pro-note warn">{note}</span>}
+      <ProNote />
       {picking && (
         <Picker
           current={{ kind: 'library', id: '' }}
@@ -600,7 +632,7 @@ function ImageProps({ l, doc }: { l: ImageLayer; doc: ProDoc }) {
           e.target.value = '';
           if (!f) return;
           try {
-            patchLayer<ImageLayer>(l.id, { image: await addImage(f) });
+            patchLayer<ImageLayer>(l.id, { image: await addImage(f, text => setNote(text)) });
             setNote(null);
           } catch (err) {
             setNote(err instanceof Error ? err.message : "That picture couldn't be added.");

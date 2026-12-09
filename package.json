@@ -23,6 +23,7 @@
     "@neondatabase/serverless": "1.2.1",
     "@workos-inc/node": "12.4.0",
     "gifenc": "1.0.3",
+    "libheif-js": "1.23.7",
     "mp4-muxer": "5.2.2",
     "react": "19.1.10",
     "react-dom": "19.1.10",

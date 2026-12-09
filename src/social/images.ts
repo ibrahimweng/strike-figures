@@ -6,6 +6,8 @@
 import soilUrl from './samples/soil.jpg?url';
 import terminalUrl from './samples/terminal.jpg?url';
 import towerUrl from './samples/tower.jpg?url';
+import { openHeif } from './heic';
+import { looksLikePicture, looksLikeVideo, sniff, type PictureKind } from './pictureFile';
 
 export interface PostImage {
   id: string;
@@ -36,7 +38,7 @@ export const sampleImage = (name: 'terminal' | 'tower' | 'soil'): PostImage => {
 
 const DB = 'strike-figures';
 const STORE = 'images';
-/* the longest side a picture is kept at: sharp on a 1600 px card at 2×, small enough to store */
+/* the longest side a picture is kept at: sharp on a 1600 px card at 2×, and on a 1080 px post zoomed in 3 times; small enough to store */
 const MAX_SIDE = 3200;
 
 const memory = new Map<string, Blob>();
@@ -100,36 +102,85 @@ function decode(blob: Blob): Promise<HTMLImageElement> {
     img.onload = () => res(img);
     img.onerror = () => {
       URL.revokeObjectURL(url);
-      rej(new Error("That file isn't a picture this browser can open. Use a PNG or JPG."));
+      rej(new Error("That file isn't a picture this browser can open. Use a photo (HEIC, JPG, PNG) or a screenshot."));
     };
     img.src = url;
   });
 }
 
-export const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
+/** What the file pickers offer. Extensions too: some systems give iPhone photos no type. */
+export const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/avif,image/heic,image/heif,.heic,.heif,.avif,.png,.jpg,.jpeg,.webp,.gif';
 
-/** Keep a picture someone chose: scaled down if huge, stored, and described for the post. */
-export async function addImage(file: File): Promise<PostImage> {
-  if (!/^image\//.test(file.type)) throw new Error("That file isn't a picture. Use a PNG or JPG.");
-  const img = await decode(file);
-  let blob: Blob = file;
-  let w = img.naturalWidth;
-  let h = img.naturalHeight;
-  if (!w || !h) throw new Error("That picture couldn't be read.");
-  const k = Math.min(1, MAX_SIDE / Math.max(w, h));
-  if (k < 1 || file.size > 8 * 1024 * 1024) {
-    w = Math.round(w * k);
-    h = Math.round(h * k);
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    c.getContext('2d')!.drawImage(img, 0, 0, w, h);
-    blob = await new Promise<Blob>((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error("The picture couldn't be resized."))), file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png', 0.92));
+const toBlob = (c: HTMLCanvasElement, type: string, quality?: number) =>
+  new Promise<Blob>((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error("The picture couldn't be saved."))), type, quality));
+
+/* any see-through pixel? then it stays a PNG */
+function hasAlpha(c: HTMLCanvasElement): boolean {
+  const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data;
+  for (let i = 3; i < d.length; i += 4) if (d[i]! < 255) return true;
+  return false;
+}
+
+/** The picture drawn afresh, at most MAX_SIDE long, so nothing from the original file survives
+ *  (where it was taken, when, on which phone). Photos come out as JPEG; screenshots and
+ *  anything see-through as PNG, so text stays crisp. */
+async function redraw(img: HTMLImageElement, kind: PictureKind): Promise<{ blob: Blob; w: number; h: number }> {
+  const k = Math.min(1, MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.naturalWidth * k));
+  c.height = Math.max(1, Math.round(img.naturalHeight * k));
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, c.width, c.height);
+  const alpha = kind !== 'jpeg' && hasAlpha(c);
+  const photo = kind === 'jpeg' || kind === 'heic' || kind === 'avif';
+  let blob: Blob;
+  if (photo && !alpha) blob = await toBlob(c, 'image/jpeg', 0.92);
+  else {
+    blob = await toBlob(c, 'image/png');
+    /* a photo pasted from the clipboard arrives as a huge PNG: a JPEG a third the size means it is a photo */
+    if (!alpha && blob.size > 2 * 1024 * 1024) {
+      const jpeg = await toBlob(c, 'image/jpeg', 0.92);
+      if (jpeg.size < blob.size / 3) blob = jpeg;
+    }
+  }
+  return { blob, w: c.width, h: c.height };
+}
+
+/** Keep a picture someone chose, dropped or pasted: opened (iPhone HEIC too), cleaned of
+ *  its details, scaled down if huge, stored, and described for the post. `onStep` hears
+ *  about slow steps, to show while they run. */
+export async function addImage(file: File, onStep?: (text: string) => void): Promise<PostImage> {
+  const name = file.name || 'the picture';
+  const kind = sniff(new Uint8Array(await file.slice(0, 64).arrayBuffer()));
+  if (kind === 'video' || (kind === 'unknown' && looksLikeVideo(file)))
+    throw new Error(`${name} is a video. Clips come in the next update; for now, use a photo or a screenshot.`);
+  if (kind === 'unknown' && !looksLikePicture(file)) throw new Error(`${name} isn't a picture. Use a photo (HEIC, JPG, PNG) or a screenshot.`);
+  let blob: Blob;
+  let w: number;
+  let h: number;
+  if (kind === 'svg') {
+    /* drawings stay drawings: sharp at any size, and they carry no camera details */
+    const img = await decode(file);
+    w = img.naturalWidth;
+    h = img.naturalHeight;
+    if (!w || !h) throw new Error("That drawing has no size. Save the SVG with a width and height, or use a PNG.");
+    blob = file;
+  } else {
+    /* Safari opens iPhone photos itself; other browsers need the decoder */
+    const img = await decode(file).catch(() => null);
+    if (img?.naturalWidth && img.naturalHeight) ({ blob, w, h } = await redraw(img, kind));
+    else if (kind === 'heic') {
+      onStep?.(`Opening the iPhone photo ${name}…`);
+      ({ blob, w, h } = await openHeif(file, MAX_SIDE));
+    } else if (kind === 'tiff' || kind === 'bmp')
+      throw new Error(`${name} is a ${kind.toUpperCase()} file, which this browser can't open. Save it as PNG or JPG.`);
+    else throw new Error(`${name} couldn't be opened. Use a photo (HEIC, JPG, PNG) or a screenshot.`);
   }
   const id = uid();
   await put(id, blob);
   loaded.set(id, decode(blob));
-  return { id, w, h, name: file.name, zoom: 1, fx: 0.5, fy: 0.5 };
+  return { id, w, h, name: !file.name || /^image\.(png|tiff?)$/i.test(file.name) ? 'Pasted picture' : file.name, zoom: 1, fx: 0.5, fy: 0.5 };
 }
 
 const loaded = new Map<string, Promise<HTMLImageElement>>();
