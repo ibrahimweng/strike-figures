@@ -35,6 +35,8 @@ import { GROUND_OPTIONS, type Mode, SIZE_OPTIONS, threadText, useThread } from '
 import { plainOf, postText, X_LIMIT, xLength } from './text';
 import { type FigureIcon, type FigurePlace, type FigureRef, groundOfPost, POSTER_SYSTEM, isSingle, type Post, riskOfPost, sizeOfPost, type Thread } from './types';
 import { HELP } from '../ui/help';
+import { openInPro } from '../pro/open';
+import { usePro } from '../pro/store';
 
 /* ---------- the switch in the top bar ---------- */
 
@@ -964,7 +966,7 @@ function RowField({ row, on, onChange, onRemove, onPick, note }: { row: ChartRow
 const SHOWS_VALUES: ChartKind[] = ['bars', 'histogram', 'line', 'area', 'ring', 'wheel', 'rays', 'table'];
 const DOTTED: ChartKind[] = ['bars', 'histogram', 'line', 'area', 'wheel'];
 
-function ChartEditor({ chart, onChange, panel }: { chart: ChartSpec; onChange: (c: ChartSpec) => void; panel: boolean }) {
+export function ChartEditor({ chart, onChange, panel }: { chart: ChartSpec; onChange: (c: ChartSpec) => void; panel: boolean }) {
   const [paste, setPaste] = useState<string | null>(null);
   const set = (patch: Partial<ChartSpec>) => onChange({ ...chart, ...patch });
   const hl = highlightOf(chart);
@@ -2170,6 +2172,8 @@ export function ThreadTool() {
     }
   }, [guideSeen, setGuideSeen, setTour, category]);
   const [more, setMore] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const inPro = usePro(s => s.docs.some(d => d.from?.postId === post.id));
   const upload = () => fileInput.current?.click();
   /* the card layout's second picture: the photo under the card */
   const backInput = useRef<HTMLInputElement>(null);
@@ -2225,6 +2229,23 @@ export function ThreadTool() {
             </button>
             <button className={`btn soft${more ? ' on' : ''}`} onClick={() => setMore(!more)} aria-expanded={more} data-testid="more-downloads">
               More
+            </button>
+            <span className="tp-sep" />
+            <button
+              className="btn soft pro-open"
+              disabled={busy || opening}
+              onClick={async () => {
+                setOpening(true);
+                try {
+                  await openInPro(thread, post, index);
+                } finally {
+                  setOpening(false);
+                }
+              }}
+              title={inPro ? 'Carry on with this design in Pro' : 'Every part of this design as a layer you can move, resize and stack, with your own words, pictures and dots'}
+              data-testid="open-pro"
+            >
+              {opening ? 'Opening…' : inPro ? 'Carry on in Pro' : 'Open in Pro'}
             </button>
           </div>
           {more && (

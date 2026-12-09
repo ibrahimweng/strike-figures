@@ -128,3 +128,10 @@ export const IconHelp = () => (
     <path d="M6.6 6.4a1.5 1.5 0 1 1 2.1 1.4c-.45.2-.7.55-.7 1v.4M8 10.9v.1" />
   </svg>
 );
+export const IconImage = () => (
+  <Icon>
+    <rect x="2.5" y="3" width="11" height="10" rx="1.5" />
+    <path d="M2.5 11l3.25-3.25 2.5 2.5 1.75-1.75 3.5 3.5" />
+    <circle cx="10.5" cy="6" r="1" />
+  </Icon>
+);

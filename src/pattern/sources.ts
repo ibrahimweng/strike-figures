@@ -131,3 +131,6 @@ export function toneFor(spec: { kind: string; image: { id: string } | null; figu
 /** The tone map's cache key, to know when a pattern must reload it. */
 export const toneKey = (spec: { kind: string; image: { id: string } | null; figure: FigureRef | null }) =>
   spec.kind === 'image' ? `i:${spec.image?.id ?? ''}` : spec.kind === 'figure' ? `f:${spec.figure ? (spec.figure.kind === 'library' ? spec.figure.id : spec.figure.id) : ''}` : '';
+
+/** Anything drawn on a canvas, as tone: its see-through parts hold no dots. */
+export const canvasTone = (c: HTMLCanvasElement): ToneMap => toneOf(c, c.width, c.height);

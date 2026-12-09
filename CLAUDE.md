@@ -30,6 +30,11 @@ The tool follows the interface patterns in `skill/source/rules/layout-ui.md`; ke
 - **Help:** every page has `HowItWorks` in its top bar (just left of the main action) and its own tour in `src/ui/tours.tsx` (the post editor's is in `social/Simple.tsx`): three to six steps, skippable, starting on the page's first visit. Every `Section` gets `help={HELP['editor:Name']}` from `src/ui/help.ts`: a test fails if one is missing.
 - Before adding a new control, use one of these; if none fits, ask.
 
+## Pro (src/pro)
+- A Pro design (`ProDoc`) is a list of layers, bottom to top, each in card pixels with its own turn and opacity. `docFromPost` (src/pro/fromPost.ts) makes one from a post with the same look: what has an editable form comes out as its own layer (words, chart, illustration, screenshot, panel, card, logo); the rest stays in a locked background picture. When a post's look changes in src/social, open the templates in Pro and compare them with the post (the downloads should match pixel for pixel).
+- Dots in Pro are Strike dots only, round or square, and the user is asked which every time.
+- Designs save in the browser (`strike-figures:pro`); their pictures live with the posts' pictures in IndexedDB.
+
 ## Sign-in and the team's data
 - The Skill page is the only public part. Everything else is behind sign-in (`src/auth`, `server/auth.ts`). Only the owners (`ALLOWED_EMAILS`, in Vercel) and the people on the Team page (`server/team.ts`, the `team` table) get in, checked on every request.
 - Owners can't be removed from the Team page; only owners can see or change it; every change is logged. Never put owners' or members' emails in the repo (it is public).

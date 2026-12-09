@@ -5,10 +5,11 @@ import { create } from 'zustand';
 import { useStore } from '../model/store';
 import type { Scene } from '../model/types';
 import { usePattern } from '../pattern/store';
+import { usePro } from '../pro/store';
 import { useThread } from '../social/store';
 import type { Post } from '../social/types';
 
-export type RecentKind = 'post' | 'thread' | 'figure' | 'pattern';
+export type RecentKind = 'post' | 'thread' | 'figure' | 'pattern' | 'pro';
 export interface RecentItem {
   kind: RecentKind;
   id: string;
@@ -88,6 +89,13 @@ useStore.subscribe((st, prev) => {
 /* the pattern being made */
 usePattern.subscribe((st, prev) => {
   if (st.spec !== prev.spec || st.ground !== prev.ground) touch('pattern', 'pattern');
+});
+
+/* Pro designs: one made or changed; a deleted one leaves the shelf */
+usePro.subscribe((st, prev) => {
+  if (st.docs === prev.docs) return;
+  const old = new Map(prev.docs.map(d => [d.id, d]));
+  for (const d of st.docs) if (old.get(d.id) !== d) touch('pro', d.id);
 });
 
 /** "5 min ago", "Yesterday", or a date. */

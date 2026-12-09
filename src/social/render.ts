@@ -345,7 +345,7 @@ export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Pos
   }
 
   /* the white card the words sit on */
-  if (L.card) {
+  if (L.card && !L.bareCard) {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(L.card.x, L.card.y, L.card.w, L.card.h);
   }

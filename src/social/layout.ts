@@ -265,6 +265,8 @@ export interface CardLayout {
   risk: TextBlock | null;
   /** the words on a white card over the picture (card layout) */
   card: Rect | null;
+  /** the white card is drawn elsewhere (Pro keeps it as its own layer); what sits round it stays */
+  bareCard?: boolean;
   /** where a chart draws when it has no panel of its own (hero, split), and whether it sits back behind the words */
   chartArea: Rect | null;
   chartGhost: boolean;

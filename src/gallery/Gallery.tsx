@@ -20,6 +20,8 @@ import { plainOf } from '../social/text';
 import { CardView } from '../social/ThreadTool';
 import type { Post, Thread } from '../social/types';
 import { useLibraryThumb, useSceneThumb } from '../ui/thumbs';
+import { ProThumb } from '../pro/ProThumb';
+import { usePro } from '../pro/store';
 import { ago, type RecentItem, useRecent } from './recent';
 
 /* ---------- where you are in the gallery (kept in this browser) ---------- */
@@ -705,6 +707,7 @@ function RecentTile({ item }: { item: RecentItem }) {
   const scenes = useStore(s => s.scenes);
   const spec = usePattern(s => s.spec);
   const ground = usePattern(s => s.ground);
+  const docs = usePro(s => s.docs);
   const when = ago(item.at);
   const posts = category === 'posts' ? current : lists.posts;
   const thread = category === 'thread' ? current : lists.thread;
@@ -750,6 +753,30 @@ function RecentTile({ item }: { item: RecentItem }) {
     const sc = scenes.find(s => s.id === item.id);
     return sc ? <SceneTile sc={sc} note={when} /> : null;
   }
+  if (item.kind === 'pro') {
+    const d = docs.find(x => x.id === item.id);
+    if (!d) return null;
+    const width = d.w > d.h * 1.4 ? 360 : 248;
+    return (
+      <button
+        className="gl-tile"
+        style={{ width }}
+        onClick={() => {
+          usePro.getState().open(d.id);
+          useThread.getState().setMode('pro');
+        }}
+        data-testid={`recent-pro-${d.id}`}
+      >
+        <span className="gl-pic">
+          <ProThumb doc={d} width={width} />
+        </span>
+        <span className="gl-name">
+          <span className="gl-pro">Pro</span> {d.name || 'Untitled design'}
+        </span>
+        {when && <span className="gl-note">{when}</span>}
+      </button>
+    );
+  }
   return (
     <button className="gl-tile" style={{ width: 248 }} onClick={() => useThread.getState().setMode('patterns')} data-testid="recent-pattern">
       <span className="gl-pic">
@@ -764,6 +791,7 @@ function RecentTile({ item }: { item: RecentItem }) {
 const RECENT_KINDS: { id: RecentItem['kind']; label: string }[] = [
   { id: 'post', label: 'Posts' },
   { id: 'thread', label: 'Threads' },
+  { id: 'pro', label: 'Pro' },
   { id: 'pattern', label: 'Patterns' },
   { id: 'figure', label: 'Figures' },
 ];

@@ -13,7 +13,7 @@ export interface TourStep {
   text: string;
 }
 
-export type TourPage = 'skill' | 'gallery' | 'patterns' | 'figures';
+export type TourPage = 'skill' | 'gallery' | 'patterns' | 'figures' | 'pro';
 
 export const TOURS: Record<TourPage, TourStep[]> = {
   skill: [
@@ -41,6 +41,13 @@ export const TOURS: Record<TourPage, TourStep[]> = {
     { target: '.stage', title: 'Turn it', text: 'Drag to turn the view; click a shape or a label to change it.' },
     { target: '[data-testid="inspector"]', title: 'Change it', text: 'Its view, motion, ground and colors. The ? beside each section says what it does.' },
     { target: '[data-testid="export"]', title: 'Export it', text: 'As an SVG or a PNG, or as a video, a GIF, an animated SVG or a Lottie file.' },
+  ],
+  pro: [
+    { target: '[data-testid="pro-stage"]', title: 'Every part is a layer', text: 'Click a part to choose it. Drag to move it, pull a handle to resize it, the round handle to turn it. It snaps to the edges, the middle and the other layers.' },
+    { target: '[data-testid="pro-layers"]', title: 'The stack', text: 'Top first. Drag a row to put it in front or behind; the eye hides a layer, the lock keeps it still and lets clicks through.' },
+    { target: '.pro-add', title: 'Add your own', text: 'Words, a picture from your computer, an illustration, a shape, a chart, or Strike dots made from words, the mark or a picture.' },
+    { target: '[data-testid="pro-props"]', title: 'Change what is chosen', text: 'The settings of the layer you chose, or of the whole design when none is. The ? beside each section says what it does.' },
+    { target: '[data-testid="pro-download"]', title: 'Download it', text: 'A PNG at the card’s full size, or Copy image to paste it straight into a post.' },
   ],
 };
 

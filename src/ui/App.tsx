@@ -8,6 +8,7 @@ import { useStore } from '../model/store';
 import { useThread } from '../social/store';
 import { PatternActions, PatternTool } from '../pattern/PatternTool';
 import { ModeSwitch, ThreadActions, ThreadTool } from '../social/ThreadTool';
+import { ProActions, ProTitle, ProTool } from '../pro/ProTool';
 import { GITHUB, IconGitHub, SkillPage } from '../skill/SkillPage';
 import { BackToGallery, Gallery } from '../gallery/Gallery';
 import '../gallery/recent';
@@ -187,6 +188,28 @@ export function App() {
         </header>
         <PatternTool />
         <PageTour page="patterns" />
+      </div>
+    );
+
+  /* Pro: a design as layers on a free canvas (src/pro) */
+  if (mode === 'pro')
+    return (
+      <div className="app app-pro">
+        <header className="top">
+          <div className="brand">
+            <StrikeLockup height={18} />
+          </div>
+          <ModeSwitch />
+          <BackToGallery />
+          <ProTitle />
+          <span className="pro-badge">Pro</span>
+          <span className="spacer" />
+          <HowItWorks page="pro" />
+          <ProActions />
+          <Account />
+        </header>
+        <ProTool />
+        <PageTour page="pro" />
       </div>
     );
 
