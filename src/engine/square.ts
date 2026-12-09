@@ -22,9 +22,13 @@ const SIDES: [number, number, number, number, number, number, number, number][] 
   [-1, -1 + R, -1, -1 + R - K, -1 + R - K, -1, -1 + R, -1],
 ];
 
-type PathLike = Pick<CanvasRenderingContext2D, 'moveTo' | 'lineTo' | 'bezierCurveTo' | 'closePath'>;
+type PathLike = Pick<CanvasRenderingContext2D, 'moveTo' | 'lineTo' | 'bezierCurveTo'>;
 
-/** Add a soft square to the current path: centre c, half-sides a (across) and b (down). */
+/**
+ * Add a soft square to the current path: centre c, half-sides a (across) and b (down).
+ * The outline ends where it starts, and every dot is filled (a fill closes each outline), so there is
+ * no closePath: in Chrome it makes a path of thousands of dots take hundreds of times longer to build.
+ */
 export function squareDot(ctx: PathLike, c: P2, a: P2, b: P2) {
   const X = (s: number, t: number) => c.x + s * a.x + t * b.x;
   const Y = (s: number, t: number) => c.y + s * a.y + t * b.y;
@@ -33,7 +37,6 @@ export function squareDot(ctx: PathLike, c: P2, a: P2, b: P2) {
     ctx.lineTo(X(lx, ly), Y(lx, ly));
     ctx.bezierCurveTo(X(h1s, h1t), Y(h1s, h1t), X(h2s, h2t), Y(h2s, h2t), X(es, et), Y(es, et));
   }
-  ctx.closePath();
 }
 
 /** A level soft square: centre (x, y), half its side h. */

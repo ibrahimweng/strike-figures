@@ -5,7 +5,6 @@ import { DOT_CORNER, SQUARE_HALF, squareDot, squareDotSvg } from '../src/engine/
 function outline(c = { x: 0, y: 0 }, a = { x: SQUARE_HALF, y: 0 }, b = { x: 0, y: SQUARE_HALF }) {
   const pts: [number, number][] = [];
   let at: [number, number] = [0, 0];
-  let closed = false;
   squareDot(
     {
       moveTo: (x: number, y: number) => void pts.push((at = [x, y])),
@@ -19,12 +18,13 @@ function outline(c = { x: 0, y: 0 }, a = { x: SQUARE_HALF, y: 0 }, b = { x: 0, y
         }
         at = [x, y];
       },
-      closePath: () => void (closed = true),
     },
     c,
     a,
     b,
   );
+  /* it ends where it began, so a fill closes it with nothing added */
+  const closed = Math.hypot(pts[0]![0] - at[0], pts[0]![1] - at[1]) < 1e-9;
   return { pts, closed };
 }
 const area = (pts: [number, number][]) => Math.abs(pts.reduce((s, [x, y], i) => s + x * pts[(i + 1) % pts.length]![1] - pts[(i + 1) % pts.length]![0] * y, 0)) / 2;
