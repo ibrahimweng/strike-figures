@@ -40,6 +40,21 @@ export interface AuthEnv {
   cookiePassword?: string;
 }
 
+/** Why WorkOS turned a sign-in down, in words the owner can act on. Only WorkOS's short code is shown, never a key. */
+export function refusal(e: unknown): { code: string; title: string; text: string } {
+  const x = (e ?? {}) as { status?: unknown; error?: unknown; code?: unknown };
+  const code = String(x.error ?? x.code ?? x.status ?? 'unknown').replace(/[^\w.-]/g, '').slice(0, 60) || 'unknown';
+  if (code === 'invalid_grant')
+    return { code, title: 'That sign-in link has run out', text: 'Sign-in links work once, for a few minutes. Start again and it will work.' };
+  if (code === 'email_verification_required')
+    return { code, title: 'Confirm your email first', text: 'WorkOS sent you a code by email. Confirm it, then sign in again.' };
+  if (x.status === 401)
+    return { code: 'api-key', title: 'Sign-in isn’t set up right', text: 'WorkOS didn’t accept the API key. In Vercel, WORKOS_API_KEY must be the secret key (sk_test_…) from the same WorkOS environment as the Client ID. Paste it again, then redeploy.' };
+  if (code === 'invalid_client' || code === 'unauthorized_client')
+    return { code, title: 'Sign-in isn’t set up right', text: 'The Client ID and the API key don’t belong together. In Vercel, VITE_WORKOS_CLIENT_ID and WORKOS_API_KEY must both come from the same WorkOS environment (Staging). Fix one, then redeploy.' };
+  return { code, title: 'Sign-in didn’t go through', text: 'WorkOS didn’t accept that sign-in. Start again; if it happens again, send a screenshot of this page.' };
+}
+
 /** The WorkOS provider, or null when sign-in isn't set up (a missing value or a short cookie password). */
 export function workosProvider(env: AuthEnv): AuthProvider | null {
   const { clientId, apiKey, cookiePassword } = env;
@@ -208,8 +223,10 @@ export function createAuth(deps: AuthDeps) {
       let signed: { user: AuthUser; session: string };
       try {
         signed = await provider.exchange(code);
-      } catch {
-        return withCookies(page('Sign-in didn’t go through', 'WorkOS didn’t accept that sign-in. Start again and it should work.', 400, { href: '/login', label: 'Sign in again' }), [clearState]);
+      } catch (e) {
+        const why = refusal(e);
+        console.error(`sign-in refused by WorkOS: ${why.code}`);
+        return withCookies(page(why.title, `${why.text} (WorkOS: ${why.code})`, 400, { href: '/login', label: 'Sign in again' }), [clearState]);
       }
       const access = await accessOf(signed.user);
       if ((access === 'owner' || access === 'member') && deps.onMember) await deps.onMember(signed.user).catch(() => undefined);
