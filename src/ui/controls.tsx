@@ -6,8 +6,29 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { IconChev } from './icons';
 
 /** A panel section that folds; with `help`, a ? beside its name opens what the section is for (the interface rule). */
-export function Section({ title, children, defaultOpen = true, extra, help }: { title: string; children: ReactNode; defaultOpen?: boolean; extra?: ReactNode; help?: string }) {
-  const [open, setOpen] = useState(defaultOpen);
+/** A part of a panel that opens and closes. Pass open and onToggle to have the panel decide; summary shows on the closed line. */
+export function Section({
+  title,
+  children,
+  defaultOpen = true,
+  extra,
+  help,
+  open: openProp,
+  onToggle,
+  summary,
+}: {
+  title: string;
+  children: ReactNode;
+  defaultOpen?: boolean;
+  extra?: ReactNode;
+  help?: string;
+  open?: boolean;
+  onToggle?: () => void;
+  summary?: ReactNode;
+}) {
+  const [own, setOwn] = useState(defaultOpen);
+  const open = openProp ?? own;
+  const setOpen = (v: boolean) => (onToggle ? onToggle() : setOwn(v));
   const [about, setAbout] = useState(false);
   return (
     <div className={`section${open ? '' : ' closed'}`}>
@@ -21,6 +42,7 @@ export function Section({ title, children, defaultOpen = true, extra, help }: { 
           </button>
         )}
         <button className="section-end" onClick={() => setOpen(!open)} tabIndex={-1} aria-hidden="true">
+          {!open && summary ? <span className="sec-sum" data-testid="sec-sum">{summary}</span> : null}
           {extra}
           <span className="chev">
             <IconChev />

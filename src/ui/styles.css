@@ -4949,3 +4949,21 @@ a.sk-code {
     white-space: normal;
   }
 }
+
+/* a closed section says what is in it, quietly */
+.sec-sum {
+  min-width: 0;
+  max-width: 190px;
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* the drawing or chart chosen on the card keeps its frame and handles */
+.tp-figmove.on {
+  outline-color: var(--text);
+}
+.tp-figmove.on .tp-handle {
+  opacity: 1;
+}

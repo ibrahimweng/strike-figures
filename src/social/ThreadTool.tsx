@@ -24,6 +24,7 @@ import { importLogo, LogoError, logoFile, resetParts, togglePart } from '../engi
 import { cleanTicker, findLogos, forgetLogo, iconForTicker, isMine, logoFor, rememberLogo, SHARED, type SvgIcon } from '../coins/shelf';
 import { PatternCanvas } from '../pattern/PatternTool';
 import { AnotherLook, CardEdit, type Pic, picOf, PICS, TipsBadge, Tour } from './Simple';
+import { brief, sectionOf, usePanel } from './panel';
 import { openGallery } from '../gallery/Gallery';
 import { PRESETS, presetSpec } from '../pattern/spec';
 import { usePattern } from '../pattern/store';
@@ -380,6 +381,7 @@ function FigureMove({ post, layout, scale }: { post: Post; layout: CardLayout | 
   const drag = useRef<{ mode: 'move' | Corner; x: number; y: number; box: Rect; k: number } | null>(null);
   const frame = useRef(0);
   const L = layout;
+  const chosen = usePanel(s => s.open === 'picture');
   const box = L && L.size ? pictureBox(L, post) : null;
   if (!L || !L.size || !box) return null;
   const size = L.size;
@@ -393,6 +395,7 @@ function FigureMove({ post, layout, scale }: { post: Post; layout: CardLayout | 
     e.stopPropagation();
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    usePanel.getState().show('picture');
     drag.current = { mode, x: e.clientX, y: e.clientY, box, k: effectivePlace(L, post)?.k ?? 1 };
   };
   const move = (e: React.PointerEvent) => {
@@ -421,7 +424,7 @@ function FigureMove({ post, layout, scale }: { post: Post; layout: CardLayout | 
   return (
     <>
       <div
-        className={`tp-figmove${guides ? ' moving' : ''}`}
+        className={`tp-figmove${guides ? ' moving' : ''}${chosen ? ' on' : ''}`}
         style={{ left: S(box.x), top: S(box.y), width: S(box.w), height: S(box.h) }}
         onPointerDown={down('move')}
         onPointerMove={move}
@@ -518,6 +521,7 @@ function CrossMove({ post, layout, scale }: { post: Post; layout: CardLayout | n
     e.stopPropagation();
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    usePanel.getState().show('picture');
     drag.current = { mode, x: e.clientX, y: e.clientY, from: P.cross, at: P.cross };
   };
   const move = (e: React.PointerEvent) => {
@@ -657,6 +661,7 @@ function Stage({ thread, post, index, layout, onLayout, onFile, children }: { th
   const drag = useRef<{ x: number; y: number; fx: number; fy: number } | null>(null);
   const onDown = (e: React.PointerEvent) => {
     if (!im) return;
+    usePanel.getState().show('picture');
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
     drag.current = { x: e.clientX, y: e.clientY, fx: im.fx, fy: im.fy };
   };
@@ -681,6 +686,10 @@ function Stage({ thread, post, index, layout, onLayout, onFile, children }: { th
       className={`tp-canvas${over ? ' drop' : ''}`}
       ref={wrap}
       data-testid="thread-card"
+      onPointerDown={e => {
+        const t = e.target as HTMLElement;
+        if (!t.closest('button, a, input, textarea, select, [role=dialog], .tp-figmove, .tp-drag, .tp-cross-bar, .tp-cross-knob, .tp-tipsbadge, .tp-pop, .tour, .tp-bar')) usePanel.getState().close();
+      }}
       onDragOver={e => {
         if ([...e.dataTransfer.items].some(i => i.kind === 'file')) {
           e.preventDefault();
@@ -1479,6 +1488,20 @@ function Inspector({
   };
   const brandBook = !POSTER_SYSTEM.includes(post.layout) && post.layout !== 'listing';
   const shot = post.visual === 'screenshot';
+  /* one section open at a time, chosen by what was clicked on the card; a new post starts closed */
+  const openPart = usePanel(s => s.open);
+  useEffect(() => usePanel.getState().close(), [post.id]);
+  const picLabel = PICS.find(p => p.value === pic)?.label ?? '';
+  const picSum =
+    post.layout === 'listing'
+      ? post.image
+        ? 'Logo and screen'
+        : 'Logo, no screen yet'
+      : pic === 'chart'
+        ? `${picLabel} · ${CHART_KINDS.find(k => k.value === post.chart.kind)?.label ?? ''}, ${post.chart.rows.length} ${post.chart.rows.length === 1 ? 'row' : 'rows'}`
+        : hasFigure(post)
+          ? `${picLabel} · ${brief(figureName(post.figure), 22)}`
+          : picLabel;
   /* posts, headers and profile pictures each show only what they use */
   const fmt = isAvatar(size) ? 'avatar' : isBanner(size) ? 'banner' : 'post';
   const pics = fmt === 'banner' ? PICS.filter(p => p.value === 'lines' || p.value === 'chart' || p.value === 'none') : PICS;
@@ -1513,7 +1536,7 @@ function Inspector({
       {fmt !== 'avatar' && (
       <>
       <div data-sec="words">
-        <Section title="Words" help={HELP['post:Words']}>
+        <Section title="Words" help={HELP['post:Words']} {...sectionOf(openPart, 'words')} summary={brief(post.headline) || 'No headline yet'}>
           <Field label="Headline" hint={<>The biggest thing on the poster. 3–8 words read best. Put *stars* round a phrase to show it in {hlName}.</>}>
             <textarea className="tp-area" rows={3} value={post.headline} onChange={e => set({ headline: e.target.value })} placeholder="The big words" data-testid="headline" />
           </Field>
@@ -1529,7 +1552,7 @@ function Inspector({
 
       {/* 2. the picture, and only the settings for the one chosen */}
       <div data-sec="picture">
-        <Section title={post.layout === 'listing' ? 'Logo and screen' : 'Picture'} help={HELP[post.layout === 'listing' ? 'post:Logo and screen' : 'post:Picture']}>
+        <Section title={post.layout === 'listing' ? 'Logo and screen' : 'Picture'} help={HELP[post.layout === 'listing' ? 'post:Logo and screen' : 'post:Picture']} {...sectionOf(openPart, 'picture')} summary={picSum}>
           {post.layout === 'listing' ? (
             <ListingFields post={post} layout={layout} onUpload={onUpload} />
           ) : (
@@ -1632,7 +1655,12 @@ function Inspector({
 
       {/* 3. the format */}
       {fmt !== 'avatar' && (
-      <Section title={fmt === 'banner' ? 'Size' : 'Size and layout'} help={HELP[fmt === 'banner' ? 'post:Size' : 'post:Size and layout']}>
+      <Section
+        title={fmt === 'banner' ? 'Size' : 'Size and layout'}
+        help={HELP[fmt === 'banner' ? 'post:Size' : 'post:Size and layout']}
+        {...sectionOf(openPart, 'size')}
+        summary={`${CARD_SIZES[size].short}${fmt === 'post' ? ` · ${LAYOUT_OPTIONS.find(o => o.value === post.layout)?.label ?? ''}` : ''}`}
+      >
         <div className="row">
           <span className="label">Size</span>
           <Seg
@@ -1719,7 +1747,7 @@ function Inspector({
 
       {/* 4. extras: off or quiet by default */}
       {fmt !== 'avatar' && (
-      <Section title="Extras" help={HELP['post:Extras']} defaultOpen={false}>
+      <Section title="Extras" help={HELP['post:Extras']} {...sectionOf(openPart, 'extras')} summary={post.animated ? 'Moving' : 'Still'}>
         {fmt === 'post' && !labelUnderLogo(post) && (
           <Field label="Label above the headline" hint="Optional. A word or two in small capitals.">
             <input className="text" value={post.eyebrow} onChange={e => set({ eyebrow: e.target.value })} placeholder="e.g. Trading hours" data-testid="eyebrow" />
@@ -1779,7 +1807,7 @@ function Inspector({
       )}
 
       {fmt === 'post' && (
-      <Section title="Text for X" help={HELP['post:Text for X']} defaultOpen={false}>
+      <Section title="Text for X" help={HELP['post:Text for X']} {...sectionOf(openPart, 'xtext')} summary={post.text.trim() ? `${len} of ${X_LIMIT}` : 'Empty'}>
         <textarea className="tp-area" rows={4} value={post.text} placeholder="What the post says on X" onChange={e => set({ text: e.target.value })} data-testid="post-text" aria-label="Post text" />
         <div className="tp-count">
           <span className={`tp-meter${len > X_LIMIT ? ' over' : len > X_LIMIT - 20 ? ' near' : ''}`}>
@@ -1798,7 +1826,7 @@ function Inspector({
       </Section>
       )}
 
-      <Section title={single ? 'All posts' : 'Whole thread'} help={HELP[single ? 'post:All posts' : 'post:Whole thread']} defaultOpen={false}>
+      <Section title={single ? 'All posts' : 'Whole thread'} help={HELP[single ? 'post:All posts' : 'post:Whole thread']} {...sectionOf(openPart, 'all')}>
         <div className="tp-hint" style={{ marginTop: -4 }}>
           Set the usual look once: every post follows it unless you change that post.
         </div>

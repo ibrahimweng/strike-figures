@@ -2,6 +2,7 @@
    gallery; click the words or the picture on the card to change them in the
    panel; try another look; a few tips in a badge; a short tour that points
    at the real controls. */
+import { usePanel } from './panel';
 import { useMemo, useState } from 'react';
 import { presetSpec } from '../pattern/spec';
 import type { Advice } from './advice';
@@ -178,7 +179,8 @@ export function focusField(selector: string) {
   if (!el) return;
   const sec = el.closest('.section');
   if (sec?.classList.contains('closed')) (sec.querySelector('.title') as HTMLElement | null)?.click();
-  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  /* a section that was closed has no size until it opens: scroll once it has drawn */
+  requestAnimationFrame(() => requestAnimationFrame(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' })));
   const box = (el.closest('[data-sec]') as HTMLElement | null) ?? el;
   box.classList.add('tp-flash');
   setTimeout(() => box.classList.remove('tp-flash'), 1200);
@@ -190,6 +192,7 @@ export function CardEdit({ thread, post, index, layout, scale }: { thread: Threa
   /* a profile header has no line under its title, so it isn't offered there */
   const size = post.size ?? thread.size;
   const titleOnly = size === 'x-banner' || size === 'li-banner' || size === 'avatar';
+  const wordsOn = usePanel(s => s.open === 'words');
   const ghost = useMemo(() => (layout && !titleOnly && !post.sub.trim() ? ghostLine(thread, post, index, layout, scale) : null), [thread, post, index, layout, scale, titleOnly]);
   if (!layout) return null;
   const W = wordsRect(layout);
@@ -203,7 +206,7 @@ export function CardEdit({ thread, post, index, layout, scale }: { thread: Threa
   return (
     <>
       {W && (
-        <button className="tp-hot" style={box(W)} onClick={() => focusField('[data-testid=headline]')} data-testid="edit-words" aria-label="Change the headline">
+        <button className={`tp-hot${wordsOn ? ' on' : ''}`} style={box(W)} onClick={() => focusField('[data-testid=headline]')} data-testid="edit-words" aria-label="Change the headline">
           <span className="tp-hot-tag">Click to change the headline</span>
         </button>
       )}
@@ -255,7 +258,7 @@ const TOUR: { target: string; title: string; text: string }[] = [
   {
     target: '[data-sec=picture]',
     title: 'Picture',
-    text: 'Pick the picture: a drawing, your numbers as a chart, a screenshot, or the words alone.',
+    text: 'Click the picture on the card, or Picture here, to choose it: a drawing, your numbers as a chart, a screenshot, or the words alone.',
   },
   {
     target: '[data-testid=fig-move]',
