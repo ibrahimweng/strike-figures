@@ -12,7 +12,8 @@ import { countUp, drawChart, growth } from './chartDraw';
 import { canvasPng, encodeGif, encodeVideo, type FrameSource, svgImage } from '../anim/encode';
 import type { Scene } from '../model/types';
 import { cardScene, contentBox, drawnBox, facesOf, figureInLines, figureSvg, hasFigure, hasIcon, iconOnlySvg, postFigure, loopFrames, loopSeconds as motionSeconds, postScene, resolveFigure, withoutLabels } from './figure';
-import { coverRect, imageOf } from './images';
+import { ClipReader, clipTimeAt, encodeWithSound, MISSING_CLIP, type Clip } from './clips';
+import { clipFile, coverRect, imageOf } from './images';
 import { CARD_SIZES, CAP, posterScale, type CardLayout, type CardSpec, fitFigure, type FontSpec, GRID, layoutCard, type Measure, PALETTES, type Rect, type TextBlock, type PostGround } from './layout';
 import type { ChartKind } from './chart';
 import { CORNERS, type Corner, innerCorner } from './listing';
@@ -135,7 +136,8 @@ function roundRect(ctx: CanvasRenderingContext2D, r: Rect, radius: number) {
 /** The pictures a card needs, loaded: the logo, an uploaded screenshot or photo, and the still figure. */
 export interface CardAssets {
   logo: HTMLImageElement | null;
-  picture: HTMLImageElement | null;
+  /** the photo or screenshot: a picture, or a clip's frame while it moves */
+  picture: CanvasImageSource | null;
   /** the illustration as tone, when it is drawn in dots */
   figTone: ToneMap | null;
   /** its icon alone, crisp over the dots */
@@ -144,8 +146,8 @@ export interface CardAssets {
   tone: ToneMap | null;
   /** the Strike mark, from the logo files, for a diagram that shows Strike (the flow's hub): never redrawn */
   mark: HTMLImageElement | null;
-  /** the card layout's photo underneath */
-  backdrop: HTMLImageElement | null;
+  /** the card layout's photo underneath (a clip's frame while it moves) */
+  backdrop: CanvasImageSource | null;
   /** STRIKE under the mark (a listing) */
   wordmark?: HTMLImageElement | null;
   /** a listing's company logo, read for its dots */
@@ -200,7 +202,7 @@ export function drawPostPattern(ctx: CanvasRenderingContext2D, L: CardLayout, po
 }
 
 /** Whether the card itself moves (a moving pattern, a chart growing in), apart from its figure. */
-export const baseMoves = (post: Post) => post.animated && ((hasFigure(post) && post.figureStyle === 'dots') || post.visual === 'chart' || post.layout === 'hero' || (post.layout === 'quiet' && (post.visual === 'none' || post.visual === 'photo')) || (!!post.pattern && patternMoves(post.pattern)));
+export const baseMoves = (post: Post) => post.animated && ((hasFigure(post) && post.figureStyle === 'dots') || post.visual === 'chart' || post.layout === 'hero' || (post.layout === 'quiet' && (post.visual === 'none' || post.visual === 'photo')) || (!!post.pattern && patternMoves(post.pattern)) || clipsOf(post).length > 0);
 
 /** Everything on the card but the figure, in card pixels (scale the context first for other sizes). `t`: the moment in a moving card's loop; null for the still card. */
 export function drawBase(ctx: CanvasRenderingContext2D, L: CardLayout, post: Post, assets: CardAssets, t: number | null = null) {
@@ -678,13 +680,30 @@ export async function cardPng(thread: Thread, post: Post, index: number): Promis
   return canvasPng(canvas);
 }
 
+/** The clips a card shows, and where: on its picture (a photo, a screenshot, a listing's screen) and under a card layout's screenshot. */
+export function clipsOf(post: Post): { slot: 'picture' | 'backdrop'; clip: Clip }[] {
+  const out: { slot: 'picture' | 'backdrop'; clip: Clip }[] = [];
+  const pic = post.image?.clip;
+  if (pic && (post.visual === 'photo' || post.visual === 'screenshot' || (post.layout === 'listing' && (post.panels ?? true)))) out.push({ slot: 'picture', clip: pic });
+  const back = post.backdrop?.clip;
+  if (back && post.layout === 'card' && post.visual === 'screenshot') out.push({ slot: 'backdrop', clip: back });
+  return out;
+}
+
+/** The clip whose sound goes into the post's video: the picture's, else the one underneath; none when muted or silent. */
+export function soundOf(post: Post): Clip | null {
+  return clipsOf(post).find(c => c.clip.sound && !c.clip.muted)?.clip ?? null;
+}
+
 /** Whether a post moves at all when it's set to Animated. */
-export const canMove = (post: Post) => hasFigure(post) || post.visual === 'chart' || post.layout === 'hero' || post.layout === 'quiet' || (!!post.pattern && patternMoves(post.pattern));
+export const canMove = (post: Post) => hasFigure(post) || post.visual === 'chart' || post.layout === 'hero' || post.layout === 'quiet' || (!!post.pattern && patternMoves(post.pattern)) || clipsOf(post).length > 0;
 /** Whether a post downloads as video. */
 export const isMoving = (post: Post) => post.animated && canMove(post);
 
-/** Seconds in one loop of a moving card: the figure's loop when it has one, else the post's, the pattern's or six. */
+/** Seconds in one loop of a moving card: a clip's part when it has one, the figure's loop, else the post's, the pattern's or six. */
 export function loopOfPost(post: Post, ground: PostGround): number {
+  const clip = post.animated ? clipsOf(post)[0]?.clip : undefined;
+  if (clip) return Math.max(0.1, clip.end - clip.start);
   const sc = post.animated && hasFigure(post) ? postScene(post, ground, true) : null;
   if (sc) return motionSeconds(sc);
   return post.duration ?? (post.pattern && patternMoves(post.pattern) ? post.pattern.motion.seconds : 6);
@@ -701,7 +720,21 @@ export async function cardFrames(thread: Thread, post: Post, index: number, scal
   const sc = postScene(post, ground, true);
   const r = figureRect(L, post);
   const moving = baseMoves(post);
-  const frames = sc ? loopFrames(sc, fps) : moving ? Math.max(1, Math.round(loopOfPost(post, ground) * fps)) : 1;
+  const clips = post.animated ? clipsOf(post) : [];
+  const frames = clips.length ? Math.max(1, Math.round(loopOfPost(post, ground) * fps)) : sc ? loopFrames(sc, fps) : moving ? Math.max(1, Math.round(loopOfPost(post, ground) * fps)) : 1;
+  /* each clip read frame by frame from its file, exactly on the beat */
+  const readers: { slot: 'picture' | 'backdrop'; clip: Clip; reader: ClipReader }[] = [];
+  try {
+    for (const c of clips) {
+      const blob = await clipFile(c.clip);
+      if (!blob) throw new Error(MISSING_CLIP);
+      readers.push({ ...c, reader: await ClipReader.open(blob) });
+    }
+  } catch (e) {
+    readers.forEach(r => r.reader.close());
+    throw e;
+  }
+  const still = { picture: assets.picture, backdrop: assets.backdrop };
   let base: HTMLCanvasElement | null = null;
   if (!moving) {
     base = document.createElement('canvas');
@@ -716,8 +749,10 @@ export async function cardFrames(thread: Thread, post: Post, index: number, scal
     height: H,
     fps,
     frames,
+    close: () => readers.forEach(r => r.reader.close()),
     draw: async (i, ctx) => {
       ctx.setTransform(1, 0, 0, 1, 0, 0);
+      for (const r of readers) assets[r.slot] = (await r.reader.at(clipTimeAt(r.clip, i, fps))) ?? still[r.slot];
       if (base) ctx.drawImage(base, 0, 0);
       else {
         ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -738,14 +773,26 @@ export const GIF_SCALE = 0.5;
 export const GIF_FPS = 25;
 export const GIF_LIMIT = 15 * 1024 * 1024;
 
+/** A moving card as MP4 (WebM where MP4 can't be made), with its clip's sound unless muted. */
 export async function cardVideo(thread: Thread, post: Post, index: number, opts: { onProgress?: (done: number, total: number) => void; signal?: AbortSignal }) {
   const src = await cardFrames(thread, post, index, 1, FPS);
-  return encodeVideo(src, { ...opts, bitrate: 8_000_000 });
+  try {
+    const sound = soundOf(post);
+    const blob = sound ? await clipFile(sound) : null;
+    if (sound && blob) return await encodeWithSound(src, { blob, start: sound.start, end: sound.end }, { ...opts, bitrate: 8_000_000 });
+    return await encodeVideo(src, { ...opts, bitrate: 8_000_000 });
+  } finally {
+    src.close?.();
+  }
 }
 
 export async function cardGif(thread: Thread, post: Post, index: number, opts: { onProgress?: (done: number, total: number) => void; signal?: AbortSignal }) {
   const src = await cardFrames(thread, post, index, GIF_SCALE, GIF_FPS);
-  return encodeGif(src, opts);
+  try {
+    return await encodeGif(src, opts);
+  } finally {
+    src.close?.();
+  }
 }
 
 export const cardPixels = (thread: Thread, post: Post) => CARD_SIZES[sizeOfPost(thread, post)];

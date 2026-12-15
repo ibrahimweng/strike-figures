@@ -1,4 +1,4 @@
-/* Getting a picture out of a drop or a paste, whichever way it came:
+/* Getting a picture (or, on a post, a clip) out of a drop or a paste, whichever way it came:
    a file from Finder or AirDrop, a photo dragged out of Photos, a picture
    copied on an iPhone and pasted on the Mac, or one dragged off a web page
    (Drive, Slack, WhatsApp Web). A drop's contents can only be read while
@@ -9,7 +9,12 @@ import { pickPicture, pickVideo } from './pictureFile';
 
 export type Taken = { file: File } | { note: string };
 
-const VIDEO_NOTE = (name: string) => `${name} is a video. Clips come in the next update; for now, use a photo or a screenshot.`;
+const VIDEO_NOTE = (name: string) => `${name} is a video. Clips go on a post's photo or screenshot; here, use a still picture.`;
+
+/** Where clips are taken (a post's picture), a video counts as something to take. */
+export interface TakeOptions {
+  clips?: boolean;
+}
 
 function filesOf(dt: DataTransfer): File[] {
   const files = [...dt.files];
@@ -49,11 +54,11 @@ export function readDrop(dt: DataTransfer): Drop {
 }
 
 /** The picture in a drop, or a note saying why there isn't one; null when it held nothing to take. */
-export async function resolveDrop(d: Drop): Promise<Taken | null> {
+export async function resolveDrop(d: Drop, opts: TakeOptions = {}): Promise<Taken | null> {
   const f = pickPicture(d.files);
   if (f) return { file: f };
   const v = pickVideo(d.files);
-  if (v) return { note: VIDEO_NOTE(v.name) };
+  if (v) return opts.clips ? { file: v } : { note: VIDEO_NOTE(v.name) };
   if (d.files.length) return { note: `${d.files[0]!.name} isn't a picture. Use a photo (HEIC, JPG, PNG) or a screenshot.` };
   if (d.url) {
     try {
@@ -72,7 +77,7 @@ export async function resolveDrop(d: Drop): Promise<Taken | null> {
 }
 
 /** The picture in a paste. Pasting into a text field with text on the clipboard is left to the field. */
-export function readPaste(e: ClipboardEvent): Taken | null {
+export function readPaste(e: ClipboardEvent, opts: TakeOptions = {}): Taken | null {
   const dt = e.clipboardData;
   if (!dt) return null;
   const t = e.target as HTMLElement | null;
@@ -82,5 +87,5 @@ export function readPaste(e: ClipboardEvent): Taken | null {
   const f = pickPicture(files);
   if (f) return { file: f };
   const v = pickVideo(files);
-  return v ? { note: VIDEO_NOTE(v.name) } : null;
+  return v ? (opts.clips ? { file: v } : { note: VIDEO_NOTE(v.name) }) : null;
 }

@@ -100,7 +100,18 @@ Any way works: **choose a file**, **drop it** on the card, or **paste it** (⌘V
 
 Every picture is saved fresh: where and when a photo was taken, and on which phone, never stay in it. Pictures are kept up to 3200 px on their long side, sharp on any post even zoomed in.
 
-If dragging from the Photos app does nothing, copy the photo (⌘C) and paste it on the card (⌘V) instead. Videos (MP4, MOV) come in the next update.
+If dragging from the Photos app does nothing, copy the photo (⌘C) and paste it on the card (⌘V) instead.
+
+## Clips (MP4, MOV, moving GIFs)
+
+A post's photo or screenshot, a listing's screen, or the picture under a campaign card can be a clip: add an MP4, a MOV from an iPhone, or a moving GIF the same ways as a photo. The card loops it.
+
+- **Up to a minute.** A longer clip opens a window to choose the minute you want. Under **Picture**, drag the ends of the strip to loop a shorter part.
+- **Sound.** MP4 downloads carry the clip's sound; switch **Sound in the video** off for a silent one. GIFs never have sound. X and LinkedIn play videos muted until someone taps.
+- **Saved fresh.** Clips are kept at 1080p at most and 30 frames a second, upright, with no location, date or phone details.
+- **iPhone HEVC clips** open in Safari. In Chrome, export them from QuickTime Player (File → Export As → 1080p) first; the tool says so when it happens.
+- **Kept in the browser that added them.** On the calendar, teammates see the clip's first frame; the video downloads from the browser where it was added.
+- **Pro** shows a clip as its first frame for now.
 
 ## The content calendar
 

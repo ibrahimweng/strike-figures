@@ -15,11 +15,14 @@ import { IconCopy, IconDownload, IconPlus, IconTrash, IconUpload } from '../ui/i
 import { useLibraryThumb, useSceneThumb } from '../ui/thumbs';
 import { type Advice, adviseFor, suggestFigures } from './advice';
 import { cardScene, facesOf, figureName, figureSvg, hasFigure, loopFrames, loopSeconds, figureInLines, withIcon, hasIcon, resolveFigure } from './figure';
-import { ACCEPT, addImage, coverRect } from './images';
+import { ACCEPT_CLIPS, addImage, coverRect, type AddOptions } from './images';
+import { askPart, ClipControls, ClipPartDialog } from './ClipControls';
+import { isCancel } from './clips';
+import { attachPlayer, keepLooping, loopPhase, playerOf } from './clipPlayer';
 import { mayHoldPicture, readDrop, readPaste, resolveDrop } from './dropPaste';
 import { CARD_SIZES, type CardLayout, type CardSize, type Rect, isArticle, isAvatar, isBanner, layoutCard, PALETTES, type PostGround, SIZE_ORDER, sizeFamily } from './layout';
 import { Picker } from './Picker';
-import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, drawBase, ensureFonts, effectivePlace, figureRect, GHOST_KINDS, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, pictureBox, placeForBox, placeOf, specOf } from './render';
+import { baseMoves, canMove, cardAssets, cardGif, cardPng, cardVideo, clipsOf, drawBase, soundOf, ensureFonts, effectivePlace, figureRect, GHOST_KINDS, GIF_LIMIT, isMoving, layoutOf, loopOfPost, measure, paintCard, pictureBox, placeForBox, placeOf, specOf } from './render';
 import { type Corner, type Guides, MAX_K, MIN_K, scaleBox, snapMove, snapScale, spotBox, spotOf } from './place';
 import { importLogo, LogoError, logoFile, resetParts, togglePart } from '../engine/logo';
 import { cleanTicker, findLogos, forgetLogo, iconForTicker, isMine, logoFor, rememberLogo, SHARED, type SvgIcon } from '../coins/shelf';
@@ -115,6 +118,9 @@ const fileName = (thread: Thread, post: Post, index: number) => {
   const words = slug(post.headline || post.text);
   return thread.kind === 'posts' ? `strike-post${words ? `-${words}` : `-${index + 1}`}` : `strike-${index + 1}-of-${n}${words ? `-${words}` : ''}`;
 };
+
+/* a post's pictures take clips; a long one asks which minute to keep */
+const CLIP_INTAKE: AddOptions = { clips: true, pickPart: askPart };
 
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(bytes < 10 * 1024 * 1024 ? 1 : 0)} MB`;
 
@@ -275,19 +281,29 @@ export function CardView({
     off.width = Math.round(width * dpr);
     off.height = Math.round(height * dpr);
     if (baseMoving) {
-      /* a moving pattern or chart: the card is redrawn every frame (the figure, if any, plays over it) */
+      /* a moving pattern, chart or clip: the card is redrawn every frame (the figure, if any, plays over it) */
+      const clips = clipsOf(post).map(c => ({ ...c, player: playerOf(c.clip) }));
+      const stops = clips.map(c => attachPlayer(c.player));
       void cardAssets(L, post, scale * dpr).then(assets => {
         if (!live) return;
         c.width = off.width;
         c.height = off.height;
         const ctx = c.getContext('2d')!;
-        const seconds = Math.max(1, loopOfPost(post, ground));
+        const seconds = Math.max(clips.length ? 0.1 : 1, loopOfPost(post, ground));
         const t0 = performance.now();
+        const still = { picture: assets.picture, backdrop: assets.backdrop };
         const tick = (now: number) => {
+          /* a clip keeps time: anything else that moves follows it */
+          let phase: number | null = null;
+          for (const k of clips) {
+            const ok = keepLooping(k.player, k.clip);
+            assets[k.slot] = ok ? k.player.video : still[k.slot];
+            if (ok && phase === null) phase = loopPhase(k.player, k.clip);
+          }
           ctx.setTransform(1, 0, 0, 1, 0, 0);
           ctx.clearRect(0, 0, c.width, c.height);
           ctx.setTransform(scale * dpr, 0, 0, scale * dpr, 0, 0);
-          drawBase(ctx, L, post, assets, (((now - t0) / 1000 / seconds) % 1 + 1) % 1);
+          drawBase(ctx, L, post, assets, phase ?? (((now - t0) / 1000 / seconds) % 1 + 1) % 1);
           raf = requestAnimationFrame(tick);
         };
         raf = requestAnimationFrame(tick);
@@ -295,6 +311,7 @@ export function CardView({
       return () => {
         live = false;
         cancelAnimationFrame(raf);
+        stops.forEach(stop => stop());
       };
     }
     /* everything loads first, then the card is drawn in one go, so it never flickers */
@@ -603,6 +620,7 @@ function ListingFields({ post, layout, onUpload }: { post: Post; layout: CardLay
           </button>
           {post.image && (
             <>
+              {post.image.clip && <ClipControls image={post.image} onChange={image => set({ image })} />}
               <SliderRow label="Zoom" value={post.image.zoom} min={1} max={3} step={0.05} places={2} unit="×" onChange={v => set({ image: { ...post.image!, zoom: v } })} title="Zoom in on the chart" />
               <div className="tp-hint">It fills its panel from the side by the cross. Drag it on the card to show the part that matters.</div>
               <button className="tp-link" onClick={() => set({ image: null })}>
@@ -706,7 +724,7 @@ function Stage({ thread, post, index, layout, onLayout, onFile, onNote, children
       onDrop={e => {
         e.preventDefault();
         setOver(false);
-        void resolveDrop(readDrop(e.dataTransfer)).then(r => r && ('file' in r ? onFile(r.file) : onNote(r.note)));
+        void resolveDrop(readDrop(e.dataTransfer), { clips: true }).then(r => r && ('file' in r ? onFile(r.file) : onNote(r.note)));
       }}
     >
       <div className="tp-shadow">
@@ -1604,8 +1622,8 @@ function Inspector({
               <button className="tp-upload" onClick={onUpload} data-testid="upload">
                 <IconUpload />
                 <span>
-                  <strong>{post.image ? 'Replace' : shot ? 'Add a screenshot' : 'Add a photo'}</strong>
-                  <span className="tp-faint">{post.image ? post.image.name : 'Choose a file, drop it on the card, or paste it'}</span>
+                  <strong>{post.image ? 'Replace' : shot ? 'Add a screenshot or clip' : 'Add a photo or clip'}</strong>
+                  <span className="tp-faint">{post.image ? post.image.name : 'Choose a file, drop it on the card, or paste it. Clips: MP4, MOV, moving GIF'}</span>
                 </span>
               </button>
               {shot && POSTER_SYSTEM.includes(post.layout) && (
@@ -1623,6 +1641,7 @@ function Inspector({
               )}
               {post.image && (
                 <>
+                  {post.image.clip && <ClipControls image={post.image} onChange={image => set({ image })} />}
                   <SliderRow label="Zoom" value={post.image.zoom} min={1} max={3} step={0.05} places={2} unit="×" onChange={v => set({ image: { ...post.image!, zoom: v } })} title="Zoom in on the part that matters" />
                   <div className="tp-hint">
                     {shot ? 'The screenshot fills the card edge to edge, at its own colors. Drag it on the card to show the part that matters.' : 'The photo fills the card, toned so the words read. Drag it on the card to choose what shows.'}
@@ -1641,6 +1660,7 @@ function Inspector({
                       <span className="tp-faint">{post.backdrop ? post.backdrop.name : 'It fills the lower left, under the card, with a quiet dot screen over it'}</span>
                     </span>
                   </button>
+                  {post.backdrop?.clip && <ClipControls image={post.backdrop} onChange={backdrop => set({ backdrop })} what="clip underneath" />}
                   {post.backdrop && (
                     <button className="tp-link" onClick={() => set({ backdrop: null })}>
                       Remove the photo
@@ -1776,7 +1796,7 @@ function Inspector({
                 onChange={v => set({ animated: v === 'on' })}
               />
             </div>
-            {post.animated && <SliderRow label="Loop" value={post.duration ?? (hasFigure(post) ? own : loopOfPost(post, ground))} min={2} max={20} step={1} places={0} unit="s" onChange={v => set({ duration: v })} title="How long one loop lasts" />}
+            {post.animated && !clipsOf(post).length && <SliderRow label="Loop" value={post.duration ?? (hasFigure(post) ? own : loopOfPost(post, ground))} min={2} max={20} step={1} places={0} unit="s" onChange={v => set({ duration: v })} title="How long one loop lasts" />}
           </>
         )}
         {fmt === 'post' && (
@@ -2031,17 +2051,21 @@ export function ThreadTool() {
         return;
       }
       try {
-        const image = await addImage(f, text => setStatus({ text, tone: 'busy' }));
+        const image = await addImage(f, text => setStatus({ text, tone: 'busy' }), CLIP_INTAKE);
         useThread.getState().updatePost(p.id, {
           /* a listing shows its screen from the top, on the side by the cross */
           image: p.layout === 'listing' ? { ...image, fx: 0, fy: 0 } : image,
           visual: p.visual === 'photo' && p.layout !== 'listing' ? 'photo' : 'screenshot',
+          /* a clip moves: the card plays it and downloads as a video */
+          ...(image.clip ? { animated: true } : {}),
         });
+        const what = image.name.startsWith('Pasted') ? `the ${image.name.slice(7).toLowerCase()}` : image.name;
         setStatus({
-          text: `Added ${image.name === 'Pasted picture' ? 'the pasted picture' : image.name}. Drag it on the card to choose what shows.`,
+          text: image.clip ? `Added ${what}. It loops on the card; choose the part under Picture.` : `Added ${what}. Drag it on the card to choose what shows.`,
           tone: 'ok',
         });
       } catch (e) {
+        if (isCancel(e)) return setStatus({ text: 'Nothing was added.', tone: 'ok' });
         setStatus({
           text: e instanceof Error ? e.message : String(e),
           tone: 'warn',
@@ -2055,7 +2079,7 @@ export function ThreadTool() {
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
       if (useThread.getState().mode === 'pro') return;
-      const r = readPaste(e);
+      const r = readPaste(e, { clips: true });
       if (!r) return;
       e.preventDefault();
       if ('file' in r) void takeFile(r.file);
@@ -2144,7 +2168,7 @@ export function ThreadTool() {
           tone: 'warn',
         };
       return {
-        text: `Downloaded ${name}.mp4 (${mb(blob.size)}). Attach it to your post.${note ? ` ${note}` : ''}`,
+        text: `Downloaded ${name}.mp4 (${mb(blob.size)}).${soundOf(post) && !note ? " It carries the clip's sound." : ''} Attach it to your post.${note ? ` ${note}` : ''}`,
         tone: note ? 'warn' : 'ok',
       };
     });
@@ -2184,10 +2208,11 @@ export function ThreadTool() {
   const uploadBackdrop = () => backInput.current?.click();
   const takeBackdrop = async (f: File) => {
     try {
-      const backdrop = await addImage(f, text => setStatus({ text, tone: 'busy' }));
-      useThread.getState().updatePost(post.id, { backdrop });
-      setStatus({ text: `Added ${backdrop.name === 'Pasted picture' ? 'the pasted photo' : backdrop.name} under the card.`, tone: 'ok' });
+      const backdrop = await addImage(f, text => setStatus({ text, tone: 'busy' }), CLIP_INTAKE);
+      useThread.getState().updatePost(post.id, { backdrop, ...(backdrop.clip ? { animated: true } : {}) });
+      setStatus({ text: `Added ${backdrop.name.startsWith('Pasted') ? `the ${backdrop.name.slice(7).toLowerCase()}` : backdrop.name} under the card.`, tone: 'ok' });
     } catch (e) {
+      if (isCancel(e)) return setStatus({ text: 'Nothing was added.', tone: 'ok' });
       setStatus({ text: e instanceof Error ? e.message : String(e), tone: 'warn' });
     }
   };
@@ -2317,7 +2342,7 @@ export function ThreadTool() {
       <input
         ref={backInput}
         type="file"
-        accept={ACCEPT}
+        accept={ACCEPT_CLIPS}
         hidden
         data-testid="backdrop-file"
         onChange={e => {
@@ -2327,10 +2352,11 @@ export function ThreadTool() {
         }}
       />
       {guideSeen && <Tour />}
+      <ClipPartDialog />
       <input
         ref={fileInput}
         type="file"
-        accept={ACCEPT}
+        accept={ACCEPT_CLIPS}
         hidden
         data-testid="file"
         onChange={e => {

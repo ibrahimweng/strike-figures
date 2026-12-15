@@ -15,6 +15,8 @@ export interface FrameSource {
   frames: number;
   /** draw frame i onto ctx (already sized width×height, cleared) */
   draw: (i: number, ctx: CanvasRenderingContext2D) => Promise<void> | void;
+  /** let go of what drawing needed (a clip's decoder), once encoding is over */
+  close?: () => void;
 }
 
 export interface EncodeOptions {
@@ -170,7 +172,7 @@ function canvas2d(width: number, height: number, settings: CanvasRenderingContex
 
 /** Draw frame i on the cleared canvas. If the canvas is wider or taller than the source (video rounds
     odd sides up), the last column and row are repeated into the spare pixels rather than left black. */
-async function paint(src: FrameSource, i: number, ctx: CanvasRenderingContext2D) {
+export async function paint(src: FrameSource, i: number, ctx: CanvasRenderingContext2D) {
   const { width: W, height: H } = ctx.canvas;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, W, H);

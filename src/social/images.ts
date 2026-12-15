@@ -6,8 +6,9 @@
 import soilUrl from './samples/soil.jpg?url';
 import terminalUrl from './samples/terminal.jpg?url';
 import towerUrl from './samples/tower.jpg?url';
+import { canReadGif, cancelled, firstPart, gifClip, makeClip, MAX_CLIP, probeClip, stillOf, type Clip, type ClipProbe, type MadeClip } from './clips';
 import { openHeif } from './heic';
-import { looksLikePicture, looksLikeVideo, sniff, type PictureKind } from './pictureFile';
+import { gifTiming, looksLikePicture, looksLikeVideo, sniff, type PictureKind } from './pictureFile';
 
 export interface PostImage {
   id: string;
@@ -21,6 +22,8 @@ export interface PostImage {
   /** the point that stays in view when zoomed, 0–1 across and down */
   fx: number;
   fy: number;
+  /** a video or a moving GIF that loops here; the picture itself is its still */
+  clip?: Clip;
 }
 
 /* Sample pictures from the brand kit (the brand book's terminal poster), so the gallery can show each design finished. Never saved into a post. */
@@ -93,6 +96,8 @@ async function get(id: string): Promise<Blob | null> {
 }
 
 const uid = () => `img-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+/* clip files are kept apart from pictures: they stay in the browser that took them in */
+const clipUid = () => `clip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
 function decode(blob: Blob): Promise<HTMLImageElement> {
   const url = URL.createObjectURL(blob);
@@ -110,6 +115,8 @@ function decode(blob: Blob): Promise<HTMLImageElement> {
 
 /** What the file pickers offer. Extensions too: some systems give iPhone photos no type. */
 export const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif,image/avif,image/heic,image/heif,.heic,.heif,.avif,.png,.jpg,.jpeg,.webp,.gif';
+/** A post's pickers take clips too. */
+export const ACCEPT_CLIPS = `${ACCEPT},video/mp4,video/quicktime,video/webm,.mp4,.m4v,.mov,.webm`;
 
 const toBlob = (c: HTMLCanvasElement, type: string, quality?: number) =>
   new Promise<Blob>((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error("The picture couldn't be saved."))), type, quality));
@@ -147,14 +154,32 @@ async function redraw(img: HTMLImageElement, kind: PictureKind): Promise<{ blob:
   return { blob, w: c.width, h: c.height };
 }
 
+export interface AddOptions {
+  /** take videos and moving GIFs as clips (a post's picture); elsewhere a video is refused and a GIF kept still */
+  clips?: boolean;
+  /** what to say when a video is refused */
+  noClip?: string;
+  /** a clip longer than a minute: the part to keep, chosen by the person; null cancels */
+  pickPart?: (ask: { file: File; name: string; probe: ClipProbe }) => Promise<{ start: number; end: number } | null>;
+  signal?: AbortSignal;
+}
+
+const shownName = (file: File, fallback: string) => (!file.name || /^image\.(png|tiff?)$/i.test(file.name) ? fallback : file.name);
+
 /** Keep a picture someone chose, dropped or pasted: opened (iPhone HEIC too), cleaned of
- *  its details, scaled down if huge, stored, and described for the post. `onStep` hears
- *  about slow steps, to show while they run. */
-export async function addImage(file: File, onStep?: (text: string) => void): Promise<PostImage> {
+ *  its details, scaled down if huge, stored, and described for the post. A video or a moving
+ *  GIF becomes a clip where `opts.clips` allows. `onStep` hears about slow steps, to show while they run. */
+export async function addImage(file: File, onStep?: (text: string) => void, opts: AddOptions = {}): Promise<PostImage> {
   const name = file.name || 'the picture';
   const kind = sniff(new Uint8Array(await file.slice(0, 64).arrayBuffer()));
-  if (kind === 'video' || (kind === 'unknown' && looksLikeVideo(file)))
-    throw new Error(`${name} is a video. Clips come in the next update; for now, use a photo or a screenshot.`);
+  if (kind === 'video' || (kind === 'unknown' && looksLikeVideo(file))) {
+    if (!opts.clips) throw new Error(opts.noClip ?? `${name} is a video. Clips go on a post's photo or screenshot; here, use a still picture.`);
+    return addClip(file, name, 'video', onStep, opts);
+  }
+  if (kind === 'gif' && opts.clips && canReadGif()) {
+    const timing = gifTiming(new Uint8Array(await file.arrayBuffer()));
+    if (timing && timing.frames > 1) return addClip(file, name, 'gif', onStep, opts);
+  }
   if (kind === 'unknown' && !looksLikePicture(file)) throw new Error(`${name} isn't a picture. Use a photo (HEIC, JPG, PNG) or a screenshot.`);
   let blob: Blob;
   let w: number;
@@ -180,7 +205,52 @@ export async function addImage(file: File, onStep?: (text: string) => void): Pro
   const id = uid();
   await put(id, blob);
   loaded.set(id, decode(blob));
-  return { id, w, h, name: !file.name || /^image\.(png|tiff?)$/i.test(file.name) ? 'Pasted picture' : file.name, zoom: 1, fx: 0.5, fy: 0.5 };
+  return { id, w, h, name: shownName(file, 'Pasted picture'), zoom: 1, fx: 0.5, fy: 0.5 };
+}
+
+/** A video or a moving GIF taken in as a clip: cut (asking which part when it runs past a minute), made into the clip kept here, with its first frame as the picture. */
+async function addClip(file: File, name: string, from: 'video' | 'gif', onStep: ((text: string) => void) | undefined, opts: AddOptions): Promise<PostImage> {
+  const pct = (k: number) => `${Math.round(k * 100)}%`;
+  let made: MadeClip;
+  if (from === 'gif') {
+    onStep?.(`Preparing the moving GIF ${name}…`);
+    made = await gifClip(file, name, k => onStep?.(`Preparing the moving GIF ${name}… ${pct(k)}`), opts.signal);
+  } else {
+    onStep?.(`Opening the clip ${name}…`);
+    const probe = await probeClip(file, name);
+    let part = firstPart(probe.first, probe.length);
+    if (probe.length > MAX_CLIP + 0.05 && opts.pickPart) {
+      const chosen = await opts.pickPart({ file, name, probe });
+      if (!chosen) throw cancelled();
+      part = chosen;
+    }
+    onStep?.(`Preparing the clip ${name}…`);
+    made = await makeClip(file, name, probe, part, k => onStep?.(`Preparing the clip ${name}… ${pct(k)}`), opts.signal);
+  }
+  const still = await stillOf(made.blob, 0);
+  const file_ = clipUid();
+  const id = uid();
+  await put(file_, made.blob);
+  await put(id, still.blob);
+  loaded.set(id, decode(still.blob));
+  const clip: Clip = { file: file_, length: made.length, start: 0, end: made.length, sound: made.sound, muted: false, from };
+  return { id, w: still.w, h: still.h, name: shownName(file, from === 'gif' ? 'Pasted GIF' : 'Pasted clip'), zoom: 1, fx: 0.5, fy: 0.5, clip };
+}
+
+/** A clip's file, if this browser has it. */
+export const clipFile = (clip: Pick<Clip, 'file'>) => get(clip.file);
+
+/** A new still for a clip whose loop now starts elsewhere: the picture's id changes, the rest stays. */
+export async function restill(im: PostImage): Promise<PostImage> {
+  const c = im.clip;
+  if (!c) return im;
+  const blob = await get(c.file);
+  if (!blob) return im;
+  const still = await stillOf(blob, c.start);
+  const id = uid();
+  await put(id, still.blob);
+  loaded.set(id, decode(still.blob));
+  return { ...im, id, w: still.w, h: still.h };
 }
 
 const loaded = new Map<string, Promise<HTMLImageElement>>();

@@ -54,8 +54,54 @@ export function pickPicture<F extends { type: string; name: string }>(files: Ite
   return all.find(f => !/^image\.(png|tiff?)$/i.test(f.name)) ?? all[0] ?? null;
 }
 
-/** A first video among dropped or pasted files, to say clips aren't taken yet. */
+/** A first video among dropped or pasted files. */
 export const pickVideo = <F extends { type: string; name: string }>(files: Iterable<F>): F | null => [...files].find(looksLikeVideo) ?? null;
+
+/** A browser shows a GIF frame of 10 ms or less for 100 ms (old GIFs say 0 and mean "as fast as you can"). */
+export const gifDelay = (ms: number) => (ms <= 10 ? 100 : ms);
+
+/** How many frames a GIF holds and how long one pass lasts, in ms, read from its blocks without
+ *  decoding a pixel; null when it isn't a GIF. A GIF cut short counts the frames it got to. */
+export function gifTiming(b: Uint8Array): { frames: number; ms: number } | null {
+  if (b.length < 13 || !/^GIF8[79]a$/.test(ascii(b, 0, 6))) return null;
+  const table = (flags: number) => (flags & 0x80 ? 3 * (1 << ((flags & 7) + 1)) : 0);
+  /* data sub-blocks: a length byte, that many bytes, until a zero */
+  const skip = (at: number) => {
+    while (at < b.length) {
+      const n = b[at++]!;
+      if (n === 0) break;
+      at += n;
+    }
+    return at;
+  };
+  let at = 13 + table(b[10]!);
+  let frames = 0;
+  let ms = 0;
+  let delay = 0;
+  while (at < b.length) {
+    const block = b[at++];
+    if (block === 0x3b) break;
+    if (block === 0x21) {
+      const label = b[at++];
+      /* the graphic control block carries the next frame's delay, in hundredths of a second */
+      if (label === 0xf9 && b[at] === 4 && at + 4 < b.length) delay = (b[at + 2]! | (b[at + 3]! << 8)) * 10;
+      at = skip(at);
+      continue;
+    }
+    if (block === 0x2c) {
+      if (at + 9 > b.length) break;
+      at += 9 + table(b[at + 8]!);
+      /* the LZW code size, then the picture's data */
+      at = skip(at + 1);
+      frames++;
+      ms += gifDelay(delay);
+      delay = 0;
+      continue;
+    }
+    break;
+  }
+  return frames ? { frames, ms } : null;
+}
 
 /* ---- the colour space of a HEIF photo ----
    iPhones shoot in Display P3. The decoder hands back the numbers as they are,
