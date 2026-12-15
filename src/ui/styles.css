@@ -6517,3 +6517,239 @@ a.sk-code {
   background: var(--panel);
   object-fit: contain;
 }
+
+/* ---------- plan from a meeting ---------- */
+.cal-side-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.meet-over {
+  position: absolute;
+  inset: 8px;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px dashed var(--accent);
+  border-radius: var(--r);
+  background: rgba(12, 12, 12, 0.88);
+  pointer-events: none;
+  font-size: 15px;
+}
+.meet-over span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cal-modal.meet-modal.wide {
+  width: min(1020px, calc(100vw - 32px));
+}
+.meet-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 120px;
+  border: 1px dashed var(--line-2);
+  border-radius: var(--r);
+  background: var(--field);
+  font-size: 13px;
+  transition: border-color var(--t-fast) var(--ease-ui), background var(--t-fast) var(--ease-ui);
+}
+.meet-drop.over {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.meet-drop .btn {
+  margin-top: 4px;
+  background: var(--raised);
+}
+.meet-drop .btn:hover {
+  background: var(--hover);
+}
+.meet-reading {
+  color: var(--muted);
+}
+.meet-error {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--r-sm);
+  background: rgba(248, 113, 113, 0.1);
+  color: #fca5a5;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.meet-or {
+  margin-bottom: -6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.cal-paste-box.meet-paste {
+  height: 90px;
+  font-family: var(--sans);
+}
+.meet-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.meet-head h3 {
+  font-size: 17px;
+}
+.meet-when {
+  font-size: 12px;
+}
+.meet-day {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--muted);
+}
+.meet-day .text {
+  width: 150px;
+}
+.meet-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.meet-bar > span:first-child {
+  color: var(--text);
+}
+.meet-select,
+.meet-spread {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.meet-spread {
+  margin-left: auto;
+}
+.meet-spread .text {
+  width: auto;
+  height: 26px;
+  font-size: 12px;
+}
+.meet-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 160px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  overflow: auto;
+}
+.meet-row {
+  flex: none;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 150px auto 120px;
+  align-items: start;
+  gap: 12px;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+  opacity: 0.62;
+  transition: opacity var(--t-fast) var(--ease-ui);
+}
+.meet-row:first-child {
+  border-top: 0;
+}
+.meet-row.on {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.015);
+}
+.meet-row:hover {
+  opacity: 1;
+}
+.meet-row > input[type='checkbox'] {
+  margin-top: 8px;
+  accent-color: var(--accent);
+}
+.meet-what {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.meet-name.text {
+  font-weight: 500;
+}
+.meet-said {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.meet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.meet-from,
+.meet-why {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  background: var(--raised);
+  color: var(--muted);
+}
+.meet-from {
+  color: var(--text);
+}
+.meet-why {
+  background: var(--accent-soft);
+  color: var(--accent-hi);
+}
+.meet-why.off {
+  background: var(--raised);
+  color: var(--faint);
+}
+.meet-when-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.meet-when-cell .text {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  color-scheme: dark;
+}
+.meet-later {
+  font-size: 11px;
+  line-height: 1.4;
+}
+.meet-row .cal-nettoggles {
+  padding-top: 1px;
+}
+.meet-shelf.text {
+  height: 28px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+.meet-gap {
+  flex: 1;
+}
+@media (max-width: 760px) {
+  .meet-row {
+    grid-template-columns: 18px minmax(0, 1fr);
+  }
+  .meet-row > :nth-child(n + 3) {
+    grid-column: 2;
+  }
+  .meet-spread {
+    margin-left: 0;
+  }
+}

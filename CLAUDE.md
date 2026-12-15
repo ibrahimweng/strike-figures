@@ -47,6 +47,7 @@ The tool follows the interface patterns in `skill/source/rules/layout-ui.md`; ke
 - A calendar post's design is edited in the post editor through `useThread.planEdit`: this browser's own posts wait in `planEdit.saved`, are what gets saved to localStorage, and come back on `closePlan`. Never let a calendar design reach the user's own lists, Recent or Pro.
 - `src/plan/designs.ts` saves the open design (pictures first, via `sharePictures`) and a new preview each time; the server drops the preview it replaces.
 - Stage marks are shapes in the interface grays; red only for a day that passed unposted. The calendar's green action is **New post** in the top bar.
+- Plan from a meeting: no AI in the tool, ever (no model API calls); Gemini's notes are read by rules. `src/plan/meeting.ts` is pure and tested (sections by heading, dates relative to the meeting's own date, network, design shelf, what gets ticked); `src/plan/meetingRead.ts` turns files and the clipboard into blocks in the browser (fflate for .docx, pdfjs-dist loaded only when a PDF comes in) and sends nothing anywhere. The notes aren't stored; each post keeps its line in `notes`, and its suggested shelf in `meta.shelf`, which `pickDesignFor` opens the gallery on.
 
 ## Sign-in and the team's data
 - The Skill page is the only public part. Everything else is behind sign-in (`src/auth`, `server/auth.ts`). Only the owners (`ALLOWED_EMAILS`, in Vercel) and the people on the Team page (`server/team.ts`, the `team` table) get in, checked on every request.

@@ -125,6 +125,18 @@ A post's photo or screenshot, a listing's screen, or the picture under a campaig
 - **From the editor:** **Schedule** (under the card) puts the design you're making on the calendar, on a day or as an idea.
 - Two people changing the same post: the later change goes on top, and an open calendar picks up others' changes within 15 seconds.
 
+### Plan from a meeting
+
+After a Google Meet, Gemini writes notes in a Google Doc. Those notes can become the calendar's plan, with no AI in the tool: the notes are read in the browser, by their headings, and never sent anywhere.
+
+1. Get the notes in, one of three ways: drop the file anywhere on the calendar (in the Google Doc, **File → Download → Microsoft Word (.docx)**, or PDF), or click **From a meeting**, or copy the whole doc (⌘A, ⌘C) and paste it on the calendar (⌘V).
+2. A list opens with one post per point under **Details**, per decision, and per **Suggested next step**. Each has the day the meeting named ("on Thursday", "December 21", "next Tuesday", read from the meeting's own date), a time if one was said, X and/or LinkedIn, and a kind of design (numbers → Data, listings and tickers → Listings, events → Images).
+3. Ticked: news with a date, a launch, a listing, a partner, an event or numbers. Not ticked: points that sound internal (hiring, budget, the database) and next steps (they're usually to-dos). Tick, untick, rename, change the day, network or design.
+4. Posts with no day are spread over the next 1, 2 or 4 weeks, one per weekday on the emptiest days, or kept as ideas.
+5. **Add to the calendar.** Each post keeps the line it came from in its notes; **Make the design** opens the gallery on the kind of design it suggested. **Undo** takes them all off again.
+
+Use the notes, not the transcript: a transcript is people talking, with no headings to go by, and the tool says so. Old Word files (.doc), Pages and pictures aren't read; save as .docx or PDF, or copy and paste.
+
 ## Pro: a design as layers
 
 For designers who want every detail: under the card in the post editor, **Open in Pro** turns the design into layers on a free canvas, with the same look (the logo, each block of words, the chart with its numbers, the illustration, the screenshot, the panel; the rest stays as a locked background). The quick version stays as it was: **Back to the quick editor** returns to it, and the post's button then reads **Carry on in Pro**. Pro designs show in the gallery under **Recent → Pro**.

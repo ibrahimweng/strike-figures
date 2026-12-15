@@ -129,3 +129,31 @@ function ScheduleDialog({ onClose }: { onClose: () => void }) {
     </div>
   );
 }
+
+export const NET_LABEL: Record<Network, string> = { x: 'X', linkedin: 'LinkedIn' };
+
+/** Which networks a post goes out on: at least one. */
+export function NetToggles({ value, onChange }: { value: Network[]; onChange: (v: Network[]) => void }) {
+  return (
+    <div className="cal-nettoggles" role="group" aria-label="Where it goes">
+      {(['x', 'linkedin'] as Network[]).map(n => {
+        const on = value.includes(n);
+        return (
+          <button
+            key={n}
+            className={`chip${on ? ' on' : ''}`}
+            aria-pressed={on}
+            onClick={() => {
+              const next = on ? value.filter(x => x !== n) : [...value, n];
+              if (next.length) onChange(next);
+            }}
+            title={on && value.length === 1 ? 'A post goes out on at least one' : undefined}
+            data-testid={`cal-net-${n}`}
+          >
+            {NET_LABEL[n]}
+          </button>
+        );
+      })}
+    </div>
+  );
+}

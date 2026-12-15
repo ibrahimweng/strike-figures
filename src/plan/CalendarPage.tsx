@@ -16,11 +16,12 @@ import type { Thread } from '../social/types';
 import { type Network, type PlanItem, planApi } from './api';
 import { addDays, addMonths, type Day, longDay, monthGrid, monthName, parseDay, parseTime, shortDay, showTime, weekOf, weekdayName, whenLabel } from './dates';
 import { designAt, designOf, editDesign, NETWORK_SIZES, pickDesignFor, sizeOn } from './designs';
+import { dragsFiles, MeetingDialog, pasteMeeting, useMeeting } from './MeetingImport';
 import { parsePasted } from './paste';
+import { NET_LABEL, NetToggles } from './PlanBits';
 import { byTime, onDay, STAGE_LABEL, type Stage, stageOf, usePlan, usePlanToday, type View, watchPlan } from './store';
 
 const DRAG = 'application/x-strike-plan';
-const NET_LABEL: Record<Network, string> = { x: 'X', linkedin: 'LinkedIn' };
 const NET_SHORT: Record<Network, string> = { x: 'X', linkedin: 'in' };
 const LIMIT: Record<Network, number> = { x: 280, linkedin: 3000 };
 
@@ -93,14 +94,53 @@ export function CalendarPage() {
   const status = usePlan(s => s.status);
   const view = usePlan(s => s.view);
   const openId = usePlan(s => s.openId);
+  const [fileOver, setFileOver] = useState(false);
   useEffect(() => {
     if (usePlan.getState().status !== 'ready') void usePlan.getState().load();
     else void usePlan.getState().refresh();
     watchPlan(true);
     return () => watchPlan(false);
   }, []);
+  /* Meeting notes pasted anywhere on the page (not into a box) open the meeting window. */
+  useEffect(() => {
+    const paste = (e: ClipboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (useMeeting.getState().stage !== 'closed' || usePlan.getState().status !== 'ready') return;
+      if (pasteMeeting(e.clipboardData)) e.preventDefault();
+    };
+    document.addEventListener('paste', paste);
+    return () => document.removeEventListener('paste', paste);
+  }, []);
+  /* A file dropped anywhere on the calendar is read as a meeting's notes. */
+  const fileDrop = {
+    onDragOver: (e: DragEvent) => {
+      if (!dragsFiles(e)) return;
+      /* never let the browser open a dropped file in place of the tool */
+      e.preventDefault();
+      if (useMeeting.getState().stage !== 'closed' || usePlan.getState().status !== 'ready') {
+        e.dataTransfer.dropEffect = 'none';
+        return;
+      }
+      e.dataTransfer.dropEffect = 'copy';
+      setFileOver(true);
+    },
+    onDragLeave: (e: DragEvent) => {
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFileOver(false);
+    },
+    onDrop: (e: DragEvent) => {
+      setFileOver(false);
+      if (!dragsFiles(e)) return;
+      e.preventDefault();
+      if (useMeeting.getState().stage !== 'closed') return;
+      const f = e.dataTransfer.files[0];
+      if (!f || usePlan.getState().status !== 'ready') return;
+      useMeeting.getState().open();
+      void useMeeting.getState().takeFile(f);
+    },
+  };
   return (
-    <div className={`cal${openId ? ' with-panel' : ''}`} data-testid="calendar">
+    <div className={`cal${openId ? ' with-panel' : ''}`} {...fileDrop} data-testid="calendar">
       <Side />
       <main className="cal-main">
         <Toolbar />
@@ -112,6 +152,13 @@ export function CalendarPage() {
       </main>
       {openId && <ItemPanel key={openId} id={openId} />}
       <NoteBar />
+      <MeetingDialog />
+      {fileOver && (
+        <div className="meet-over" data-testid="meet-over">
+          <b>Drop the meeting’s notes</b>
+          <span>Each point becomes a post idea, on the day the meeting named</span>
+        </div>
+      )}
     </div>
   );
 }
@@ -283,14 +330,19 @@ function Side() {
             const raw = e.clipboardData.getData('text/plain');
             if (raw.includes('\n')) {
               e.preventDefault();
-              setPasting(raw);
+              if (!pasteMeeting(e.clipboardData)) setPasting(raw);
             }
           }}
           data-testid="cal-idea-input"
         />
-        <button className="btn small cal-paste" disabled={status !== 'ready'} onClick={() => setPasting('')} data-testid="cal-paste-many">
-          Paste many at once
-        </button>
+        <div className="cal-side-btns">
+          <button className="btn small cal-paste" disabled={status !== 'ready'} onClick={() => setPasting('')} data-testid="cal-paste-many">
+            Paste many at once
+          </button>
+          <button className="btn small cal-paste" disabled={status !== 'ready'} onClick={() => useMeeting.getState().open()} data-testid="cal-from-meeting">
+            From a meeting
+          </button>
+        </div>
         <div className="cal-idea-list">
           {ideas.map(i => (
             <IdeaCard key={i.id} item={i} today={today} />
@@ -610,31 +662,6 @@ function QuickAdd({ day, onDone }: { day: Day; onDone: () => void }) {
           Add
         </button>
       </div>
-    </div>
-  );
-}
-
-function NetToggles({ value, onChange }: { value: Network[]; onChange: (v: Network[]) => void }) {
-  return (
-    <div className="cal-nettoggles" role="group" aria-label="Where it goes">
-      {(['x', 'linkedin'] as Network[]).map(n => {
-        const on = value.includes(n);
-        return (
-          <button
-            key={n}
-            className={`chip${on ? ' on' : ''}`}
-            aria-pressed={on}
-            onClick={() => {
-              const next = on ? value.filter(x => x !== n) : [...value, n];
-              if (next.length) onChange(next);
-            }}
-            title={on && value.length === 1 ? 'A post goes out on at least one' : undefined}
-            data-testid={`cal-net-${n}`}
-          >
-            {NET_LABEL[n]}
-          </button>
-        );
-      })}
     </div>
   );
 }

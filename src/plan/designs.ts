@@ -31,7 +31,8 @@ export const textOfDesign = (t: Thread) => (t.kind === 'thread' ? threadText(t) 
 /** Pick a design for an entry: the gallery opens, and what's picked there becomes the entry's design. */
 export function pickDesignFor(item: PlanItem) {
   useGallery.getState().setPlanFor({ id: item.id, title: item.title, day: item.day });
-  openGallery('posts', 'plan');
+  /* an idea from a meeting opens on the shelf it suits */
+  openGallery(item.meta.shelf ? `posts:${item.meta.shelf}` : 'posts', 'plan');
 }
 
 /** The design picked in the gallery for an entry, opened in the editor. */
@@ -135,6 +136,7 @@ const metaOf = (t: Thread, prev: PlanItem['meta']): PlanItem['meta'] => ({
   posts: t.posts.length,
   headline: plainOf(t.posts[0]?.headline ?? '').slice(0, 300),
   moving: t.posts.some(isMoving),
+  ...(prev.shelf ? { shelf: prev.shelf } : {}),
 });
 
 /** A small JPEG of the design's first card, for the calendar. */

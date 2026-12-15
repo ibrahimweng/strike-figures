@@ -46,6 +46,7 @@ export const TOURS: Record<TourPage, TourStep[]> = {
     { target: '.cal-main', title: 'The team’s calendar', text: 'Every post for X and LinkedIn, by day, shared with everyone on the team. Each post’s mark says how far along it is: the key is on the left.' },
     { target: '.cal-grid, .cal-week, .cal-list', title: 'Add and move', text: 'Click a day to add a post. Drag posts between days, or back to Ideas. Hold the pointer over a day to see everything on it.' },
     { target: '[data-testid="cal-ideas"]', title: 'Ideas', text: 'Posts with no day yet. Type one, or paste a whole list (or rows from a sheet) with Paste many at once.' },
+    { target: '[data-testid="cal-from-meeting"]', title: 'From a meeting', text: 'Drop Gemini’s notes from Google Meet (Word, PDF or copied text) anywhere on the calendar. Each point becomes a post idea, on the day the meeting named; tick the ones to add.' },
     { target: '.cal-bar .seg', title: 'Month, week or list', text: 'Week shows each post’s design; List shows everything coming up, and anything whose day passed before it was posted.' },
     { target: '[data-testid="cal-new"]', title: 'A post', text: 'Open any post to set its day and time, make its design from the gallery, write its text, and get it out: copy, download, open X or LinkedIn, mark it posted.' },
   ],

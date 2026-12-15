@@ -53,6 +53,8 @@ export interface PlanMeta {
   posts?: number;
   headline?: string;
   moving?: boolean;
+  /** the gallery shelf to make its design from (an idea from a meeting suggests one) */
+  shelf?: 'data' | 'images' | 'words' | 'listings';
 }
 
 /** The design itself: a list of posts (one, or an X thread), as the post editor keeps it. */
@@ -62,6 +64,7 @@ const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 const ID = /^[A-Za-z0-9_-]{6,64}$/;
 const IMAGE_ID = /^img-[a-z0-9]+-[a-z0-9]+$/;
+const SHELVES = ['data', 'images', 'words', 'listings'];
 const SIZES = ['landscape', 'square', 'portrait', 'x-banner', 'x-article', 'li-banner', 'li-article', 'avatar'];
 /** the most a design may weigh as text (a logo from an SVG can be large) */
 const MAX_DESIGN = 1_500_000;
@@ -128,6 +131,7 @@ export function cleanChanges(raw: unknown): { changes: Partial<PlanItem> & { des
       ...(typeof m.posts === 'number' && m.posts >= 0 && m.posts < 100 ? { posts: Math.round(m.posts) } : {}),
       ...(typeof m.headline === 'string' ? { headline: m.headline.slice(0, 300) } : {}),
       ...(typeof m.moving === 'boolean' ? { moving: m.moving } : {}),
+      ...(typeof m.shelf === 'string' && SHELVES.includes(m.shelf) ? { shelf: m.shelf as PlanMeta['shelf'] } : {}),
     };
   }
   if ('design' in r) {
