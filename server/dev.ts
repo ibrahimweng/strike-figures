@@ -3,10 +3,20 @@
    .env.local, sign-in is off and everything is open (local only). */
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Connect, Plugin } from 'vite';
+import type { Sql } from './db.js';
 import { makeServer, type Env } from './routes.js';
 
+/* STRIKE_LOCAL_DB=memory: a throwaway database in memory, to try the calendar on your computer without Neon */
+function memoryDb(): Sql {
+  let pg: Promise<{ query: (t: string, p: unknown[]) => Promise<{ rows: Record<string, unknown>[] }> }> | null = null;
+  return async (text, params = []) => {
+    pg ??= import('@electric-sql/pglite').then(m => new m.PGlite());
+    return (await (await pg).query(text, params)).rows;
+  };
+}
+
 export function strikeServer(env: Env): Plugin {
-  const { routes } = makeServer(env, { devOpen: true });
+  const { routes } = makeServer(env, { devOpen: true, ...(env.STRIKE_LOCAL_DB === 'memory' ? { sql: memoryDb() } : {}) });
   const mount = (use: Connect.Server['use']) =>
     use(async (req: IncomingMessage, res: ServerResponse, next: (e?: unknown) => void) => {
       const path = (req.url ?? '/').split('?')[0]!.replace(/\/+$/, '') || '/';

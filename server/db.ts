@@ -36,6 +36,45 @@ const SCHEMA = [
     action text not null,
     email text not null
   )`,
+  /* the content calendar (server/plan.ts): one row per idea or post */
+  `create table if not exists plan_items (
+    id text primary key,
+    title text not null default '',
+    notes text not null default '',
+    day text,
+    time text,
+    networks jsonb not null default '["x"]',
+    status text not null default 'idea',
+    text_x text not null default '',
+    text_li text not null default '',
+    meta jsonb not null default '{}',
+    design jsonb,
+    thumb text,
+    link text,
+    rank double precision not null default 0,
+    created_by text not null,
+    created_at timestamptz not null default now(),
+    updated_by text not null,
+    updated_at timestamptz not null default now(),
+    version integer not null default 1,
+    deleted boolean not null default false
+  )`,
+  `create index if not exists plan_items_updated on plan_items (updated_at)`,
+  /* the team's settings: the calendar's time zone */
+  `create table if not exists settings (
+    key text primary key,
+    value jsonb not null
+  )`,
+  /* pictures in the calendar's designs, so everyone on the team sees them */
+  `create table if not exists images (
+    id text primary key,
+    type text not null,
+    data bytea not null,
+    w integer not null default 0,
+    h integer not null default 0,
+    created_by text not null,
+    created_at timestamptz not null default now()
+  )`,
 ];
 
 export async function ensureSchema(sql: Sql): Promise<void> {

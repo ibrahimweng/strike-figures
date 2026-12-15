@@ -39,6 +39,13 @@ The tool follows the interface patterns in `skill/source/rules/layout-ui.md`; ke
 - Dots in Pro are Strike dots only, round or square, and the user is asked which every time.
 - Designs save in the browser (`strike-figures:pro`); their pictures live with the posts' pictures in IndexedDB.
 
+## The content calendar (src/plan, server/plan.ts)
+- One calendar for the team: `plan_items` (an entry, its design as the editor's `Thread` JSON, a preview image), `settings.zone` (the team's time zone; days are `YYYY-MM-DD` and times `HH:MM` in it) and `images` (the designs' pictures, so a teammate's browser can draw them). `/api/plan` and `/api/image` check `auth.member` and same-site on every write.
+- Changes carry the entry's `version`; a stale one gets 409 with the current entry, and `src/plan/store.ts` puts the change on top of it and sends it again. Deletes are tombstones so open calendars hear of them (`?since=`).
+- A calendar post's design is edited in the post editor through `useThread.planEdit`: this browser's own posts wait in `planEdit.saved`, are what gets saved to localStorage, and come back on `closePlan`. Never let a calendar design reach the user's own lists, Recent or Pro.
+- `src/plan/designs.ts` saves the open design (pictures first, via `sharePictures`) and a new preview each time; the server drops the preview it replaces.
+- Stage marks are shapes in the interface grays; red only for a day that passed unposted. The calendar's green action is **New post** in the top bar.
+
 ## Sign-in and the team's data
 - The Skill page is the only public part. Everything else is behind sign-in (`src/auth`, `server/auth.ts`). Only the owners (`ALLOWED_EMAILS`, in Vercel) and the people on the Team page (`server/team.ts`, the `team` table) get in, checked on every request.
 - Owners can't be removed from the Team page; only owners can see or change it; every change is logged. Never put owners' or members' emails in the repo (it is public).

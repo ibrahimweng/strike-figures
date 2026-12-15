@@ -23,6 +23,8 @@ import { useLibraryThumb, useSceneThumb } from '../ui/thumbs';
 import { ProThumb } from '../pro/ProThumb';
 import { usePro } from '../pro/store';
 import { ago, type RecentItem, useRecent } from './recent';
+import { startPlanDesign } from '../plan/designs';
+import { shortDay } from '../plan/dates';
 
 /* ---------- where you are in the gallery (kept in this browser) ---------- */
 
@@ -33,10 +35,13 @@ interface GalleryState {
   size: CardSize;
   /** the size profile headers are shown at */
   headerSize: CardSize;
-  /** where a picked design goes: a new single post, or the end of your thread */
-  target: 'posts' | 'thread';
+  /** where a picked design goes: a new single post, the end of your thread, or a calendar entry */
+  target: GalleryTarget;
+  /** the calendar entry a design is being picked for */
+  planFor: { id: string; title: string; day: string | null } | null;
   go: (section: SectionId) => void;
-  setTarget: (target: 'posts' | 'thread') => void;
+  setTarget: (target: GalleryTarget) => void;
+  setPlanFor: (planFor: GalleryState['planFor']) => void;
   setSize: (size: CardSize) => void;
   setHeaderSize: (size: CardSize) => void;
 }
@@ -57,9 +62,12 @@ function loadView(): Pick<GalleryState, 'section' | 'size' | 'headerSize'> {
     return base;
   }
 }
+export type GalleryTarget = 'posts' | 'thread' | 'plan';
 export const useGallery = create<GalleryState>(set => ({
   ...loadView(),
   target: 'posts',
+  planFor: null,
+  setPlanFor: planFor => set({ planFor }),
   go: section => set({ section }),
   setSize: size => set({ size }),
   setHeaderSize: headerSize => set({ headerSize }),
@@ -74,7 +82,7 @@ useGallery.subscribe(st => {
 });
 
 /** Go to a part of the gallery; `target` says where a design picked there goes. */
-export function openGallery(section: SectionId, target: 'posts' | 'thread' = 'posts') {
+export function openGallery(section: SectionId, target: GalleryTarget = 'posts') {
   useGallery.getState().go(section);
   useGallery.getState().setTarget(target);
   useThread.getState().setMode('gallery');
@@ -243,6 +251,7 @@ function toEditor() {
 function startPost(t: Template, size: CardSize) {
   const st = useThread.getState();
   const g = useGallery.getState();
+  if (g.target === 'plan') return startPlanDesign([newPost(clone(t.post))].map(p => ({ ...p, text: plainOf(p.headline) + (p.sub ? ` ${plainOf(p.sub)}` : '') })), 'posts', size);
   /* the size picked on the tile wins; a post for the thread takes the thread's size */
   const intoThread = g.target === 'thread' && !t.post.size;
   st.setCategory(intoThread ? 'thread' : 'posts');
@@ -256,14 +265,16 @@ function startThread(id: string) {
   const starter = THREAD_STARTERS.find(s => s.id === id);
   if (!starter) return;
   const st = useThread.getState();
+  const toPosts = () =>
+    starter.posts.map(x => {
+      const t = TEMPLATES.find(tt => tt.id === x.from)!;
+      return newPost({ ...clone(t.post), headline: x.headline, sub: x.sub, size: null, risk: null, text: `${plainOf(x.headline)}${x.sub ? ` ${x.sub}` : ''}` });
+    });
+  if (useGallery.getState().target === 'plan') return startPlanDesign(toPosts(), 'thread', null);
   const have = st.lists.thread.posts;
   if (have.length > 1 && !window.confirm(`Replace your thread (${have.length} posts) with “${starter.label}”? Yours can't be brought back.`)) return;
   st.setCategory('thread');
-  const posts = starter.posts.map(x => {
-    const t = TEMPLATES.find(tt => tt.id === x.from)!;
-    return newPost({ ...clone(t.post), headline: x.headline, sub: x.sub, size: null, risk: null, text: `${plainOf(x.headline)}${x.sub ? ` ${x.sub}` : ''}` });
-  });
-  st.setPosts(posts);
+  st.setPosts(toPosts());
   toEditor();
 }
 
@@ -701,9 +712,11 @@ function Figures({ cat }: { cat: string | null }) {
 /* ---------- Recent ---------- */
 
 function RecentTile({ item }: { item: RecentItem }) {
-  const lists = useThread(s => s.lists);
-  const current = useThread(s => s.thread);
-  const category = useThread(s => s.category);
+  const planEdit = useThread(s => s.planEdit);
+  const forPlan = useGallery(s => s.target === 'plan');
+  const lists = useThread(s => planEdit?.saved.lists ?? s.lists);
+  const current = useThread(s => planEdit?.saved.thread ?? s.thread);
+  const category = useThread(s => planEdit?.saved.category ?? s.category);
   const scenes = useStore(s => s.scenes);
   const spec = usePattern(s => s.spec);
   const ground = usePattern(s => s.ground);
@@ -722,6 +735,7 @@ function RecentTile({ item }: { item: RecentItem }) {
         label={plainOf(p.headline) || 'Untitled post'}
         note={when}
         onOpen={() => {
+          if (forPlan) return startPlanDesign([p], 'posts', size);
           const st = useThread.getState();
           st.setCategory('posts');
           st.select(p.id);
@@ -741,6 +755,7 @@ function RecentTile({ item }: { item: RecentItem }) {
         label={`Your thread · ${thread.posts.length} ${thread.posts.length === 1 ? 'post' : 'posts'}`}
         note={when}
         onOpen={() => {
+          if (forPlan) return startPlanDesign(thread.posts, 'thread', thread.size);
           const st = useThread.getState();
           st.setCategory('thread');
           toEditor();
@@ -749,6 +764,8 @@ function RecentTile({ item }: { item: RecentItem }) {
       />
     );
   }
+  /* a calendar entry takes a post or a thread */
+  if (forPlan) return null;
   if (item.kind === 'figure') {
     const sc = scenes.find(s => s.id === item.id);
     return sc ? <SceneTile sc={sc} note={when} /> : null;
@@ -841,6 +858,28 @@ function Head({ title, tools }: { title: string; tools?: React.ReactNode }) {
   );
 }
 
+/** Picking a design for a calendar entry: says which, and goes back to the calendar on Cancel. */
+function PickingForPlan() {
+  const planFor = useGallery(s => s.planFor);
+  return (
+    <div className="gl-picking" role="status" data-testid="picking-plan">
+      Pick a design for <b>{planFor?.title.trim() || 'your post'}</b>
+      {planFor?.day ? ` · ${shortDay(planFor.day)}` : ''}. Your own posts are under Recent.
+      <button
+        className="btn soft small"
+        onClick={() => {
+          const g = useGallery.getState();
+          g.setTarget('posts');
+          g.setPlanFor(null);
+          useThread.getState().setMode('calendar');
+        }}
+      >
+        Cancel
+      </button>
+    </div>
+  );
+}
+
 export function Gallery() {
   const section = useGallery(s => s.section);
   const target = useGallery(s => s.target);
@@ -849,6 +888,7 @@ export function Gallery() {
     <div className="gl" data-testid="gallery">
       <Menu />
       <main className="gl-main">
+        {target === 'plan' && <PickingForPlan />}
         {target === 'thread' && (
           <div className="gl-picking" role="status">
             Pick a design to add to your thread.

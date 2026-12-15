@@ -14,8 +14,8 @@ const STORAGE_POSTS = 'strike-figures:posts';
 const STORAGE_PREFS = 'strike-figures:post-prefs';
 
 /** The three parts of the tool: the design skill (where everyone lands), the figure editor, and the post and thread maker. */
-export type Mode = 'skill' | 'gallery' | 'figures' | 'thread' | 'patterns' | 'team' | 'pro';
-const MODES: Mode[] = ['skill', 'gallery', 'figures', 'thread', 'patterns', 'team', 'pro'];
+export type Mode = 'skill' | 'gallery' | 'figures' | 'thread' | 'patterns' | 'team' | 'pro' | 'calendar';
+const MODES: Mode[] = ['skill', 'gallery', 'figures', 'thread', 'patterns', 'team', 'pro', 'calendar'];
 
 /** Single posts, or one numbered thread. */
 export type Category = Thread['kind'];
@@ -158,8 +158,21 @@ function loadMode(): Mode {
   }
 }
 
+/** The editor is working on a calendar entry's design (src/plan), not this browser's own posts. Those wait in `saved`. */
+export interface PlanEdit {
+  itemId: string;
+  title: string;
+  day: string | null;
+  saved: Pick<ThreadState, 'lists' | 'category' | 'thread' | 'selectedId' | 'selected'>;
+}
+
 interface ThreadState {
   mode: Mode;
+  planEdit: PlanEdit | null;
+  /** opens a calendar entry's design in the editor; this browser's own posts are kept aside */
+  openPlan: (edit: Omit<PlanEdit, 'saved'>, design: Thread) => void;
+  /** back to this browser's own posts */
+  closePlan: () => void;
   category: Category;
   /** the list being edited: single posts or the thread */
   thread: Thread;
@@ -202,6 +215,15 @@ export const useThread = create<ThreadState>((set, get) => {
     });
   return {
     mode: loadMode(),
+    planEdit: null,
+    openPlan: (edit, design) =>
+      set(st => {
+        const saved = st.planEdit?.saved ?? { lists: st.lists, category: st.category, thread: st.thread, selectedId: st.selectedId, selected: st.selected };
+        const cat = design.kind;
+        const sel = design.posts[0]!.id;
+        return { planEdit: { ...edit, saved }, category: cat, thread: design, lists: { ...saved.lists, [cat]: design }, selectedId: sel, selected: { ...saved.selected, [cat]: sel } };
+      }),
+    closePlan: () => set(st => (st.planEdit ? { planEdit: null, ...st.planEdit.saved } : {})),
     category: prefs.category,
     thread: initialLists[prefs.category],
     lists: initialLists,
@@ -220,7 +242,7 @@ export const useThread = create<ThreadState>((set, get) => {
       set({ mode });
     },
     setCategory: category =>
-      set(st => (st.category === category ? {} : { category, thread: st.lists[category], selectedId: st.selected[category] })),
+      set(st => (st.category === category || st.planEdit ? {} : { category, thread: st.lists[category], selectedId: st.selected[category] })),
     setTips: tips => set({ tips }),
     setGuideSeen: guideSeen => set({ guideSeen }),
     setTour: tour => set({ tour }),
@@ -308,11 +330,13 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 useThread.subscribe((st, prev) => {
   if (st.lists === prev.lists && st.tips === prev.tips && st.guideSeen === prev.guideSeen && st.tour === prev.tour && st.category === prev.category) return;
   if (timer) clearTimeout(timer);
+  /* a calendar entry's design is saved to the team's calendar (src/plan/designs.ts); this browser keeps its own posts */
+  const own = st.planEdit?.saved ?? st;
   timer = setTimeout(() => {
     try {
-      localStorage.setItem(STORAGE, JSON.stringify(st.lists.thread));
-      localStorage.setItem(STORAGE_POSTS, JSON.stringify(st.lists.posts));
-      localStorage.setItem(STORAGE_PREFS, JSON.stringify({ tips: st.tips, guideSeen: st.guideSeen, category: st.category, tour: st.tour } satisfies Prefs));
+      localStorage.setItem(STORAGE, JSON.stringify(own.lists.thread));
+      localStorage.setItem(STORAGE_POSTS, JSON.stringify(own.lists.posts));
+      localStorage.setItem(STORAGE_PREFS, JSON.stringify({ tips: st.tips, guideSeen: st.guideSeen, category: own.category, tour: st.tour } satisfies Prefs));
     } catch {
       /* storage full or blocked: the work still lives in this tab */
     }

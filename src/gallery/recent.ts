@@ -68,6 +68,8 @@ const touch = (kind: RecentKind, id: string) => useRecent.getState().touch(kind,
 
 /* posts: any post that changed or is new; the thread as one design */
 useThread.subscribe((st, prev) => {
+  /* a calendar entry's design isn't one of yours: it lives on the calendar */
+  if (st.planEdit || prev.planEdit) return;
   const changed = (now: Post[], before: Post[]) => {
     const old = new Map(before.map(p => [p.id, p]));
     return now.filter(p => old.get(p.id) !== p);

@@ -12,6 +12,11 @@ export const HELP: Record<string, string> = {
   'post:Text for X': 'The words that go with the card in the post on X, with their character count. Copy text copies them; paste them with the image.',
   'post:All posts': 'Settings for every post at once: the usual ground and size.',
   'post:Whole thread': 'Settings for the whole thread at once: the usual ground and size, and numbering.',
+  /* the content calendar */
+  'calendar:When and where': 'The day and time it goes out, in the team’s time zone, and on which networks. Back to ideas takes its day away; it waits on the left until it gets one again.',
+  'calendar:Design': 'The card that goes with the post. Make the design opens the gallery: pick any design, or one of your own posts, and it opens in the editor and saves here as you go. Anyone on the team can open it and carry on.',
+  'calendar:Text': 'The words that go out with the card: for X (280 characters) and for LinkedIn (longer; Same as X copies them over). Notes are for the team and never go out.',
+  'calendar:Get it out': 'For each network: copy the text, copy or download the image (a video if the design moves), and open X or LinkedIn with the text filled in. Attach the image, post, then mark it Posted and add the link.',
   /* Pro: a design as layers */
   'pro:Place and size': 'Where the layer sits, how big it is, how far it is turned and how strong it shows. Drag it on the card, or type the numbers here. Move it up or down the stack, duplicate, lock or delete it.',
   'pro:Words': 'The words of this layer. *Stars* round words show them in the highlight colour; a new line breaks the line there, otherwise the words wrap to the box. Font, weight, size, line height, letter spacing, alignment and colours are here.',

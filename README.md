@@ -102,6 +102,18 @@ Every picture is saved fresh: where and when a photo was taken, and on which pho
 
 If dragging from the Photos app does nothing, copy the photo (⌘C) and paste it on the card (⌘V) instead. Videos (MP4, MOV) come in the next update.
 
+## The content calendar
+
+**Calendar** (in the top bar) is the team's plan for X and LinkedIn: one calendar for everyone on the Team page, saved on the server behind sign-in.
+
+- **Ideas** (left) are posts with no day yet. Type one and press Enter, or **Paste many at once**: one idea per line, a day at the start of a line (`17 Dec: Launch post`), or rows copied from a sheet with Date, Time, Network (X, LinkedIn or Both), Title and Text columns.
+- **Month, Week, List.** Click a day to add a post on it. Drag posts between days, or back to Ideas. Hold the pointer over a day to see everything on it. Week shows each post's design; List shows everything coming up, and anything whose day passed before it was posted.
+- **Where each post is**, by its mark: idea (dashed), planned with no design yet (ring), designed (half), ready to post (full), posted (tick), day passed and not posted (red).
+- **A post** opens on the right: its day and time (in the team's time zone, shown above the calendar), X and/or LinkedIn, the design, the text for each network (with the character count), notes for the team, and **Get it out**: copy the text, copy or download the image (a video if it moves), open X or LinkedIn with the text filled in, then mark it **Posted** and add its link.
+- **The design:** **Make the design** opens the gallery; pick any design, a ready-made thread, or one of your own posts (under Recent). It opens in the post editor with a line saying which calendar post it is, and saves to the calendar as you go, pictures included, so anyone on the team can open it and carry on. **Back to calendar** returns. Your own posts in this browser are kept apart and never change.
+- **From the editor:** **Schedule** (under the card) puts the design you're making on the calendar, on a day or as an idea.
+- Two people changing the same post: the later change goes on top, and an open calendar picks up others' changes within 15 seconds.
+
 ## Pro: a design as layers
 
 For designers who want every detail: under the card in the post editor, **Open in Pro** turns the design into layers on a free canvas, with the same look (the logo, each block of words, the chart with its numbers, the illustration, the screenshot, the panel; the rest stays as a locked background). The quick version stays as it was: **Back to the quick editor** returns to it, and the post's button then reads **Carry on in Pro**. Pro designs show in the gallery under **Recent → Pro**.

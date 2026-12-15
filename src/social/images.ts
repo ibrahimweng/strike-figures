@@ -200,7 +200,7 @@ export function imageOf(id: string): Promise<HTMLImageElement | null> {
     loaded.set(id, p);
   }
   if (!p) {
-    p = get(id).then(b => {
+    p = blobOf(id).then(b => {
       if (!b) throw new Error('missing');
       return decode(b);
     });
@@ -222,3 +222,73 @@ export function coverRect(box: { x: number; y: number; w: number; h: number }, i
   const y = Math.min(box.y, Math.max(box.y + box.h - h, box.y + box.h / 2 - im.fy * h));
   return { x, y, w, h };
 }
+
+/* ---------- shared with the team (the content calendar) ---------- */
+
+const SHARED_ID = /^img-[a-z0-9]+-[a-z0-9]+$/;
+/** Vercel takes up to 4.5 MB in a request */
+const MAX_SHARED = 4_400_000;
+
+/** A picture's file: from this browser, or (a teammate's) from the team's store, kept here after. */
+export async function blobOf(id: string): Promise<Blob | null> {
+  const mine = await get(id);
+  if (mine || !SHARED_ID.test(id)) return mine;
+  try {
+    const r = await fetch(`/api/image?id=${encodeURIComponent(id)}`, { credentials: 'same-origin' });
+    if (!r.ok) return null;
+    const blob = await r.blob();
+    await put(id, blob);
+    return blob;
+  } catch {
+    return null;
+  }
+}
+
+/** Pictures over what the server takes are saved again as a JPEG, smaller if need be. */
+async function fitForUpload(blob: Blob): Promise<Blob> {
+  if (blob.size <= MAX_SHARED) return blob;
+  const img = await decode(blob);
+  for (const [scale, q] of [[1, 0.86], [0.75, 0.82], [0.5, 0.8]] as const) {
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * scale);
+    c.height = Math.round(img.naturalHeight * scale);
+    const g = c.getContext('2d')!;
+    g.fillStyle = '#0C0C0C';
+    g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const out = await new Promise<Blob | null>(res => c.toBlob(res, 'image/jpeg', q));
+    if (out && out.size <= MAX_SHARED) return out;
+  }
+  throw new Error('A picture in this design is too big to share. Use a smaller one.');
+}
+
+/** Puts a design's pictures in the team's store (those not there yet), so a teammate opening it sees them. */
+export async function sharePictures(images: Pick<PostImage, 'id' | 'w' | 'h'>[]): Promise<void> {
+  const ids = [...new Set(images.map(i => i.id).filter(id => SHARED_ID.test(id)))];
+  if (!ids.length) return;
+  const r = await fetch(`/api/image?have=${ids.join(',')}`, { credentials: 'same-origin' });
+  if (!r.ok) throw new Error('The team store for pictures is not answering. Try again in a moment.');
+  const have = new Set(((await r.json()) as { have: string[] }).have);
+  for (const im of images) {
+    if (have.has(im.id) || !SHARED_ID.test(im.id)) continue;
+    have.add(im.id);
+    const blob = await get(im.id);
+    /* a picture this browser no longer has can't be shared; the design shows an empty frame for it */
+    if (!blob) continue;
+    await putShared(im.id, await fitForUpload(blob), im.w, im.h);
+  }
+}
+
+/** Sends one picture to the team's store. */
+export async function putShared(id: string, blob: Blob, w: number, h: number): Promise<void> {
+  const up = await fetch('/api/image', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': blob.type || 'image/jpeg', 'x-strike': 'picture', 'x-image-id': id, 'x-image-w': String(Math.round(w)), 'x-image-h': String(Math.round(h)) },
+    body: blob,
+  });
+  if (!up.ok) throw new Error(up.status === 413 ? 'A picture in this design is too big to share. Use a smaller one.' : 'A picture could not be saved for the team. Try again in a moment.');
+}
+
+/** A new id for a picture made here (a calendar thumbnail). */
+export const newImageId = uid;

@@ -38,17 +38,19 @@ import { type FigureIcon, type FigurePlace, type FigureRef, groundOfPost, POSTER
 import { HELP } from '../ui/help';
 import { openInPro } from '../pro/open';
 import { usePro } from '../pro/store';
+import { PlanBanner, ScheduleButton } from '../plan/PlanBits';
 
 /* ---------- the switch in the top bar ---------- */
 
 export function ModeSwitch() {
   const mode = useThread(s => s.mode);
   const setMode = useThread(s => s.setMode);
-  /* the editors open from the gallery, so they sit under it */
+  const planEdit = useThread(s => !!s.planEdit);
+  /* the editors open from the gallery (or, for a calendar post, from the calendar), so they sit under it */
   return (
     <div className="tp-mode">
       <Seg<Mode>
-        value={mode === 'skill' ? 'skill' : 'gallery'}
+        value={mode === 'skill' ? 'skill' : mode === 'calendar' || (planEdit && mode === 'thread') ? 'calendar' : 'gallery'}
         options={[
           {
             value: 'skill',
@@ -56,6 +58,7 @@ export function ModeSwitch() {
             title: 'The Strike design skill for AI tools',
           },
           { value: 'gallery', label: 'Gallery', title: 'Start from a design, or pick up what you were working on' },
+          { value: 'calendar', label: 'Calendar', title: 'The team’s posts for X and LinkedIn, by day' },
         ]}
         onChange={setMode}
       />
@@ -1968,6 +1971,7 @@ export function ThreadActions() {
 }
 
 export function ThreadTool() {
+  const planEdit = useThread(s => !!s.planEdit);
   const thread = useThread(s => s.thread);
   const selectedId = useThread(s => s.selectedId);
   const category = useThread(s => s.category);
@@ -2204,6 +2208,7 @@ export function ThreadTool() {
       {/* the post list is for building a thread; a single post opens from the gallery and goes back to it */}
       {category === 'thread' && <PostList thread={thread} selectedId={post.id} onNew={() => openGallery('posts', 'thread')} />}
       <main className="tp-stage" style={{ ['--tp-ground' as string]: pal.ground }}>
+        <PlanBanner />
         <Stage thread={thread} post={post} index={index} layout={layout} onLayout={onLayout} onFile={f => void takeFile(f)} onNote={text => setStatus({ text, tone: 'warn' })}>
           <TipsBadge post={post} list={advice} onUpload={upload} />
         </Stage>
@@ -2231,6 +2236,9 @@ export function ThreadTool() {
               More
             </button>
             <span className="tp-sep" />
+            {/* a calendar post's design saves to the calendar; Pro designs stay in this browser, so they are made from your own posts */}
+            {planEdit ? null : <ScheduleButton disabled={busy} />}
+            {!planEdit && (
             <button
               className="btn soft pro-open"
               disabled={busy || opening}
@@ -2247,6 +2255,7 @@ export function ThreadTool() {
             >
               {opening ? 'Opening…' : inPro ? 'Carry on in Pro' : 'Open in Pro'}
             </button>
+            )}
           </div>
           {more && (
           <div className="tp-bar-actions tp-more" role="toolbar" aria-label="Other downloads">
@@ -2265,7 +2274,7 @@ export function ThreadTool() {
             <button className="btn soft" onClick={saveGif} disabled={busy || !moving} data-testid="download-gif" title={moving ? 'A looping GIF at half size, to stay under X’s 15 MB' : 'Turn on Animated (under Picture) to make a GIF'}>
               <IconDownload /> GIF
             </button>
-            {category === 'posts' && (
+            {category === 'posts' && !planEdit && (
               <>
                 <span className="tp-sep" />
                 <button

@@ -19,6 +19,9 @@ import { Inspector } from './Inspector';
 import { LeftPanel } from './Panels';
 import { fitCamera, VIEWS } from './view';
 import { HowItWorks, PageTour } from './tours';
+import { CalendarActions, CalendarPage } from '../plan/CalendarPage';
+import { BackToCalendar } from '../plan/PlanBits';
+import { resumePlanEdit } from '../plan/designs';
 
 const ADD: { kind: Kind; icon: () => ReactElement }[] = [
   { kind: 'box', icon: IconBox },
@@ -39,7 +42,13 @@ export function App() {
   const [exporting, setExporting] = useState(false);
   const mode = useThread(s => s.mode);
   const threadMode = mode === 'thread';
+  const planEditing = useThread(s => !!s.planEdit);
   const session = useSession(s => s.session);
+  const signedIn = canUse(session);
+  /* a reload while working on a calendar post opens it again */
+  useEffect(() => {
+    if (signedIn) resumePlanEdit();
+  }, [signedIn]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -154,6 +163,25 @@ export function App() {
       </div>
     );
 
+  /* Calendar: the team's posts for X and LinkedIn, by day (src/plan, server/plan.ts) */
+  if (mode === 'calendar')
+    return (
+      <div className="app app-page app-cal">
+        <header className="top">
+          <div className="brand">
+            <StrikeLockup height={18} />
+          </div>
+          <ModeSwitch />
+          <span className="spacer" />
+          <HowItWorks page="calendar" />
+          <CalendarActions />
+          <Account />
+        </header>
+        <CalendarPage />
+        <PageTour page="calendar" />
+      </div>
+    );
+
   /* Gallery: start from a design, or pick up what you were working on (src/gallery) */
   if (mode === 'gallery')
     return (
@@ -222,7 +250,7 @@ export function App() {
             <StrikeLockup height={18} />
           </div>
           <ModeSwitch />
-          <BackToGallery />
+          {planEditing ? <BackToCalendar /> : <BackToGallery />}
           <span className="spacer" />
           <HowItWorks page="post" />
           <ThreadActions />

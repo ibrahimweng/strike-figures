@@ -13,7 +13,7 @@ export interface TourStep {
   text: string;
 }
 
-export type TourPage = 'skill' | 'gallery' | 'patterns' | 'figures' | 'pro';
+export type TourPage = 'skill' | 'gallery' | 'patterns' | 'figures' | 'pro' | 'calendar';
 
 export const TOURS: Record<TourPage, TourStep[]> = {
   skill: [
@@ -41,6 +41,13 @@ export const TOURS: Record<TourPage, TourStep[]> = {
     { target: '.stage', title: 'Turn it', text: 'Drag to turn the view; click a shape or a label to change it.' },
     { target: '[data-testid="inspector"]', title: 'Change it', text: 'Its view, motion, ground and colors. The ? beside each section says what it does.' },
     { target: '[data-testid="export"]', title: 'Export it', text: 'As an SVG or a PNG, or as a video, a GIF, an animated SVG or a Lottie file.' },
+  ],
+  calendar: [
+    { target: '.cal-main', title: 'The team’s calendar', text: 'Every post for X and LinkedIn, by day, shared with everyone on the team. Each post’s mark says how far along it is: the key is on the left.' },
+    { target: '.cal-grid, .cal-week, .cal-list', title: 'Add and move', text: 'Click a day to add a post. Drag posts between days, or back to Ideas. Hold the pointer over a day to see everything on it.' },
+    { target: '[data-testid="cal-ideas"]', title: 'Ideas', text: 'Posts with no day yet. Type one, or paste a whole list (or rows from a sheet) with Paste many at once.' },
+    { target: '.cal-bar .seg', title: 'Month, week or list', text: 'Week shows each post’s design; List shows everything coming up, and anything whose day passed before it was posted.' },
+    { target: '[data-testid="cal-new"]', title: 'A post', text: 'Open any post to set its day and time, make its design from the gallery, write its text, and get it out: copy, download, open X or LinkedIn, mark it posted.' },
   ],
   pro: [
     { target: '[data-testid="pro-stage"]', title: 'Every part is a layer', text: 'Click a part to choose it. Drag to move it, pull a handle to resize it, the round handle to turn it. It snaps to the edges, the middle and the other layers.' },
