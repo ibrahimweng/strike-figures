@@ -12,7 +12,9 @@ import { renderDoc } from '../pro/draw';
 import type { ProDoc } from '../pro/model';
 import { isDoc, ownProDocs, usePro } from '../pro/store';
 import { type PlanDesign, type PlanItem, PlanError, planApi } from './api';
+import { cleanLook, postOfLook } from './look';
 import { usePlan } from './store';
+import { withLoader } from '../ui/Loader';
 
 const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
@@ -55,6 +57,15 @@ export function pickDesignFor(item: PlanItem) {
   openGallery(item.meta.kind === 'thread' ? 'threads:ready' : item.meta.shelf ? `posts:${item.meta.shelf}` : 'posts', 'plan');
 }
 
+/** An entry's suggested look (an idea from a meeting), opened in the editor as its design. False when it has none. */
+export function startFromLook(item: PlanItem): boolean {
+  const look = cleanLook(item.meta.look);
+  if (!look) return false;
+  useGallery.getState().setPlanFor({ id: item.id, title: item.title, day: item.day });
+  startPlanDesign([postOfLook(look, item.title)], 'posts', null);
+  return true;
+}
+
 /** The design picked in the gallery for an entry, opened in the editor. */
 export function startPlanDesign(posts: Post[], kind: Thread['kind'], size: CardSize | null) {
   const g = useGallery.getState();
@@ -93,7 +104,11 @@ function openInEditor(itemId: string, title: string, day: string | null, design:
 }
 
 /** Opens an entry's design in the post editor, loaded from the calendar (`stay`: on the page you're on). */
-export async function editDesign(id: string, stay = false): Promise<boolean> {
+export function editDesign(id: string, stay = false): Promise<boolean> {
+  const title = usePlan.getState().items[id]?.title.trim();
+  return withLoader(title ? `Opening the design of “${title}”` : 'Opening the design', () => openDesign(id, stay));
+}
+async function openDesign(id: string, stay: boolean): Promise<boolean> {
   /* after a reload the calendar may not be loaded yet, and saving needs it */
   if (usePlan.getState().status !== 'ready') await usePlan.getState().load();
   const plan = usePlan.getState();
@@ -124,7 +139,10 @@ export async function editDesign(id: string, stay = false): Promise<boolean> {
 
 /** Add to calendar, from a design you made in the editor: a new post on the calendar with a copy of it,
     opened in its steps on the calendar, its kind, name and design done, carrying on at When. */
-export async function addToCalendar(): Promise<boolean> {
+export function addToCalendar(): Promise<boolean> {
+  return withLoader('Putting it on the calendar', putOnCalendar);
+}
+async function putOnCalendar(): Promise<boolean> {
   if (usePlan.getState().status !== 'ready') await usePlan.getState().load();
   const plan = usePlan.getState();
   if (plan.status !== 'ready') return false;
@@ -165,24 +183,37 @@ export function settledBack() {
 }
 
 /** Back to the calendar from the editor, with the design saved. `used`: the design is done, and the post's steps carry on after it. */
-export async function backToCalendar(used = false) {
+export function backToCalendar(used = false) {
   const id = useThread.getState().planEdit?.itemId ?? null;
-  const title = id ? usePlan.getState().items[id]?.title.trim() : '';
-  await leavePlan();
-  if (used && id) {
-    returned = id;
-    usePlan.getState().say(`The design is on “${title || 'Untitled'}”. Next: the text that goes with it.`);
-  }
-  useThread.getState().setMode('calendar');
-  if (id) usePlan.getState().open(id);
+  const title = (id ? usePlan.getState().items[id]?.title.trim() : '') || 'Untitled';
+  /* the editor gives your own posts back straight away: the loading screen covers it until the steps are there */
+  return withLoader(
+    `Saving the design to “${title}”`,
+    async () => {
+      await leavePlan();
+      if (used && id) {
+        returned = id;
+        usePlan.getState().say(`The design is on “${title}”. Next: the text that goes with it.`);
+      }
+      useThread.getState().setMode('calendar');
+      if (id) usePlan.getState().open(id);
+    },
+    { now: !!id },
+  );
 }
 
 /** Another design for the post being designed: back to the gallery, on its shelf. */
-export async function chooseAnother() {
+export function chooseAnother() {
   const id = useThread.getState().planEdit?.itemId ?? null;
-  await leavePlan();
-  const item = id ? usePlan.getState().items[id] : undefined;
-  if (item) pickDesignFor(item);
+  return withLoader(
+    'Saving this design, then on to the gallery',
+    async () => {
+      await leavePlan();
+      const item = id ? usePlan.getState().items[id] : undefined;
+      if (item) pickDesignFor(item);
+    },
+    { now: !!id },
+  );
 }
 
 /** Done with the entry's design: the editor gets this browser's own posts back at once, and the design is saved. */
@@ -336,7 +367,7 @@ useThread.subscribe((st, prev) => {
     const what = onMove(st.mode, useGallery.getState().target);
     if (what === 'pick') void chooseAnother();
     else if (what === 'steps')
-      void leavePlan().then(() => {
+      void withLoader('Saving the design', leavePlan, { now: true }).then(() => {
         /* back on the calendar on this post's steps, unless another post was asked for (a reminder in the bell) */
         const plan = usePlan.getState();
         if (useThread.getState().mode === 'calendar' && (!plan.openId || plan.openId === edit.itemId)) plan.open(edit.itemId);
@@ -363,10 +394,18 @@ export async function stopFlow() {
     g.setPlanFor(null);
   }
   remember(null);
-  const wasEditor = useThread.getState().mode === 'thread';
-  await leavePlan();
-  /* the editor would show your own posts now: the gallery is a clearer place to land */
-  if (wasEditor) openGallery('recent');
+  const st = useThread.getState();
+  if (!st.planEdit) return;
+  const wasEditor = st.mode === 'thread';
+  await withLoader(
+    `Saving your work on “${st.planEdit.title.trim() || 'Untitled'}”`,
+    async () => {
+      await leavePlan();
+      /* the editor would show your own posts now: the gallery is a clearer place to land */
+      if (wasEditor) openGallery('recent');
+    },
+    { now: true },
+  );
 }
 
 /** Back to the post: from another design page to the editor; from the gallery to its design, or to its steps when it has none yet. */

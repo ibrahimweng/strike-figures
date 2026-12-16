@@ -4,12 +4,14 @@ import type { Post, Thread } from '../social/types';
 import { docFromPost } from './fromPost';
 import type { ProDoc } from './model';
 import { docOfPost, usePro } from './store';
+import { withLoader } from '../ui/Loader';
 
 /** Open a post's design in Pro: the one made before, or a new one from the post. */
 export async function openInPro(thread: Thread, post: Post, index: number): Promise<void> {
   const had = docOfPost(post.id);
   if (had) usePro.getState().open(had.id);
-  else usePro.getState().add(await docFromPost(thread, post, index));
+  /* every part of the card made into a layer: a moment for a big card */
+  else usePro.getState().add(await withLoader('Opening the card in Pro, every part as a layer', () => docFromPost(thread, post, index)));
   useThread.getState().setMode('pro');
 }
 

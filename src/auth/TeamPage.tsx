@@ -1,6 +1,7 @@
 /* Team: who can open the tool. Owners (set in Vercel, never removed here)
    add people by email and remove them; server/team.ts checks every change. */
 import { useEffect, useState, type FormEvent } from 'react';
+import { LogoWait } from '../ui/Loader';
 import { Avatar } from './SignIn';
 import { canManage, useSession } from './session';
 
@@ -159,7 +160,7 @@ export function TeamPage() {
           <h2>
             People <span>{view ? view.members.length : ''}</span>
           </h2>
-          {!view && !error && <p className="tm-sub">Loading…</p>}
+          {!view && !error && <LogoWait line="Loading the team" />}
           {view && !view.members.length && <p className="tm-sub">Nobody yet. Add an email above.</p>}
           <ul className="tm-list">
             {(view?.members ?? []).map(m => (

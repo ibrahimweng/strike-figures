@@ -224,7 +224,8 @@ const IMAGES = /\b(photos?|pictures?|screenshots?|videos?|clips?|demos?|events?|
 const WORDS = /["“”]|\b(quotes?|tips?|reminders?|thoughts?|lessons?|principles?|mission|why we|how to)\b/i;
 const MARKETISH = /\b(options?|markets?|perps?|futures|calls?|puts?|list(ed|ing)?|trading|trade)\b/i;
 const NOT_TICKERS = new Set(['AMA', 'API', 'APIS', 'CEO', 'CTO', 'COO', 'CFO', 'CMO', 'USD', 'USDC', 'USDT', 'EU', 'UK', 'US', 'USA', 'UI', 'UX', 'PR', 'QA', 'ETA', 'KPI', 'KPIS', 'OKR', 'OKRS', 'AI', 'FAQ', 'PDF', 'URL', 'TBD', 'OK', 'ID', 'IT', 'HR', 'TV', 'GMT', 'UTC', 'EST', 'PST', 'WAT', 'CET', 'ET', 'PT', 'AM', 'PM', 'SEO', 'SDK', 'MVP', 'ROI', 'Q1', 'Q2', 'Q3', 'Q4', 'H1', 'H2', 'TVL', 'APY', 'APR', 'NFT', 'DAO', 'DEX', 'CEX', 'KYC', 'AML']);
-const tickers = (s: string) => (s.match(/\b[A-Z]{2,5}\b/g) ?? []).filter(t => !NOT_TICKERS.has(t));
+/** Words in capitals that read as a ticker (DELL, ETH), not as a word like AMA or USDC. */
+export const tickers = (s: string) => (s.match(/\b[A-Z]{2,5}\b/g) ?? []).filter(t => !NOT_TICKERS.has(t));
 
 const LI = /\blinked\s?in\b/i;
 const XNET = /\b(twitter|tweets?|tweeted|x (post|thread|account|spaces?|followers)|on x\b|to x\b|(the|our) x\b|x\/twitter)/i;
@@ -253,6 +254,9 @@ export function networksFor(s: string): Network[] {
 const SAID = /^(?:[A-Z][\w'’-]+(?:\s+[A-Z][\w'’-]+){0,2}|the team|everyone|we)\s+(?:also\s+)?(?:said|noted|confirmed|explained|reported|mentioned|suggested|proposed|shared|stated|agreed|decided|announced|highlighted|emphasi[sz]ed|stressed|pointed out|asked|raised|presented|discussed|updated( the team)?( on)?|clarified|informed( the team)?|indicated|outlined|walked through|recommended|requested|questioned|observed|added|believes?|thinks?|felt|expressed)\s+(?:that\s+|on\s+|to\s+)?/i;
 
 const cap = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
+
+/** A line without who said it: "Ibrahim noted that the app ships Friday" reads "The app ships Friday". */
+export const withoutSaid = (s: string) => cap(s.replace(SAID, ''));
 
 /** A short title: the bold title the notes gave it, or its first sentence without "Ibrahim said that". */
 export function titleFor(text: string, lead?: string): string {

@@ -6,6 +6,7 @@
    its day and time, where it goes, its design and its text, and the
    buttons to get it out. */
 import { type DragEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { LogoWait } from '../ui/Loader';
 import { copyImage, download, videoSupport } from '../anim/encode';
 import { useSession } from '../auth/session';
 import { Seg } from '../ui/controls';
@@ -14,7 +15,9 @@ import { CARD_SIZES, type CardSize } from '../social/layout';
 import type { Thread } from '../social/types';
 import { type Network, type PlanItem, planApi, type TeamSetup } from './api';
 import { addDays, addMonths, type Day, longDay, monthGrid, monthName, shortDay, showTime, weekOf, weekdayName, whenLabel } from './dates';
-import { cameBack, designAt, designOf, editDesign, NETWORK_SIZES, pickDesignFor, proFor, proOf, settledBack, sizeOn } from './designs';
+import { cameBack, designAt, designOf, editDesign, NETWORK_SIZES, pickDesignFor, proFor, proOf, settledBack, sizeOn, startFromLook } from './designs';
+import { cleanLook, lookName } from './look';
+import { LookCard } from './LookCard';
 import { docPng } from '../pro/draw';
 import type { ProDoc } from '../pro/model';
 import { dragsFiles, MeetingDialog, pasteMeeting, useMeeting } from './MeetingImport';
@@ -185,21 +188,24 @@ export function CalendarPage() {
 function Waiting() {
   const status = usePlan(s => s.status);
   const text: Record<string, ReactNode> = {
-    loading: 'Opening the calendar…',
     'no-database': "The calendar can't reach the team's database right now. Try again in a minute; if it stays like this, check the database in Vercel.",
     'no-server': 'The calendar lives on the team’s site (strike-figures.vercel.app): it needs the server, which this copy of the tool doesn’t have.',
     offline: 'You seem to be offline. The calendar opens when you are back.',
     'signed-out': 'Your sign-in ended. Sign in again to open the calendar.',
     error: "The calendar didn't open. Try again in a moment.",
   };
+  if (status === 'loading')
+    return (
+      <div className="cal-wait" data-testid="cal-wait">
+        <LogoWait line="Opening the calendar" />
+      </div>
+    );
   return (
     <div className="cal-wait" data-testid="cal-wait">
       <p>{text[status]}</p>
-      {status !== 'loading' && (
-        <button className="btn soft" onClick={() => (status === 'signed-out' ? (location.href = '/login?to=calendar') : void usePlan.getState().load())}>
-          {status === 'signed-out' ? 'Sign in' : 'Try again'}
-        </button>
-      )}
+      <button className="btn soft" onClick={() => (status === 'signed-out' ? (location.href = '/login?to=calendar') : void usePlan.getState().load())}>
+        {status === 'signed-out' ? 'Sign in' : 'Try again'}
+      </button>
     </div>
   );
 }
@@ -1324,6 +1330,29 @@ function Count({ text, limit }: { text: string; limit: number }) {
 
 function DesignBox({ item }: { item: PlanItem }) {
   const [busy, setBusy] = useState(false);
+  /* a thread is made of several cards: it starts from the threads in the gallery, not from one card's look */
+  const look = item.hasDesign || item.meta.kind === 'thread' ? null : cleanLook(item.meta.look);
+  if (look)
+    return (
+      <div className="cal-design none look">
+        <button className="cal-look-pic" onClick={() => startFromLook(item)} title="Start from this look" data-testid="cal-look-pic">
+          <LookCard look={look} title={item.title} width={150} />
+        </button>
+        <div className="cal-look-text">
+          <span className="cal-faint">Suggested from the meeting</span>
+          <b data-testid="cal-look-name">{lookName(look)}</b>
+          <p className="cal-help">It opens in the editor with its title as the headline{look.sub ? ' and the line from the notes under it' : ''}. Change anything there; it saves here as you go.</p>
+          <span className="cal-look-btns">
+            <button className="btn soft" onClick={() => startFromLook(item)} data-testid="cal-start-look">
+              Start from this look
+            </button>
+            <button className="btn soft" onClick={() => pickDesignFor(item)} data-testid="cal-make-design">
+              Pick another
+            </button>
+          </span>
+        </div>
+      </div>
+    );
   if (!item.hasDesign)
     return (
       <div className="cal-design none">

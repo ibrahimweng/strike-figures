@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useGallery } from '../gallery/Gallery';
 import { useThread } from '../social/store';
 import { FigureIcon } from '../ui/FigureIcon';
+import { LogoWait } from '../ui/Loader';
 import { signInHref, useSession, type Member, type Session } from './session';
 
 export function SignInPage({ session }: { session: Exclude<Session, { status: 'in' } | { status: 'local' }> }) {
@@ -25,7 +26,7 @@ export function SignInPage({ session }: { session: Exclude<Session, { status: 'i
   if (session.status === 'checking')
     return (
       <main className="si" aria-busy="true" data-testid="signin-checking">
-        <p className="si-wait">Checking your sign-in…</p>
+        <LogoWait line="Checking your sign-in" />
       </main>
     );
 

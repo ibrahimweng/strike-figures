@@ -4664,10 +4664,6 @@ a.sk-code {
   background: var(--panel);
   border-radius: var(--r);
 }
-.si-wait {
-  color: var(--muted);
-  font-size: 14px;
-}
 .si-card {
   width: min(440px, 100%);
   display: grid;
@@ -6432,6 +6428,10 @@ a.sk-code {
   justify-content: flex-end;
   gap: 6px;
 }
+/* while a window is open, a note waits behind it (dimmed) so it never covers the window */
+body:has(.cal-modal-back) .cal-note {
+  z-index: 55;
+}
 .cal-note {
   position: fixed;
   left: 50%;
@@ -6807,7 +6807,7 @@ a.sk-code {
   font-size: 12px;
 }
 .cal-modal.meet-modal.wide {
-  width: min(1020px, calc(100vw - 32px));
+  width: min(1120px, calc(100vw - 32px));
 }
 .meet-drop {
   display: flex;
@@ -6857,14 +6857,20 @@ a.sk-code {
 .meet-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: flex-end;
   justify-content: space-between;
-  gap: 6px 16px;
+  gap: 8px 16px;
+}
+.meet-head-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
 }
 .meet-head h3 {
   font-size: 17px;
 }
-.meet-when {
+.meet-head .cal-faint {
   font-size: 12px;
 }
 .meet-day {
@@ -6872,87 +6878,192 @@ a.sk-code {
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  color: var(--muted);
+  font-size: 12px;
 }
-.meet-day .text {
-  width: 150px;
+.meet-day .pick-field {
+  width: 190px;
+  height: 32px;
 }
-.meet-bar {
+.meet-select {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 8px 18px;
+  flex-wrap: wrap;
+  gap: 6px 14px;
   font-size: 12px;
   color: var(--muted);
 }
-.meet-bar > span:first-child {
+.meet-select > span:first-child {
   color: var(--text);
 }
-.meet-select,
+.meet-select-btns,
 .meet-spread {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 .meet-spread {
-  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
 }
 .meet-spread .text {
   width: auto;
-  height: 26px;
+  height: 32px;
   font-size: 12px;
 }
-.meet-list {
-  display: flex;
-  flex-direction: column;
+/* the ideas as posts on the left, the one chosen on the right */
+.meet-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
   flex: 1 1 auto;
-  min-height: 160px;
+  min-height: 0;
   border: 1px solid var(--line);
   border-radius: var(--r);
-  overflow: auto;
+  overflow: hidden;
 }
-.meet-row {
-  flex: none;
+.meet-grid {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) 150px auto 120px;
-  align-items: start;
-  gap: 12px;
-  padding: 12px;
-  border-top: 1px solid var(--line);
-  opacity: 0.62;
-  transition: opacity var(--t-fast) var(--ease-ui);
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  align-content: start;
+  gap: 18px 14px;
+  padding: 16px;
+  overflow: auto;
+  max-height: calc(100vh - 250px);
+  background: #0c0c0c;
 }
-.meet-row:first-child {
-  border-top: 0;
+.meet-card {
+  position: relative;
+  display: flex;
+  justify-content: center;
 }
-.meet-row.on {
-  opacity: 1;
-  background: rgba(255, 255, 255, 0.015);
-}
-.meet-row:hover {
-  opacity: 1;
-}
-.meet-row > input[type='checkbox'] {
-  margin-top: 8px;
-  accent-color: var(--accent);
-}
-.meet-what {
+.meet-card-main {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  min-width: 0;
+  gap: 4px;
+  width: 176px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.meet-name.text {
-  font-weight: 500;
+.meet-card-pic {
+  display: block;
+  line-height: 0;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--line);
+  transition:
+    box-shadow var(--t-fast) var(--ease-ui),
+    opacity var(--t-base) var(--ease-ui);
 }
-.meet-said {
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--muted);
+.meet-card:not(.on) .meet-card-pic {
+  opacity: 0.42;
+}
+.meet-card-main:hover .meet-card-pic {
+  box-shadow: 0 0 0 1px var(--muted);
+}
+.meet-card.chosen .meet-card-pic {
+  box-shadow:
+    0 0 0 1px var(--text),
+    0 0 0 4px rgba(255, 255, 255, 0.08);
+}
+.meet-card-main:focus-visible {
+  outline: none;
+}
+.meet-card-main:focus-visible .meet-card-pic {
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.meet-card-name {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.35;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.meet-card:not(.on) .meet-card-name {
+  color: var(--muted);
+}
+.meet-card-when {
+  font: 11px var(--mono);
+  color: var(--faint);
+}
+.meet-card.on .meet-card-when {
+  color: var(--accent-hi);
+}
+/* the tick, on the post's corner */
+.meet-tick {
+  position: absolute;
+  /* top right: the logo sits top left on every design, and nothing covers the logo */
+  top: 8px;
+  right: calc(50% - 88px + 8px);
+  width: 26px;
+  height: 26px;
+  cursor: pointer;
+}
+.meet-tick input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.meet-tick-box {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  background: rgba(12, 12, 12, 0.72);
+  color: transparent;
+  pointer-events: none;
+  transition:
+    background var(--t-fast) var(--ease-ui),
+    border-color var(--t-fast) var(--ease-ui),
+    color var(--t-fast) var(--ease-ui);
+}
+.meet-tick:hover .meet-tick-box {
+  border-color: var(--text);
+}
+.meet-tick input:checked + .meet-tick-box {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.meet-tick input:focus-visible + .meet-tick-box {
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  border-color: var(--accent);
+}
+/* the one chosen */
+.meet-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-left: 1px solid var(--line);
+  overflow: auto;
+  max-height: calc(100vh - 250px);
+  animation: meet-detail-in var(--t-base) var(--ease-ui);
+}
+@keyframes meet-detail-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.meet-detail-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.meet-detail-n {
+  font: 11px var(--mono);
+  color: var(--faint);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
 }
 .meet-tags {
   display: flex;
@@ -6979,41 +7090,142 @@ a.sk-code {
   background: var(--raised);
   color: var(--faint);
 }
-.meet-when-cell {
+.meet-had {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.meet-quote {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 2px solid var(--line-2);
+  background: rgba(255, 255, 255, 0.02);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
 }
-.meet-when-cell .text {
-  height: 28px;
-  padding: 0 8px;
-  font-size: 12px;
-  color-scheme: dark;
-}
-.meet-later {
+.meet-quote figcaption {
   font-size: 11px;
-  line-height: 1.4;
+  color: var(--faint);
 }
-.meet-row .cal-nettoggles {
-  padding-top: 1px;
+.meet-quote blockquote {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  max-height: 7.5em;
+  overflow: auto;
 }
-.meet-shelf.text {
-  height: 28px;
-  padding: 0 6px;
+.meet-look {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+}
+.meet-look .cal-faint {
   font-size: 12px;
+  line-height: 1.45;
+}
+.meet-look-label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.meet-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+/* fields keep their own height here (elsewhere they share a row) */
+.meet-detail .cal-field {
+  flex: none;
+}
+.meet-datetext {
+  margin: -6px 0 0;
+  font-size: 12px;
+}
+.meet-detail-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.btn.meet-this {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn.meet-this.on {
+  border-color: var(--accent);
+  color: var(--accent-hi);
 }
 .meet-gap {
   flex: 1;
 }
-@media (max-width: 760px) {
-  .meet-row {
-    grid-template-columns: 18px minmax(0, 1fr);
+.cal-modal.meet-modal .cal-modal-actions {
+  align-items: center;
+  flex-wrap: wrap;
+}
+@media (max-width: 860px) {
+  .meet-body {
+    grid-template-columns: minmax(0, 1fr);
   }
-  .meet-row > :nth-child(n + 3) {
-    grid-column: 2;
+  .meet-grid,
+  .meet-detail {
+    max-height: none;
+    overflow: visible;
   }
-  .meet-spread {
-    margin-left: 0;
+  .meet-detail {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+  .meet-grid {
+    grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+  }
+}
+/* the look a post from a meeting was suggested with, in its Design step */
+.cal-design.look {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 14px;
+}
+.cal-look-pic {
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  line-height: 0;
+  background: none;
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: pointer;
+  transition: box-shadow var(--t-fast) var(--ease-ui);
+}
+.cal-look-pic:hover {
+  box-shadow: 0 0 0 1px var(--muted);
+}
+.cal-look-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 13px;
+}
+.cal-look-text .cal-faint {
+  font-size: 12px;
+}
+.cal-look-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .meet-detail {
+    animation: none;
   }
 }
 
@@ -7562,6 +7774,12 @@ a.sk-code {
   color: var(--text);
   text-align: left;
   cursor: pointer;
+}
+.text.pick-field span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .text.pick-field.empty span {
   color: var(--faint);
@@ -8163,5 +8381,100 @@ a.sk-code {
     right: 12px;
     left: 12px;
     width: auto;
+  }
+}
+
+/* ---------- the loading screen: the logo's own motion, over the whole window (src/ui/Loader.tsx) ---------- */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--panel);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 180ms var(--ease-ui),
+    visibility 0s linear 180ms;
+}
+.loader.on {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  cursor: progress;
+  transition: opacity 140ms var(--ease-ui);
+}
+.loader-slow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--faint);
+  animation: logo-wait-in 200ms var(--ease-ui) both;
+}
+.loader-slow p {
+  margin: 0;
+}
+.logo-motion {
+  position: relative;
+  flex: none;
+}
+.loader-mark {
+  width: 168px;
+  height: 168px;
+}
+.logo-motion video,
+.logo-motion img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* the clips' black is the page's */
+  mix-blend-mode: screen;
+}
+.logo-motion .gone {
+  visibility: hidden;
+}
+/* in place, on a page opening for the first time: it fades in, so a quick open never flashes it */
+.logo-wait {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  animation: logo-wait-in 200ms var(--ease-ui) 200ms both;
+  /* the fade makes it a group of its own, where the clip's black has nothing to melt into: the whole group melts into the page instead */
+  mix-blend-mode: screen;
+}
+.logo-wait-mark {
+  width: 128px;
+  height: 128px;
+}
+@keyframes logo-wait-in {
+  from {
+    opacity: 0;
+  }
+}
+.loader-line {
+  margin: 0;
+  max-width: min(440px, calc(100vw - 32px));
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .loader,
+  .loader.on {
+    transition: none;
+  }
+  .logo-wait {
+    animation: none;
   }
 }

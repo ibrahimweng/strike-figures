@@ -59,6 +59,8 @@ export interface PlanMeta {
   shelf?: 'data' | 'images' | 'words' | 'listings';
   /** the kind of post (one of the team's kinds, from its setup) */
   kind?: string;
+  /** the look an idea from a meeting was suggested with: a gallery design, a library figure, the ticker on a coin, the line under */
+  look?: { template: string; figure?: string; ticker?: string; sub?: string };
   /** what goes out with the image on each network: no text, or a caption */
   caption?: Partial<Record<Network, 'none' | 'text'>>;
   /** the Text step was confirmed with Next */
@@ -179,6 +181,7 @@ export function cleanChanges(raw: unknown): { changes: Partial<PlanItem> & { des
       ...(m.pro === true ? { pro: true } : {}),
       ...(typeof m.shelf === 'string' && SHELVES.includes(m.shelf) ? { shelf: m.shelf as PlanMeta['shelf'] } : {}),
       ...(typeof m.kind === 'string' && m.kind.trim() ? { kind: m.kind.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40) } : {}),
+      ...cleanLook(m.look),
       ...cleanCaption(m.caption),
       ...(m.textOk === true ? { textOk: true } : {}),
       ...(typeof m.owner === 'string' && EMAIL.test(m.owner) ? { owner: m.owner.toLowerCase() } : {}),
@@ -195,6 +198,23 @@ export function cleanChanges(raw: unknown): { changes: Partial<PlanItem> & { des
     }
   }
   return { changes: c };
+}
+
+/** A suggested look: names only (the tool checks they exist), and the line under. */
+function cleanLook(v: unknown): { look?: PlanMeta['look'] } {
+  if (!v || typeof v !== 'object') return {};
+  const o = v as Record<string, unknown>;
+  const NAME = /^[a-z0-9-]{1,40}$/;
+  if (typeof o.template !== 'string' || !NAME.test(o.template)) return {};
+  const sub = typeof o.sub === 'string' ? o.sub.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 200) : '';
+  return {
+    look: {
+      template: o.template,
+      ...(typeof o.figure === 'string' && NAME.test(o.figure) ? { figure: o.figure } : {}),
+      ...(typeof o.ticker === 'string' && /^[A-Z0-9]{1,8}$/.test(o.ticker) ? { ticker: o.ticker } : {}),
+      ...(sub ? { sub } : {}),
+    },
+  };
 }
 
 const EMAIL = /^[^\s@<>]{1,100}@[^\s@<>]{1,100}\.[^\s@<>]{1,40}$/;
