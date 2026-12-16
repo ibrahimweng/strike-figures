@@ -12,14 +12,12 @@ import { useSession } from '../auth/session';
 import { Seg } from '../ui/controls';
 import { cardPng, cardVideo, isMoving } from '../social/render';
 import { CARD_SIZES, type CardSize } from '../social/layout';
-import type { Thread } from '../social/types';
-import { type Network, type PlanItem, planApi, type TeamSetup } from './api';
+import { type Network, type PlanItem, type TeamSetup } from './api';
 import { addDays, addMonths, type Day, longDay, monthGrid, monthName, shortDay, showTime, weekOf, weekdayName, whenLabel } from './dates';
-import { cameBack, designAt, designOf, editDesign, NETWORK_SIZES, pickDesignFor, proFor, proOf, settledBack, sizeOn, startFromLook } from './designs';
+import { cameBack, designAt, editDesign, loadDesign, NETWORK_SIZES, pickDesignFor, proFor, settledBack, sizeOn, startFromLook } from './designs';
 import { cleanLook, lookName } from './look';
 import { LookCard } from './LookCard';
 import { docPng } from '../pro/draw';
-import type { ProDoc } from '../pro/model';
 import { dragsFiles, MeetingDialog, pasteMeeting, useMeeting } from './MeetingImport';
 import { parsePasted } from './paste';
 import { NET_LABEL } from './PlanBits';
@@ -29,6 +27,8 @@ import { FigureIcon } from '../ui/FigureIcon';
 import { warmFigureIcons } from '../ui/figureIcon';
 import { MEETING_ACCEPT } from './meetingRead';
 import { flyTo } from './celebrate';
+import { LivePreview, useLive } from './LivePreview';
+import { captionOn, captionSet, isThreadPost, textOf, textToPost } from './words';
 import { DayPick, TimePick } from './Pickers';
 import { SetupDialog } from './Setup';
 import { handleOf, kindOf, POST_KINDS, usualTime, wordsOnly } from './setup';
@@ -175,6 +175,7 @@ export function CalendarPage() {
       <NoteBar />
       <MeetingDialog />
       <SetupDialog />
+      <LivePreview />
       {fileOver && (
         <div className="meet-over" data-testid="meet-over">
           <b>Drop the meeting’s notes</b>
@@ -844,22 +845,6 @@ const STEPS: { key: StepKey; title: string }[] = [
   { key: 'out', title: 'Get it out' },
 ];
 
-const isThreadPost = (it: PlanItem) => (it.meta.posts ?? 0) > 1;
-const textOf = (it: PlanItem, n: Network) => (n === 'x' ? it.textX : it.textLi);
-/** What goes out with the post on a network: its thread, no text, or a caption (words only always has one). */
-function captionOn(it: PlanItem, n: Network): 'thread' | 'none' | 'text' | null {
-  if (n === 'x' && (isThreadPost(it) || it.meta.kind === 'thread')) return 'thread';
-  if (wordsOnly(it)) return 'text';
-  return it.meta.caption?.[n] ?? null;
-}
-/** The network's text is settled: its thread, no text, or a caption that isn't empty. */
-const captionSet = (it: PlanItem, n: Network) => {
-  const c = captionOn(it, n);
-  return c === 'thread' || c === 'none' || (c === 'text' && !!textOf(it, n).trim());
-};
-/** The words to copy and post on a network ('' for image only). */
-export const textToPost = (it: PlanItem, n: Network) => (captionOn(it, n) === 'none' ? '' : textOf(it, n));
-
 function stepDone(key: StepKey, it: PlanItem): boolean {
   switch (key) {
     case 'kind':
@@ -901,12 +886,18 @@ const isComplete = (it: PlanItem) => !!it.day && stepDone('design', it) && stepD
 /** Posts seen unfinished in this tab: the one that gets finished is celebrated. */
 const unfinished = new Set<string>();
 
-/** Green dots on the post's day, and a line saying where it stands. */
+/** A finished post: first how it looks live, then, however that window closes, green dots carry it onto its day.
+    Posted: the dots and a line straight away. */
 function cheerPost(it: PlanItem, how: 'ready' | 'posted') {
+  if (how === 'posted') return landPost(it, how, null);
+  useLive.getState().show(it.id, from => landPost(usePlan.getState().items[it.id] ?? it, how, from));
+}
+
+/** Green dots fly from `from` (the live preview, else the steps) to the post on its day, and a line says where it stands. */
+function landPost(it: PlanItem, how: 'ready' | 'posted', at: Element | null) {
   const nets = it.networks.map(n => NET_LABEL[n]).join(' and ');
-  /* dots gather on the panel and fly to the post on its day */
   const to = document.querySelector(`[data-chip="${it.id}"]`) ?? document.querySelector(`[data-testid="cal-day-${it.day}"], [data-testid="cal-wday-${it.day}"]`);
-  const from = document.querySelector('[data-testid="cal-steps"] .cal-step.on') ?? document.querySelector('[data-testid="cal-steps"]');
+  const from = at ?? document.querySelector('[data-testid="cal-steps"] .cal-step.on') ?? document.querySelector('[data-testid="cal-steps"]');
   flyTo(from ?? to, from ? to : null);
   const name = `“${it.title.trim() || 'Untitled'}”`;
   usePlan
@@ -1407,15 +1398,6 @@ function DesignBox({ item }: { item: PlanItem }) {
   );
 }
 
-/** The design, loaded when a button needs it. */
-/** A post's design, with its cards finished in Pro. */
-async function loadDesign(id: string): Promise<{ t: Thread; pro: ProDoc[] } | null> {
-  await usePlan.getState().settle(id);
-  const raw = (await planApi.get(id)).design;
-  const t = designOf(raw);
-  return t ? { t, pro: proOf(raw) } : null;
-}
-
 const fileBase = (item: PlanItem, n: Network) => `${(item.day ?? 'idea').replace(/-/g, '')}-${(item.title || 'post').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'post'}-${n}`;
 
 function GetItOut({ item }: { item: PlanItem }) {
@@ -1480,6 +1462,13 @@ function GetItOut({ item }: { item: PlanItem }) {
   };
   return (
     <div className="cal-out">
+      <button className="btn soft cal-see-live" onClick={() => useLive.getState().show(item.id)} data-testid="cal-see-live">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        See how it looks live
+      </button>
       {item.networks.map(n => (
         <div key={n} className="cal-out-net" data-testid={`cal-out-${n}`}>
           <div className="cal-out-head">

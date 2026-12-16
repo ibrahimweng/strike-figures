@@ -49,6 +49,14 @@ export function designOf(raw: PlanDesign | null): Thread | null {
 /** The text the post goes out with: a single post's, or the thread's, numbered as set. */
 export const textOfDesign = (t: Thread) => (t.kind === 'thread' ? threadText(t) : (t.posts[0]?.text ?? ''));
 
+/** A post's design, with its cards finished in Pro, once its own saves are in. */
+export async function loadDesign(id: string): Promise<{ t: Thread; pro: ProDoc[] } | null> {
+  await usePlan.getState().settle(id);
+  const raw = (await planApi.get(id)).design;
+  const t = designOf(raw);
+  return t ? { t, pro: proOf(raw) } : null;
+}
+
 /** Pick a design for an entry: the gallery opens, and what's picked there becomes the entry's design. */
 export function pickDesignFor(item: PlanItem) {
   useGallery.getState().setPlanFor({ id: item.id, title: item.title, day: item.day });
