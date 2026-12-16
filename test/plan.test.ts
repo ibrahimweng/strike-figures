@@ -122,6 +122,40 @@ describe('the content calendar', () => {
     expect((await call(owner.email, 'GET')).body.zone).toBe('Africa/Lagos');
   });
 
+  it('keeps what the team set up once, made safe', async () => {
+    const { call } = await setup();
+    expect((await call(sam.email, 'GET')).body.setup).toBeNull();
+    const put = await call(sam.email, 'PUT', {
+      setup: {
+        handles: { x: '  @strikelabs\n', linkedin: 'https://www.linkedin.com/company/strike-labs/', mastodon: 'nope' },
+        kinds: ['listing', 'text', 'listing', 'Weekly recap', '', 7],
+        networks: ['linkedin', 'threads'],
+        times: { x: '09:00', linkedin: '25:00' },
+        weekStart: 0,
+      },
+    });
+    expect(put.status).toBe(200);
+    const want = {
+      handles: { x: '@strikelabs', linkedin: 'https://www.linkedin.com/company/strike-labs/' },
+      kinds: ['listing', 'text', 'Weekly recap'],
+      networks: ['linkedin'],
+      times: { x: '09:00' },
+      weekStart: 0,
+    };
+    expect(put.body.setup).toEqual(want);
+    expect((await call(owner.email, 'GET')).body.setup).toEqual(want);
+    expect((await call(sam.email, 'PUT', { setup: { networks: [] } })).body.setup).toMatchObject({ networks: ['x'], weekStart: 1 });
+    expect((await call(sam.email, 'PUT', { setup: 'everything' })).status).toBe(400);
+    expect((await call(eve.email, 'PUT', { setup: want })).status).toBe(403);
+  });
+
+  it('keeps a post’s kind with it', async () => {
+    const { call } = await setup();
+    const add = await call(sam.email, 'POST', { items: [{ title: 'DELL listed', meta: { kind: ' listing\u0007 ', shelf: 'listings' } }] });
+    const item = (add.body.items as PlanItem[])[0]!;
+    expect(item.meta).toMatchObject({ kind: 'listing', shelf: 'listings' });
+  });
+
   it('is for the team only, and only from the tool’s own pages', async () => {
     const { call, plan, req } = await setup();
     expect((await call(eve.email, 'GET')).status).toBe(403);

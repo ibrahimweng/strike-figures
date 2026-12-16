@@ -5,7 +5,7 @@
    seconds, while the tab is in view, what others changed comes in. */
 import { create } from 'zustand';
 import { useSession } from '../auth/session';
-import { type Network, type Person, type PlanChanges, type PlanItem, PlanError, newPlanId, planApi } from './api';
+import { type Network, type Person, type PlanChanges, type PlanItem, PlanError, newPlanId, planApi, type TeamSetup } from './api';
 import { type Day, todayIn, weekStartHere } from './dates';
 
 export type View = 'month' | 'week' | 'list';
@@ -23,6 +23,10 @@ interface PlanState {
   items: Record<string, PlanItem>;
   /** the team's time zone: days and times are read in it */
   zone: string;
+  /** what the team set once (null until someone has) */
+  setup: TeamSetup | null;
+  /** the setup window: the first time anyone opens the calendar, or from Settings */
+  setupOpen: null | 'first' | 'settings';
   people: Person[];
   view: View;
   /** the day the view is around */
@@ -44,6 +48,8 @@ interface PlanState {
   settle: (id?: string) => Promise<void>;
   remove: (id: string) => void;
   setZone: (zone: string) => void;
+  saveSetup: (setup: TeamSetup, zone: string) => Promise<boolean>;
+  openSetup: (how: null | 'first' | 'settings') => void;
   setView: (view: View) => void;
   setCursor: (day: Day) => void;
   toggleShow: (n: Network) => void;
@@ -163,6 +169,8 @@ export const usePlan = create<PlanState>((set, get) => {
     status: 'loading',
     items: {},
     zone: browserZone(),
+    setup: null,
+    setupOpen: null,
     people: [],
     ...loadView(),
     cursor: todayIn(browserZone()),
@@ -178,7 +186,18 @@ export const usePlan = create<PlanState>((set, get) => {
         for (const it of r.items) if (!it.deleted) items[it.id] = take(it);
         lastNow = r.now;
         const zone = r.zone ?? browserZone();
-        set(st => ({ status: 'ready', items, people: r.people, zone, cursor: st.status === 'loading' ? todayIn(zone) : st.cursor }));
+        const setup = r.setup ?? null;
+        set(st => ({
+          status: 'ready',
+          items,
+          people: r.people,
+          zone,
+          setup,
+          ...(setup ? { weekStart: setup.weekStart } : {}),
+          /* nobody has set the team up yet: ask, once a visit */
+          setupOpen: st.setupOpen ?? (!setup && !setupPut() ? 'first' : null),
+          cursor: st.status === 'loading' ? todayIn(zone) : st.cursor,
+        }));
         /* the first person to open the calendar sets the team's time zone */
         if (!r.zone) void planApi.setZone(zone).catch(() => undefined);
       } catch (e) {
@@ -205,7 +224,7 @@ export const usePlan = create<PlanState>((set, get) => {
             if (!mine || mine.version < it.version) put(it);
           }
         }
-        set({ people: r.people, ...(r.zone ? { zone: r.zone } : {}) });
+        set({ people: r.people, ...(r.zone ? { zone: r.zone } : {}), ...(r.setup ? { setup: r.setup, weekStart: r.setup.weekStart } : {}) });
       } catch {
         /* the next poll tries again */
       }
@@ -282,10 +301,34 @@ export const usePlan = create<PlanState>((set, get) => {
       set({ zone });
       void planApi.setZone(zone).catch(failed);
     },
+    saveSetup: async (setup, zone) => {
+      const before = { setup: get().setup, zone: get().zone, weekStart: get().weekStart };
+      set({ setup, zone, weekStart: setup.weekStart });
+      try {
+        const saved = await planApi.setSetup(setup);
+        if (zone !== before.zone) await planApi.setZone(zone);
+        set({ setup: saved });
+        return true;
+      } catch (e) {
+        set(before);
+        failed(e);
+        return false;
+      }
+    },
+    openSetup: how => {
+      if (how === null && get().setupOpen === 'first') setupPut(true);
+      set({ setupOpen: how });
+    },
     setView: view => set({ view }),
     setCursor: cursor => set({ cursor }),
     toggleShow: n => set(st => ({ show: { ...st.show, [n]: !st.show[n] } })),
-    open: openId => set({ openId }),
+    open: openId => {
+      /* leaving a post nobody filled in takes it away again */
+      const prev = get().openId;
+      const left = prev && prev !== openId ? get().items[prev] : undefined;
+      set({ openId });
+      if (left && isBlank(left)) get().remove(left.id);
+    },
     say: (text, tone = 'info', action) => {
       set({ note: { text, tone, action } });
       if (noteTimer) clearTimeout(noteTimer);
@@ -293,6 +336,19 @@ export const usePlan = create<PlanState>((set, get) => {
     },
   };
 });
+
+/** A post with nothing in it yet. */
+export const isBlank = (it: PlanItem) => !it.title.trim() && !it.hasDesign && !it.textX.trim() && !it.textLi.trim() && !it.notes.trim();
+
+/** "Later" on the first-time setup: not asked again in this tab. */
+function setupPut(later?: boolean): boolean {
+  try {
+    if (later) sessionStorage.setItem('strike-figures:setup-later', '1');
+    return sessionStorage.getItem('strike-figures:setup-later') === '1';
+  } catch {
+    return !!later;
+  }
+}
 
 let lastNow: string | null = null;
 let noteTimer: ReturnType<typeof setTimeout> | null = null;
@@ -346,7 +402,8 @@ export function stageOf(it: PlanItem, today: Day): Stage {
   if (it.day && it.day < today) return 'missed';
   if (it.status === 'ready') return 'ready';
   if (!it.day) return 'idea';
-  return it.hasDesign ? 'designed' : 'planned';
+  /* a words-only post has no card: once its words are written it's as far as a designed one */
+  return it.hasDesign || (it.meta.kind === 'text' && !!(it.textX.trim() || it.textLi.trim())) ? 'designed' : 'planned';
 }
 
 export const STAGE_LABEL: Record<Stage, string> = {

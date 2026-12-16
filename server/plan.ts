@@ -55,6 +55,22 @@ export interface PlanMeta {
   moving?: boolean;
   /** the gallery shelf to make its design from (an idea from a meeting suggests one) */
   shelf?: 'data' | 'images' | 'words' | 'listings';
+  /** the kind of post (one of the team's kinds, from its setup) */
+  kind?: string;
+}
+
+/** What the team sets once, the first time the calendar opens: new posts start from it. */
+export interface TeamSetup {
+  /** the company's accounts: an X handle, a LinkedIn page's name or link */
+  handles: Partial<Record<Network, string>>;
+  /** the kinds of post the team makes (built-in ids or the team's own names) */
+  kinds: string[];
+  /** where new posts go */
+  networks: Network[];
+  /** the usual time on each network, HH:MM */
+  times: Partial<Record<Network, string>>;
+  /** 1: weeks start on Monday, 0: on Sunday */
+  weekStart: 0 | 1;
 }
 
 /** The design itself: a list of posts (one, or an X thread), as the post editor keeps it. */
@@ -72,6 +88,25 @@ const MAX_DESIGN = 1_500_000;
 export const MAX_IMAGE = 4_400_000;
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : undefined);
+
+/** A setup from a browser, made safe to keep, or null when it isn't one. */
+export function cleanSetup(v: unknown): TeamSetup | null {
+  if (!v || typeof v !== 'object') return null;
+  const r = v as Record<string, unknown>;
+  const text = (x: unknown, max: number) => (typeof x === 'string' ? x.replace(/[\u0000-\u001f]/g, '').trim().slice(0, max) : '');
+  const handles: TeamSetup['handles'] = {};
+  const times: TeamSetup['times'] = {};
+  const h = (r.handles && typeof r.handles === 'object' ? r.handles : {}) as Record<string, unknown>;
+  const t = (r.times && typeof r.times === 'object' ? r.times : {}) as Record<string, unknown>;
+  for (const n of NETWORKS) {
+    const name = text(h[n], 120);
+    if (name) handles[n] = name;
+    if (typeof t[n] === 'string' && TIME.test(t[n] as string)) times[n] = t[n] as string;
+  }
+  const kinds = [...new Set((Array.isArray(r.kinds) ? r.kinds : []).map(k => text(k, 40)).filter(Boolean))].slice(0, 24);
+  const networks = Array.isArray(r.networks) ? NETWORKS.filter(n => (r.networks as unknown[]).includes(n)) : [];
+  return { handles, kinds, networks: networks.length ? networks : ['x'], times, weekStart: r.weekStart === 0 ? 0 : 1 };
+}
 
 /** A time zone the browser and the server both know, or null. */
 export function cleanZone(v: unknown): string | null {
@@ -132,6 +167,7 @@ export function cleanChanges(raw: unknown): { changes: Partial<PlanItem> & { des
       ...(typeof m.headline === 'string' ? { headline: m.headline.slice(0, 300) } : {}),
       ...(typeof m.moving === 'boolean' ? { moving: m.moving } : {}),
       ...(typeof m.shelf === 'string' && SHELVES.includes(m.shelf) ? { shelf: m.shelf as PlanMeta['shelf'] } : {}),
+      ...(typeof m.kind === 'string' && m.kind.trim() ? { kind: m.kind.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40) } : {}),
     };
   }
   if ('design' in r) {
@@ -268,6 +304,17 @@ export async function getZone(sql: Sql): Promise<string | null> {
   return cleanZone(v) ?? cleanZone(parseJson<string>(v, ''));
 }
 
+export async function getSetup(sql: Sql): Promise<TeamSetup | null> {
+  const rows = await sql(`select value from settings where key = 'setup'`);
+  if (!rows.length) return null;
+  const v = rows[0]!.value;
+  return cleanSetup(typeof v === 'string' ? parseJson<unknown>(v, null) : v);
+}
+
+export async function setSetup(sql: Sql, setup: TeamSetup): Promise<void> {
+  await sql(`insert into settings (key, value) values ('setup', $1::jsonb) on conflict (key) do update set value = excluded.value`, [JSON.stringify(setup)]);
+}
+
 export async function setZone(sql: Sql, zone: string): Promise<void> {
   await sql(`insert into settings (key, value) values ('zone', $1::jsonb) on conflict (key) do update set value = excluded.value`, [JSON.stringify(zone)]);
 }
@@ -318,7 +365,7 @@ export function createPlan(deps: PlanDeps) {
   }
 
   return {
-    /** /api/plan: GET the calendar (or ?since= what changed, ?id= one item with its design); POST {items} to add; PATCH {id, version, changes}; DELETE {id}; PUT {zone} */
+    /** /api/plan: GET the calendar (or ?since= what changed, ?id= one item with its design); POST {items} to add; PATCH {id, version, changes}; DELETE {id}; PUT {zone} or {setup} */
     async handle(req: Request): Promise<Response> {
       const method = req.method;
       if (!['GET', 'POST', 'PATCH', 'DELETE', 'PUT'].includes(method)) return json({ error: 'method' }, 405);
@@ -337,14 +384,20 @@ export function createPlan(deps: PlanDeps) {
         }
         const since = url.searchParams.get('since');
         const sinceOk = since && !Number.isNaN(Date.parse(since)) ? new Date(since).toISOString() : undefined;
-        const [items, zone, people] = await Promise.all([listPlan(sql, sinceOk), getZone(sql), sql(`select email, name, picture from members`)]);
-        return json({ items, zone, people: people.map(p => ({ email: String(p.email), name: String(p.name ?? ''), picture: (p.picture as string | null) ?? null })), now, since: sinceOk ?? null }, 200, cookies);
+        const [items, zone, setup, people] = await Promise.all([listPlan(sql, sinceOk), getZone(sql), getSetup(sql), sql(`select email, name, picture from members`)]);
+        return json({ items, zone, setup, people: people.map(p => ({ email: String(p.email), name: String(p.name ?? ''), picture: (p.picture as string | null) ?? null })), now, since: sinceOk ?? null }, 200, cookies);
       }
 
       const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
       if (!body) return json({ error: 'bad-body' }, 400, cookies);
 
       if (method === 'PUT') {
+        if ('setup' in body) {
+          const setup = cleanSetup(body.setup);
+          if (!setup) return json({ error: 'bad-setup' }, 400, cookies);
+          await setSetup(sql, setup);
+          return json({ setup }, 200, cookies);
+        }
         const zone = cleanZone(body.zone);
         if (!zone) return json({ error: 'bad-zone' }, 400, cookies);
         await setZone(sql, zone);

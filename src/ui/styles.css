@@ -962,19 +962,35 @@ input.slider::-moz-range-thumb {
   padding-right: 8px;
 }
 
+/* a field looks like one: a 1 px line at 18% around it, a 2 px green ring when it has the typing */
 .text {
   height: 30px;
   width: 100%;
   background: var(--field);
-  border: 1px solid transparent;
+  border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: var(--r-sm);
   padding: 0 10px;
   outline: none;
   min-width: 0;
+  transition: border-color var(--t-fast) var(--ease-ui), box-shadow var(--t-fast) var(--ease-ui);
 }
 
-.text:focus {
+.text:hover:not(:disabled):not(:focus) {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.text:focus,
+.text:focus-visible {
   border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.text::placeholder {
+  color: var(--faint);
+}
+
+.text:disabled {
+  opacity: 0.5;
 }
 
 .color {
@@ -5670,14 +5686,8 @@ a.sk-code {
 }
 .cal-zone {
   color: var(--faint);
-  margin-right: 6px;
-}
-.cal-zone:hover {
-  color: var(--text);
-}
-.cal-zone-pick {
-  width: 220px;
-  margin-right: 6px;
+  font-size: 12px;
+  margin-right: 2px;
 }
 .cal-wait {
   display: grid;
@@ -6752,4 +6762,420 @@ a.sk-code {
   .meet-spread {
     margin-left: 0;
   }
+}
+
+/* ---------- a post, step by step ---------- */
+.cal-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cal-step {
+  position: relative;
+}
+/* the line from one step's number to the next */
+.cal-step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 17px;
+  top: 36px;
+  bottom: -10px;
+  width: 1px;
+  background: var(--line-2);
+}
+.cal-step-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.cal-step-head:hover:not(:disabled) {
+  background: var(--field);
+}
+.cal-step-head:disabled {
+  cursor: default;
+  color: var(--text);
+}
+.cal-step-n {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line-2);
+  background: var(--panel);
+  color: var(--muted);
+  font: 500 11px/1 var(--mono);
+  transition: background var(--t-base) var(--ease-ui), color var(--t-base) var(--ease-ui), border-color var(--t-base) var(--ease-ui);
+}
+.cal-step.on .cal-step-n {
+  background: var(--text);
+  border-color: var(--text);
+  color: #0c0c0c;
+}
+.cal-step.done .cal-step-n {
+  border-color: var(--accent);
+  color: var(--accent-hi);
+}
+.cal-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.cal-step-name {
+  font-size: 13px;
+  font-weight: 500;
+}
+.cal-step.on .cal-step-name {
+  font-size: 15px;
+}
+.cal-step-sum {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.cal-step-edit {
+  font-size: 12px;
+  color: var(--faint);
+}
+.cal-step-head:hover .cal-step-edit {
+  color: var(--text);
+}
+.cal-step.locked .cal-step-n,
+.cal-step.locked .cal-step-name {
+  opacity: 0.4;
+}
+.cal-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 6px 18px 42px;
+  animation: step-in var(--t-release) var(--ease-release);
+}
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal-step-body {
+    animation: none;
+  }
+}
+.cal-step-body .text:not(textarea),
+.setup-modal .text:not(textarea) {
+  height: 40px;
+  border-radius: var(--r);
+  font-size: 13px;
+}
+.cal-step-body textarea.text,
+.setup-modal textarea.text {
+  border-radius: var(--r);
+}
+.cal-step-body .cal-panel-title {
+  font-size: 16px;
+}
+.cal-step-body .cal-field > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.btn.cal-next {
+  align-self: stretch;
+  height: 40px;
+  margin-top: 2px;
+  border: 1px solid var(--line-2);
+  background: var(--raised);
+  color: var(--text);
+  font-weight: 500;
+}
+.btn.cal-next:hover:not(:disabled) {
+  background: var(--hover);
+}
+.btn.cal-next:disabled {
+  opacity: 0.45;
+}
+.cal-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cal-kinds .chip,
+.cal-step-body .cal-nettoggles .chip,
+.setup-modal .cal-nettoggles .chip {
+  height: 30px;
+  border-radius: 999px;
+  padding: 0 12px;
+}
+.cal-step-body .cal-nettoggles,
+.setup-modal .cal-nettoggles {
+  gap: 6px;
+}
+.cal-kinds .chip.on,
+.cal-step-body .cal-nettoggles .chip.on,
+.setup-modal .cal-nettoggles .chip.on {
+  background: var(--accent-soft);
+  color: var(--accent-hi);
+  box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.5);
+}
+
+/* ---------- picking a day and a time ---------- */
+.text.pick-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.text.pick-field.empty span {
+  color: var(--faint);
+}
+.text.pick-field svg {
+  flex: none;
+  color: var(--muted);
+}
+.text.pick-field.open {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.drop {
+  position: fixed;
+  z-index: 90;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 12px;
+  background: #121212;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  animation: drop-in var(--t-base) var(--ease-ui);
+}
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drop {
+    animation: none;
+  }
+}
+.pick-day {
+  width: 296px;
+}
+.pick-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.pick-quick .chip {
+  border-radius: 999px;
+}
+.pick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.pick-head b {
+  font-size: 13px;
+  font-weight: 500;
+}
+.pick-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.pick-wd {
+  padding: 4px 0;
+  font-size: 11px;
+  color: var(--faint);
+  text-align: center;
+}
+.pick-d {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  font: 13px var(--sans);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.pick-d:hover {
+  background: var(--hover);
+}
+.pick-d:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.pick-d.other {
+  color: var(--faint);
+}
+.pick-d.past {
+  color: var(--faint);
+}
+.pick-d.today {
+  box-shadow: inset 0 0 0 1px var(--line-2);
+}
+.pick-d.on {
+  background: var(--text);
+  color: #0c0c0c;
+  font-weight: 600;
+}
+.pick-dots {
+  position: absolute;
+  bottom: 4px;
+  display: flex;
+  gap: 2px;
+}
+.pick-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.pick-d.on .pick-dots i {
+  background: #0c0c0c;
+}
+.pick-none {
+  width: 100%;
+  margin-top: 10px;
+}
+.pick-time {
+  width: 240px;
+}
+.pick-wheels {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+/* the band the picked hour and minute sit in */
+.pick-wheels::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 34px;
+  margin-top: -17px;
+  border-radius: var(--r-sm);
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line-2);
+  pointer-events: none;
+}
+.wheel {
+  position: relative;
+  width: 64px;
+  height: 170px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  outline: none;
+  -webkit-mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
+  mask-image: linear-gradient(transparent, #000 32%, #000 68%, transparent);
+}
+.wheel::-webkit-scrollbar {
+  display: none;
+}
+.wheel:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent);
+  border-radius: var(--r-sm);
+}
+.wheel-pad {
+  height: 68px;
+}
+.wheel-item {
+  height: 34px;
+  display: grid;
+  place-items: center;
+  scroll-snap-align: center;
+  font: 500 18px var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  cursor: pointer;
+}
+.wheel-item.on {
+  color: var(--text);
+}
+.pick-colon {
+  position: relative;
+  font: 500 18px var(--mono);
+  color: var(--muted);
+}
+.pick-foot {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+}
+
+/* ---------- setting the calendar up ---------- */
+.setup-modal {
+  width: min(560px, calc(100vw - 32px));
+  border-radius: 12px;
+  padding: 22px;
+}
+.setup-modal .cal-step-body {
+  padding-left: 42px;
+}
+.text-with {
+  position: relative;
+  display: block;
+}
+.text-with .text {
+  padding-left: 28px;
+}
+.text-pre {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.setup-own {
+  display: flex;
+  gap: 6px;
+}
+.setup-own .btn {
+  height: 40px;
+}
+
+/* ---------- celebrating ---------- */
+.cheer {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+}
+.cheer-dot {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
 }

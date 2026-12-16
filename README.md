@@ -117,10 +117,20 @@ A post's photo or screenshot, a listing's screen, or the picture under a campaig
 
 **Calendar** (in the top bar) is the team's plan for X and LinkedIn: one calendar for everyone on the Team page, saved on the server behind sign-in.
 
+- **Set up once for the team.** The first time anyone opens the calendar, four short steps ask what doesn't change from post to post: the X handle and LinkedIn page, the kinds of post you make (single post, thread, new listing, options analytics, product update, meme, article, text-only tweet, or your own), where new posts go and the usual time on each, and the time zone and first day of the week. **Later** skips it for now; **Settings** (above the calendar) changes it any time.
+
 - **Ideas** (left) are posts with no day yet. Type one and press Enter, or **Paste many at once**: one idea per line, a day at the start of a line (`17 Dec: Launch post`), or rows copied from a sheet with Date, Time, Network (X, LinkedIn or Both), Title and Text columns.
-- **Month, Week, List.** Click a day to add a post on it. Drag posts between days, or back to Ideas. Hold the pointer over a day to see everything on it. Week shows each post's design; List shows everything coming up, and anything whose day passed before it was posted.
+- **Month, Week, List.** Click a day to start a post on it. Drag posts between days, or back to Ideas. Hold the pointer over a day to see everything on it. Week shows each post's design; List shows everything coming up, and anything whose day passed before it was posted.
 - **Where each post is**, by its mark: idea (dashed), planned with no design yet (ring), designed (half), ready to post (full), posted (tick), day passed and not posted (red).
-- **A post** opens on the right: its day and time (in the team's time zone, shown above the calendar), X and/or LinkedIn, the design, the text for each network (with the character count), notes for the team, and **Get it out**: copy the text, copy or download the image (a video if it moves), open X or LinkedIn with the text filled in, then mark it **Posted** and add its link.
+- **A post, step by step.** **New post**, or a click on a day, opens the steps on the right, one at a time:
+  1. **What it's about**: a few words the team sees on the calendar, the kind of post, and notes for the team.
+  2. **When**: the day from a month drop-down (each day shows a dot for every post already on it; Today, Tomorrow and Next Monday are one click), and the time on two scroll wheels, like setting a clock, with the team's usual times one click away. Times are in the team's time zone, shown above the calendar.
+  3. **Where it goes**: X and/or LinkedIn. Skipped when the team setup already says, and shown done with the accounts.
+  4. **Design**: **Make the design**, or skip for now. A text-only tweet skips it.
+  5. **Text**: the words for each network, with the account it goes out from and the character count.
+  6. **Get it out**: copy the text, copy or download the image (a video if it moves), open X or LinkedIn with the text filled in, then mark it **Posted** and add its link.
+
+  The steps still to come show faint; a finished one folds to one line you can click to change. An existing post opens on its first step not done yet. When a post has its day, design and text, green dots gather on it and release, and a line says when it goes out; marking it Posted does the same. A new post left empty is removed when you leave it.
 - **The design:** **Make the design** opens the gallery; pick any design, a ready-made thread, or one of your own posts (under Recent). It opens in the post editor with a line saying which calendar post it is, and saves to the calendar as you go, pictures included, so anyone on the team can open it and carry on. **Back to calendar** returns. Your own posts in this browser are kept apart and never change.
 - **From the editor:** **Schedule** (under the card) puts the design you're making on the calendar, on a day or as an idea.
 - Two people changing the same post: the later change goes on top, and an open calendar picks up others' changes within 15 seconds.

@@ -1,7 +1,7 @@
 /* Talking to /api/plan: the team's calendar on the server. */
-import type { Network, PlanDesign, PlanItem, PlanMeta, PlanStatus } from '../../server/plan';
+import type { Network, PlanDesign, PlanItem, PlanMeta, PlanStatus, TeamSetup } from '../../server/plan';
 
-export type { Network, PlanDesign, PlanItem, PlanMeta, PlanStatus };
+export type { Network, PlanDesign, PlanItem, PlanMeta, PlanStatus, TeamSetup };
 
 export interface Person {
   email: string;
@@ -44,6 +44,8 @@ async function call<T>(method: string, body?: unknown, query = ''): Promise<T> {
 export interface PlanList {
   items: PlanItem[];
   zone: string | null;
+  /** what the team set once; null until someone has */
+  setup: TeamSetup | null;
   people: Person[];
   /** the server's clock: ask "since" this next time */
   now: string;
@@ -56,6 +58,7 @@ export const planApi = {
   update: (id: string, version: number, changes: PlanChanges) => call<{ item: PlanItem }>('PATCH', { id, version, changes }).then(r => r.item),
   remove: (id: string) => call<{ done: string }>('DELETE', { id }),
   setZone: (zone: string) => call<{ zone: string }>('PUT', { zone }),
+  setSetup: (setup: TeamSetup) => call<{ setup: TeamSetup }>('PUT', { setup }).then(r => r.setup),
 };
 
 /** A new entry's id, made here so changes can follow before the server has answered. */

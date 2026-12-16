@@ -8,18 +8,21 @@
 import { type DragEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { copyImage, download, videoSupport } from '../anim/encode';
 import { useSession } from '../auth/session';
-import { Section, Seg } from '../ui/controls';
-import { HELP } from '../ui/help';
+import { Seg } from '../ui/controls';
 import { cardPng, cardVideo, isMoving } from '../social/render';
 import { CARD_SIZES, type CardSize } from '../social/layout';
 import type { Thread } from '../social/types';
-import { type Network, type PlanItem, planApi } from './api';
-import { addDays, addMonths, type Day, longDay, monthGrid, monthName, parseDay, parseTime, shortDay, showTime, weekOf, weekdayName, whenLabel } from './dates';
+import { type Network, type PlanItem, planApi, type TeamSetup } from './api';
+import { addDays, addMonths, type Day, longDay, monthGrid, monthName, shortDay, showTime, weekOf, weekdayName, whenLabel } from './dates';
 import { designAt, designOf, editDesign, NETWORK_SIZES, pickDesignFor, sizeOn } from './designs';
 import { dragsFiles, MeetingDialog, pasteMeeting, useMeeting } from './MeetingImport';
 import { parsePasted } from './paste';
 import { NET_LABEL, NetToggles } from './PlanBits';
-import { byTime, onDay, STAGE_LABEL, type Stage, stageOf, usePlan, usePlanToday, type View, watchPlan } from './store';
+import { celebrate } from './celebrate';
+import { DayPick, TimePick } from './Pickers';
+import { SetupDialog } from './Setup';
+import { handleOf, kindOf, POST_KINDS, usualTime, wordsOnly } from './setup';
+import { byTime, isBlank, onDay, STAGE_LABEL, type Stage, stageOf, usePlan, usePlanToday, type View, watchPlan } from './store';
 
 const DRAG = 'application/x-strike-plan';
 const NET_SHORT: Record<Network, string> = { x: 'X', linkedin: 'in' };
@@ -153,6 +156,7 @@ export function CalendarPage() {
       {openId && <ItemPanel key={openId} id={openId} />}
       <NoteBar />
       <MeetingDialog />
+      <SetupDialog />
       {fileOver && (
         <div className="meet-over" data-testid="meet-over">
           <b>Drop the meeting’s notes</b>
@@ -196,10 +200,7 @@ export function CalendarActions() {
       <button
         className="btn primary"
         disabled={!ready}
-        onClick={() => {
-          const [id] = usePlan.getState().add([{ day: today, title: '' }]);
-          usePlan.getState().open(id!);
-        }}
+        onClick={() => startPost(today)}
         title="A new post on today; change its day in the panel"
         data-testid="cal-new"
       >
@@ -238,7 +239,12 @@ function Toolbar() {
         {label}
       </h2>
       <span className="spacer" />
-      <ZoneSetting zone={zone} />
+      <span className="cal-zone" title="Days and times on the calendar are in the team’s time zone">
+        Times in {zone.replace(/_/g, ' ')}
+      </span>
+      <button className="btn soft small" onClick={() => usePlan.getState().openSetup('settings')} title="The team’s accounts, kinds of post, usual times, time zone and week" data-testid="cal-settings">
+        Settings
+      </button>
       <Seg<View>
         value={view}
         options={[
@@ -252,42 +258,6 @@ function Toolbar() {
   );
 }
 
-function ZoneSetting({ zone }: { zone: string }) {
-  const [open, setOpen] = useState(false);
-  const zones = useMemo(() => {
-    try {
-      return (Intl as unknown as { supportedValuesOf: (k: string) => string[] }).supportedValuesOf('timeZone');
-    } catch {
-      return [zone];
-    }
-  }, [zone]);
-  if (!open)
-    return (
-      <button className="btn small cal-zone" onClick={() => setOpen(true)} title="Days and times on the calendar are in the team’s time zone. Click to change it for everyone.">
-        Times in {zone.replace(/_/g, ' ')}
-      </button>
-    );
-  return (
-    <select
-      className="text cal-zone-pick"
-      autoFocus
-      value={zone}
-      onBlur={() => setOpen(false)}
-      onChange={e => {
-        const z = e.target.value;
-        setOpen(false);
-        if (z !== zone && window.confirm(`Read every day and time on the calendar in ${z.replace(/_/g, ' ')}? This changes it for the whole team.`)) usePlan.getState().setZone(z);
-      }}
-      aria-label="The team’s time zone"
-    >
-      {zones.map(z => (
-        <option key={z} value={z}>
-          {z.replace(/_/g, ' ')}
-        </option>
-      ))}
-    </select>
-  );
-}
 
 /* ---------- ideas, filters and the key ---------- */
 
@@ -454,7 +424,6 @@ function MonthView() {
   const days = useMemo(() => monthGrid(cursor, weekStart), [cursor, weekStart]);
   const month = cursor.slice(0, 7);
   const [hover, setHover] = useState<{ day: Day; rect: DOMRect; pinned: boolean } | null>(null);
-  const [adding, setAdding] = useState<{ day: Day; rect: DOMRect } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const clear = () => {
     if (timer.current) clearTimeout(timer.current);
@@ -485,10 +454,10 @@ function MonthView() {
                 timer.current = setTimeout(() => setHover({ day: d, rect, pinned: false }), 350);
               }}
               onMore={rect => setHover({ day: d, rect, pinned: true })}
-              onAdd={rect => {
+              onAdd={() => {
                 clear();
                 setHover(null);
-                setAdding({ day: d, rect });
+                startPost(d);
               }}
             />
           );
@@ -496,12 +465,15 @@ function MonthView() {
       </div>
       {hover && (
         <Pop rect={hover.rect} onClose={() => setHover(null)} pinned={hover.pinned} onLeave={() => !hover.pinned && setHover(null)}>
-          <DayCard day={hover.day} items={onDay(shown, hover.day)} today={today} onAdd={() => setAdding({ day: hover.day, rect: hover.rect })} />
-        </Pop>
-      )}
-      {adding && (
-        <Pop rect={adding.rect} onClose={() => setAdding(null)} pinned>
-          <QuickAdd day={adding.day} onDone={() => setAdding(null)} />
+          <DayCard
+            day={hover.day}
+            items={onDay(shown, hover.day)}
+            today={today}
+            onAdd={() => {
+              setHover(null);
+              startPost(hover.day);
+            }}
+          />
         </Pop>
       )}
     </div>
@@ -560,6 +532,7 @@ function Chip({ item, today }: { item: PlanItem; today: Day }) {
         usePlan.getState().open(item.id);
       }}
       title={`${item.title || 'Untitled'} · ${STAGE_LABEL[stage]}`}
+      data-chip={item.id}
       data-testid="cal-chip"
     >
       <StageMark stage={stage} />
@@ -634,38 +607,6 @@ function Pop({ rect, children, onClose, pinned, onLeave }: { rect: DOMRect; chil
 }
 
 /** Click a day: a title, a time and where it goes, and it's on the calendar. */
-function QuickAdd({ day, onDone }: { day: Day; onDone: () => void }) {
-  const [title, setTitle] = useState('');
-  const [time, setTime] = useState('');
-  const [nets, setNets] = useState<Network[]>(['x']);
-  const save = (more: boolean) => {
-    const [id] = usePlan.getState().add([{ title: title.trim(), day, time: parseTime(time), networks: nets.length ? nets : ['x'] }]);
-    onDone();
-    if (more || !title.trim()) usePlan.getState().open(id!);
-  };
-  return (
-    <div className="cal-quick" data-testid="cal-quick">
-      <div className="cal-daycard-head">
-        <b>New post</b>
-        <span className="cal-faint">{longDay(day)}</span>
-      </div>
-      <input className="text" autoFocus placeholder="What is it about?" value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => e.key === 'Enter' && save(false)} data-testid="cal-quick-title" />
-      <div className="cal-quick-row">
-        <input className="text cal-quick-time" type="time" value={time} onChange={e => setTime(e.target.value)} aria-label="Time (optional)" data-testid="cal-quick-time" />
-        <NetToggles value={nets} onChange={setNets} />
-      </div>
-      <div className="cal-modal-actions">
-        <button className="btn small soft" onClick={() => save(true)} data-testid="cal-quick-more">
-          More options
-        </button>
-        <button className="btn small soft" onClick={() => save(false)} data-testid="cal-quick-save">
-          Add
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /* ---------- week ---------- */
 
 function WeekView() {
@@ -674,17 +615,11 @@ function WeekView() {
   const today = usePlanToday();
   const shown = useShown();
   const days = weekOf(cursor, weekStart);
-  const [adding, setAdding] = useState<{ day: Day; rect: DOMRect } | null>(null);
   return (
     <div className="cal-week" data-testid="cal-week">
       {days.map(d => (
-        <WeekColumn key={d} day={d} items={onDay(shown, d)} today={today} onAdd={rect => setAdding({ day: d, rect })} />
+        <WeekColumn key={d} day={d} items={onDay(shown, d)} today={today} onAdd={() => startPost(d)} />
       ))}
-      {adding && (
-        <Pop rect={adding.rect} onClose={() => setAdding(null)} pinned>
-          <QuickAdd day={adding.day} onDone={() => setAdding(null)} />
-        </Pop>
-      )}
     </div>
   );
 }
@@ -810,9 +745,111 @@ function useDraft(value: string, save: (v: string) => void) {
   };
 }
 
+/* ---------- a post, step by step ---------- */
+
+type StepKey = 'about' | 'when' | 'where' | 'design' | 'text' | 'out';
+const STEPS: { key: StepKey; title: string }[] = [
+  { key: 'about', title: 'What it’s about' },
+  { key: 'when', title: 'When' },
+  { key: 'where', title: 'Where it goes' },
+  { key: 'design', title: 'Design' },
+  { key: 'text', title: 'Text' },
+  { key: 'out', title: 'Get it out' },
+];
+
+const isThreadPost = (it: PlanItem) => (it.meta.posts ?? 0) > 1;
+const textWritten = (it: PlanItem, n: Network) => (n === 'x' ? isThreadPost(it) || !!it.textX.trim() : !!it.textLi.trim());
+
+function stepDone(key: StepKey, it: PlanItem): boolean {
+  switch (key) {
+    case 'about':
+      return !!it.title.trim();
+    case 'when':
+      return !!it.day;
+    case 'where':
+      return it.networks.length > 0;
+    case 'design':
+      return it.hasDesign || wordsOnly(it);
+    case 'text':
+      return it.networks.every(n => textWritten(it, n));
+    case 'out':
+      return it.status === 'posted';
+  }
+}
+
+/** Steps a post goes past: where it goes, once the team has set that up; the design, for words only. */
+const skipped = (key: StepKey, it: PlanItem, setup: TeamSetup | null) => (key === 'where' && !!setup) || (key === 'design' && wordsOnly(it));
+
+/** The step after `from` that the post needs (the last, when none is left). */
+function nextStep(from: number, it: PlanItem, setup: TeamSetup | null): number {
+  for (let i = from + 1; i < STEPS.length; i++) if (!skipped(STEPS[i]!.key, it, setup)) return i;
+  return STEPS.length - 1;
+}
+
+/** Where a post opens: a new one at the start, any other on the first step it still needs. */
+function firstStep(it: PlanItem, setup: TeamSetup | null): number {
+  if (isBlank(it)) return 0;
+  const i = STEPS.findIndex(s => s.key !== 'where' && !skipped(s.key, it, setup) && !stepDone(s.key, it));
+  return i < 0 ? STEPS.length - 1 : i;
+}
+
+/** Ready to go out: a day, its card (or words only), and its words for every network. */
+const isComplete = (it: PlanItem) => !!it.day && stepDone('design', it) && stepDone('text', it);
+
+/** Posts seen unfinished in this tab: the one that gets finished is celebrated. */
+const unfinished = new Set<string>();
+
+/** Green dots on the post's day, and a line saying where it stands. */
+function cheerPost(it: PlanItem, how: 'ready' | 'posted') {
+  const nets = it.networks.map(n => NET_LABEL[n]).join(' and ');
+  const at =
+    document.querySelector(`[data-chip="${it.id}"]`) ??
+    document.querySelector(`[data-testid="cal-day-${it.day}"], [data-testid="cal-wday-${it.day}"]`) ??
+    document.querySelector('[data-testid="cal-steps"]');
+  celebrate(at);
+  const name = `“${it.title.trim() || 'Untitled'}”`;
+  usePlan
+    .getState()
+    .say(how === 'posted' ? `Posted: ${name} is out on ${nets}.` : `All set: ${name} goes out ${it.day ? longDay(it.day) : ''}${it.time ? ` at ${showTime(it.time)}` : ''} on ${nets}.`);
+}
+
+function stepSummary(key: StepKey, it: PlanItem, today: Day, setup: TeamSetup | null): string {
+  const nets = it.networks.map(n => NET_LABEL[n]).join(' and ');
+  switch (key) {
+    case 'about': {
+      const kind = kindOf(it.meta.kind);
+      return `${it.title.trim() || 'Not named yet'}${kind ? ` · ${kind.name}` : ''}`;
+    }
+    case 'when':
+      return it.day ? `${whenLabel(it.day, today)}${it.time ? `, ${showTime(it.time)}` : ''}` : 'No day yet: an idea';
+    case 'where':
+      return it.networks.map(n => (handleOf(setup, n) ? `${NET_LABEL[n]} (${handleOf(setup, n)})` : NET_LABEL[n])).join(' and ');
+    case 'design':
+      return it.hasDesign ? (isThreadPost(it) ? `A thread of ${it.meta.posts}` : 'Made') : wordsOnly(it) ? 'Not needed: words only' : 'Not made yet';
+    case 'text': {
+      const done = it.networks.filter(n => textWritten(it, n));
+      return done.length === it.networks.length ? `Written for ${nets}` : done.length ? `Written for ${NET_LABEL[done[0]!]}, not ${it.networks.filter(n => !done.includes(n)).map(n => NET_LABEL[n]).join(' or ')}` : 'Not written yet';
+    }
+    case 'out':
+      return it.status === 'posted' ? 'Posted' : it.status === 'ready' ? 'Ready to post' : 'Not posted yet';
+  }
+}
+
+/** A new post on a day (or today), opened on the right at its first step, going where and when the team usually posts. */
+export function startPost(day: Day) {
+  const setup = usePlan.getState().setup;
+  const networks = setup?.networks.length ? setup.networks : (['x'] as Network[]);
+  const [id] = usePlan.getState().add([{ day, title: '', networks, time: usualTime(setup, networks) }]);
+  usePlan.getState().open(id!);
+}
+
 function ItemPanel({ id }: { id: string }) {
   const item = usePlan(s => s.items[id]);
   const people = usePlan(s => s.people);
+  const zone = usePlan(s => s.zone);
+  const setup = usePlan(s => s.setup);
+  const weekStart = usePlan(s => s.weekStart);
+  const items = usePlan(s => s.items);
   const today = usePlanToday();
   const me = useSession(s => (s.session.status === 'in' ? s.session.user.email : 'local'));
   const { change, open, remove } = usePlan.getState();
@@ -821,19 +858,43 @@ function ItemPanel({ id }: { id: string }) {
   const notes = useDraft(item?.notes ?? '', v => edit({ notes: v }));
   const textX = useDraft(item?.textX ?? '', v => edit({ textX: v }));
   const textLi = useDraft(item?.textLi ?? '', v => edit({ textLi: v }));
-  const [dayText, setDayText] = useState(item?.day ?? '');
-  useEffect(() => setDayText(item?.day ?? ''), [item?.day]);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const titleRef = useRef<HTMLInputElement>(null);
+  /* the open step, and how far this post has got: later steps wait, faint, until Next reaches them */
+  const [step, setStep] = useState(() => (item ? firstStep(item, setup) : 0));
+  const [reached, setReached] = useState(() => (item && !isBlank(item) ? STEPS.length - 1 : step));
+  /* finishing a post is celebrated: when Next or Done finds it complete, or on coming back from making its design */
+  const complete = !!item && isComplete(item);
+  const cheerIfDone = () => {
+    if (item && complete && unfinished.delete(id)) cheerPost(item, 'ready');
+  };
   useEffect(() => {
-    if (item && !item.title) titleRef.current?.focus();
+    if (!item) return;
+    if (!complete) unfinished.add(id);
+    else cheerIfDone();
     // only when it opens
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  /* closing a post that was never filled in takes it away again */
+  useEffect(() => {
+    if (!complete) unfinished.add(id);
+  }, [complete, id]);
+  const go = (i: number) => {
+    cheerIfDone();
+    setStep(i);
+    setReached(r => Math.max(r, i));
+  };
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const first = useRef(true);
+  useEffect(() => {
+    const el = bodyRef.current?.querySelector<HTMLElement>('.cal-step.on');
+    if (!el) return;
+    if (!first.current) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    /* the first box of the step takes the typing, unless it's a date (it would open its picker) */
+    const box = el.querySelector<HTMLElement>('.cal-step-body input.text:not([type="date"]):not([type="time"]), .cal-step-body textarea');
+    if (box && (step === 0 || !first.current)) box.focus({ preventScroll: true });
+    first.current = false;
+  }, [step]);
   const close = () => {
-    const it = usePlan.getState().items[id];
-    if (it && !it.title.trim() && !it.hasDesign && !it.textX.trim() && !it.textLi.trim() && !it.notes.trim()) remove(id);
+    cheerIfDone();
     open(null);
   };
   useEffect(() => {
@@ -844,7 +905,152 @@ function ItemPanel({ id }: { id: string }) {
   if (!item) return null;
   const stage = stageOf(item, today);
   const nameOf = (email: string) => (email === me ? 'you' : people.find(p => p.email === email)?.name || email.split('@')[0] || email);
-  const isThread = (item.meta.posts ?? 0) > 1;
+  const isThread = isThreadPost(item);
+  const last = STEPS.length - 1;
+  const after = nextStep(step, item, setup);
+  const kinds = (setup?.kinds.length ? setup.kinds : POST_KINDS.map(k => k.id)).map(k => kindOf(k)!);
+  const usual = item.networks.flatMap(n => (setup?.times[n] ? [{ label: NET_LABEL[n], time: setup.times[n]! }] : []));
+  const handle = (n: Network) => handleOf(setup, n);
+  const next = (label?: string, disabled = false) =>
+    step < last ? (
+      <button className="btn soft cal-next" disabled={disabled} onClick={() => go(after)} data-testid="cal-step-next">
+        {label ?? `Next: ${STEPS[after]!.title}`}
+      </button>
+    ) : (
+      <button className="btn soft cal-next" onClick={close} data-testid="cal-done">
+        Done
+      </button>
+    );
+
+  const body = (key: StepKey) => {
+    switch (key) {
+      case 'about':
+        return (
+          <>
+            <input
+              className="text cal-panel-title"
+              placeholder="A few words, e.g. Options launch"
+              {...title}
+              onChange={e => title.onChange(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && title.value.trim() && go(1)}
+              data-testid="cal-title"
+            />
+            <p className="cal-help">The team sees this on the calendar. It doesn’t go out with the post.</p>
+            <div className="cal-field">
+              <span>What kind of post</span>
+              <div className="cal-kinds" role="group" aria-label="What kind of post">
+                {kinds.map(k => {
+                  const on = item.meta.kind === k.id;
+                  return (
+                    <button
+                      key={k.id}
+                      type="button"
+                      className={`chip${on ? ' on' : ''}`}
+                      aria-pressed={on}
+                      onClick={() => {
+                        const { kind: _k, ...rest } = item.meta;
+                        edit({ meta: on ? rest : { ...rest, kind: k.id, ...(k.shelf ? { shelf: k.shelf } : {}) } }, 0);
+                      }}
+                      data-testid={`cal-kind-${k.id}`}
+                    >
+                      {k.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <label className="cal-field">
+              <span>
+                Notes for the team <span className="cal-faint">(optional)</span>
+              </span>
+              <textarea className="text cal-text" rows={2} {...notes} onChange={e => notes.onChange(e.target.value)} placeholder="Sources, who checks it, anything to remember" data-testid="cal-notes" />
+            </label>
+            {next(undefined, !title.value.trim())}
+          </>
+        );
+      case 'when':
+        return (
+          <>
+            <div className="cal-field">
+              <span>Day</span>
+              <DayPick
+                value={item.day}
+                onChange={d => edit(d ? { day: d, ...(!item.day && !item.time ? { time: usualTime(setup, item.networks) } : {}) } : { day: null, time: null }, 0)}
+                today={today}
+                weekStart={weekStart}
+                count={d => Object.values(items).filter(i => i.day === d && i.id !== id).length}
+                none="No day yet: keep it as an idea"
+                testid="cal-day"
+              />
+            </div>
+            <div className="cal-field">
+              <span>
+                Time <span className="cal-faint">(optional)</span>
+              </span>
+              <TimePick value={item.time} onChange={t => edit({ time: t }, 0)} usual={usual} disabled={!item.day} placeholder={item.day ? 'Any time that day' : 'Pick a day first'} testid="cal-time" />
+            </div>
+            <p className="cal-help">{item.day ? `Goes out ${longDay(item.day)}${item.time ? ` at ${showTime(item.time)}` : ''}. Times are in ${zone}.` : 'No day yet: it waits under Ideas until it gets one. Pick a day above, or drag it onto the calendar later.'}</p>
+            {next()}
+          </>
+        );
+      case 'where':
+        return (
+          <>
+            <NetToggles value={item.networks} onChange={v => edit({ networks: v }, 0)} />
+            <p className="cal-help">
+              {setup ? 'New posts go where the team usually posts (set in Settings). ' : ''}Each network gets its own text, and the design in its own size.
+            </p>
+            {next()}
+          </>
+        );
+      case 'design':
+        return (
+          <>
+            <DesignBox item={item} />
+            {next(item.hasDesign ? undefined : `Skip for now: ${STEPS[step + 1]!.title}`)}
+          </>
+        );
+      case 'text':
+        return (
+          <>
+            {item.networks.includes('x') && (
+              <label className="cal-field">
+                <span>
+                  For X{handle('x') && <span className="cal-faint"> from {handle('x')}</span>}
+                  {isThread && <span className="cal-faint">· a thread of {item.meta.posts}: each post’s text is in the design</span>}
+                </span>
+                <textarea className="text cal-text" rows={4} readOnly={isThread} {...textX} onChange={e => textX.onChange(e.target.value)} placeholder="The words that go with the card" data-testid="cal-text-x" />
+                {!isThread && <Count text={textX.value} limit={LIMIT.x} />}
+              </label>
+            )}
+            {item.networks.includes('linkedin') && (
+              <label className="cal-field">
+                <span>
+                  For LinkedIn{handle('linkedin') && <span className="cal-faint"> as {handle('linkedin')}</span>}{' '}
+                  {item.networks.includes('x') && (
+                    <button className="btn small" onClick={() => edit({ textLi: item.textX }, 0)} disabled={!item.textX.trim()} data-testid="cal-same-text">
+                      Same as X
+                    </button>
+                  )}
+                </span>
+                <textarea className="text cal-text" rows={5} {...textLi} onChange={e => textLi.onChange(e.target.value)} placeholder="LinkedIn takes longer text: say a little more" data-testid="cal-text-li" />
+                <Count text={textLi.value} limit={LIMIT.linkedin} />
+              </label>
+            )}
+            {next()}
+          </>
+        );
+      case 'out':
+        return (
+          <>
+            <p className="cal-help">On the day: copy the text and the image (or download it), open {item.networks.map(n => NET_LABEL[n]).join(' or ')} and post. Then mark it Posted.</p>
+            <GetItOut item={item} />
+            {next()}
+          </>
+        );
+    }
+  };
+
   return (
     <aside className="cal-panel" data-testid="cal-panel" aria-label="The post">
       <div className="cal-panel-head">
@@ -856,80 +1062,29 @@ function ItemPanel({ id }: { id: string }) {
           ✕
         </button>
       </div>
-      <div className="cal-panel-body">
-        <input ref={titleRef} className="text cal-panel-title" placeholder="What is it about?" {...title} onChange={e => title.onChange(e.target.value)} data-testid="cal-title" />
-
-        <Section title="When and where" help={HELP['calendar:When and where']}>
-          <div className="cal-field-row">
-            <label className="cal-field">
-              <span>Day</span>
-              <input
-                className="text"
-                type="date"
-                value={dayText}
-                onChange={e => {
-                  setDayText(e.target.value);
-                  const d = parseDay(e.target.value, today);
-                  if (d) edit({ day: d }, 0);
-                }}
-                data-testid="cal-day"
-              />
-            </label>
-            <label className="cal-field">
-              <span>Time</span>
-              <input className="text" type="time" value={item.time ?? ''} disabled={!item.day} onChange={e => edit({ time: parseTime(e.target.value) }, 0)} data-testid="cal-time" />
-            </label>
-          </div>
-          {item.day ? (
-            <button className="btn small soft" onClick={() => edit({ day: null, time: null }, 0)} data-testid="cal-unschedule">
-              Back to ideas (no day)
-            </button>
-          ) : (
-            <p className="cal-help">An idea: no day yet. Pick a day above, or drag it onto the calendar.</p>
-          )}
-          <label className="cal-field">
-            <span>Goes out on</span>
-            <NetToggles value={item.networks} onChange={v => edit({ networks: v }, 0)} />
-          </label>
-        </Section>
-
-        <Section title="Design" help={HELP['calendar:Design']}>
-          <DesignBox item={item} />
-        </Section>
-
-        <Section title="Text" help={HELP['calendar:Text']}>
-          {item.networks.includes('x') && (
-            <label className="cal-field">
-              <span>
-                For X {isThread && <span className="cal-faint">· a thread of {item.meta.posts}: each post’s text is in the design</span>}
-              </span>
-              <textarea className="text cal-text" rows={4} readOnly={isThread} {...textX} onChange={e => textX.onChange(e.target.value)} placeholder="The words that go with the card" data-testid="cal-text-x" />
-              {!isThread && <Count text={textX.value} limit={LIMIT.x} />}
-            </label>
-          )}
-          {item.networks.includes('linkedin') && (
-            <label className="cal-field">
-              <span>
-                For LinkedIn{' '}
-                {item.networks.includes('x') && (
-                  <button className="btn small" onClick={() => edit({ textLi: item.textX }, 0)} disabled={!item.textX.trim()} data-testid="cal-same-text">
-                    Same as X
-                  </button>
-                )}
-              </span>
-              <textarea className="text cal-text" rows={5} {...textLi} onChange={e => textLi.onChange(e.target.value)} placeholder="LinkedIn takes longer text: say a little more" data-testid="cal-text-li" />
-              <Count text={textLi.value} limit={LIMIT.linkedin} />
-            </label>
-          )}
-          <label className="cal-field">
-            <span>Notes for the team</span>
-            <textarea className="text cal-text" rows={2} {...notes} onChange={e => notes.onChange(e.target.value)} placeholder="Sources, who checks it, anything to remember" data-testid="cal-notes" />
-          </label>
-        </Section>
-
-        <Section title="Get it out" help={HELP['calendar:Get it out']}>
-          <GetItOut item={item} />
-        </Section>
+      <div className="cal-panel-body" ref={bodyRef}>
+        <ol className="cal-steps" data-testid="cal-steps">
+          {STEPS.map((s, i) => {
+            const on = i === step;
+            const locked = i > reached;
+            const done = !locked && stepDone(s.key, item);
+            return (
+              <li key={s.key} className={`cal-step${on ? ' on' : ''}${done ? ' done' : ''}${locked ? ' locked' : ''}`} data-testid={`cal-step-${s.key}`}>
+                <button className="cal-step-head" disabled={locked || on} onClick={() => go(i)} aria-expanded={on} aria-current={on ? 'step' : undefined}>
+                  <span className="cal-step-n" aria-hidden="true">
+                    {done && !on ? '✓' : i + 1}
+                  </span>
+                  <span className="cal-step-text">
+                    <span className="cal-step-name">{s.title}</span>
+                    {!on && !locked && <span className="cal-step-sum">{stepSummary(s.key, item, today, setup)}</span>}
+                  </span>
+                  {!on && !locked && <span className="cal-step-edit">{done ? 'Change' : 'Open'}</span>}
+                </button>
+                {on && <div className="cal-step-body">{body(s.key)}</div>}
+              </li>
+            );
+          })}
+        </ol>
 
         <div className="cal-panel-foot">
           <span className="cal-faint">
@@ -1010,7 +1165,7 @@ function DesignBox({ item }: { item: PlanItem }) {
         <button
           className="btn soft danger"
           onClick={() => {
-            if (window.confirm('Take the design off this post? The words and the day stay.')) usePlan.getState().change(item.id, { design: null, thumb: null, meta: { sizes: item.meta.sizes ?? {} } });
+            if (window.confirm('Take the design off this post? The words and the day stay.')) usePlan.getState().change(item.id, { design: null, thumb: null, meta: { sizes: item.meta.sizes ?? {}, ...(item.meta.shelf ? { shelf: item.meta.shelf } : {}), ...(item.meta.kind ? { kind: item.meta.kind } : {}) } });
           }}
           data-testid="cal-remove-design"
         >
@@ -1117,7 +1272,10 @@ function GetItOut({ item }: { item: PlanItem }) {
             { value: 'ready', label: 'Ready to post' },
             { value: 'posted', label: 'Posted' },
           ]}
-          onChange={v => usePlan.getState().change(item.id, { status: v === 'not' ? (item.hasDesign ? 'draft' : 'idea') : v })}
+          onChange={v => {
+            usePlan.getState().change(item.id, { status: v === 'not' ? (item.hasDesign ? 'draft' : 'idea') : v });
+            if (v === 'posted' && item.status !== 'posted') cheerPost({ ...item, status: 'posted' }, 'posted');
+          }}
         />
       </div>
       {item.status === 'posted' && (
