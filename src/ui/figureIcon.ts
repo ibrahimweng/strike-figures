@@ -1,6 +1,6 @@
-/* A library figure drawn small for the tool's own screens: its outline only,
+/* A library figure drawn small for the tool's own screens: its outline (the edges between faces faint),
    flat, in 1 px lines, with its green part kept as one flat green shape.
-   The shading, creases, guides, dot fields and labels are left out so it
+   The shading, guides, dot fields and labels are left out so it
    reads at 40–80 px. The brand's rule: these figures are the only
    illustrations in the tool, and a small one is the same figure, simpler. */
 import { clipCurves, occluders } from '../engine/svg';
@@ -79,10 +79,11 @@ export function figureIcon(id: string): FigureIconDrawing | null {
     const hide = occluders(model.layers, i);
     let drew = false;
     for (const s of layer.strokes) {
-      if (s.kind !== 'outline') continue;
+      /* the outline, and the edges between faces drawn faint, so a box still reads as a box */
+      if (s.kind !== 'outline' && s.kind !== 'crease') continue;
       const d = curvesToPath(hide.length ? clipCurves(s.curves, hide) : s.curves, 2);
       if (!d) continue;
-      lines.push({ d, tone: isGreen(s.style.color) ? 'green' : bright(s.style.color) ? 'main' : 'dim' });
+      lines.push({ d, tone: isGreen(s.style.color) ? 'green' : s.kind === 'outline' && bright(s.style.color) ? 'main' : 'dim' });
       drew = true;
     }
     /* green dots on a face become one flat green shape over the dots you can see */

@@ -22,7 +22,7 @@ interface RemindState {
   browsers: number;
   /** the reminders window: the first time, or from the bell */
   open: null | 'first' | 'settings';
-  /** the first-time window was shown on this visit (Later asks again next visit, not straight away) */
+  /** the first-time window was shown today (Later asks again tomorrow, not on every reload) */
   askedFirst: boolean;
   /** reminders that fired while the tool was open, newest first */
   shown: Shown[];
@@ -42,6 +42,24 @@ export interface Shown {
 
 const json = (body: unknown) => ({ headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
+/* the first-time window: asked once a day until it's answered, so Later isn't undone by a reload */
+const ASKED = 'strike-figures:remind-asked';
+const today = () => new Date().toDateString();
+function askedToday(): boolean {
+  try {
+    return localStorage.getItem(ASKED) === today();
+  } catch {
+    return false;
+  }
+}
+function markAsked() {
+  try {
+    localStorage.setItem(ASKED, today());
+  } catch {
+    /* blocked: it asks again next visit */
+  }
+}
+
 export const useRemind = create<RemindState>((set, get) => ({
   status: 'idle',
   prefs: DEFAULT_PREFS,
@@ -50,7 +68,7 @@ export const useRemind = create<RemindState>((set, get) => ({
   pushKey: null,
   browsers: 0,
   open: null,
-  askedFirst: false,
+  askedFirst: askedToday(),
   shown: [],
   load: async () => {
     if (get().status === 'loading') return;
@@ -74,7 +92,10 @@ export const useRemind = create<RemindState>((set, get) => ({
       return false;
     }
   },
-  openPrefs: open => set(s => ({ open, askedFirst: s.askedFirst || open === 'first' })),
+  openPrefs: open => {
+    if (open === 'first') markAsked();
+    set(s => ({ open, askedFirst: s.askedFirst || open === 'first' }));
+  },
   dismiss: key => set(s => ({ shown: s.shown.filter(x => x.key !== key) })),
 }));
 

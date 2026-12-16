@@ -6585,14 +6585,37 @@ a.sk-code {
 .flow-tabs .seg {
   border-color: rgba(16, 185, 129, 0.35);
 }
+/* what Use on the post replaces (a pattern goes behind words alone), before and after */
+.flow-hint {
+  flex: none;
+  margin-right: 4px;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.flow-swap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  animation: flow-in 320ms cubic-bezier(0.15, 1, 0.6, 1);
+}
+.flow-swap-text {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
 @media (max-width: 900px) {
   .flow-where,
-  .flow-note {
+  .flow-note,
+  .flow-hint,
+  .flow-swap-text {
     display: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .flow-bar,
+  .flow-swap,
   .flow-ask {
     animation: none;
   }

@@ -53,6 +53,8 @@ export function RemindLayer() {
   const open = useRemind(s => s.open);
   const planReady = usePlan(s => s.status === 'ready');
   const setupDone = usePlan(s => !!s.setup && !s.setupOpen);
+  /* not over a post someone is working on (its steps, or just back from designing it) */
+  const postOpen = usePlan(s => !!s.openId);
   useEffect(() => {
     startReminders(on);
     if (on) openFromLink();
@@ -60,11 +62,11 @@ export function RemindLayer() {
   }, [on]);
   /* the first time someone uses the calendar (after the team's setup), ask how they want to be reminded */
   useEffect(() => {
-    if (!(on && mode === 'calendar' && status === 'ready' && !prefsSet && !askedFirst && planReady && setupDone && !open)) return;
+    if (!(on && mode === 'calendar' && status === 'ready' && !prefsSet && !askedFirst && planReady && setupDone && !postOpen && !open)) return;
     /* after the setup's dots have settled, so the two don't land on top of each other */
     const t = setTimeout(() => useRemind.getState().openPrefs('first'), 1400);
     return () => clearTimeout(t);
-  }, [on, mode, status, prefsSet, askedFirst, planReady, setupDone, open]);
+  }, [on, mode, status, prefsSet, askedFirst, planReady, setupDone, postOpen, open]);
   if (!on) return null;
   return (
     <>

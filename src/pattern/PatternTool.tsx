@@ -19,6 +19,7 @@ import { GROUND_COLOR, patternMoves, type DiscLayout, type DotShape, inkOf, KIND
 import { PATTERN_GROUNDS, PATTERN_SIZES, type PatternSize, SIZE_LIST, usePattern } from './store';
 import { toneFor, toneKey } from './sources';
 import { HELP } from '../ui/help';
+import { noteSwap, SwapHint } from '../plan/FlowBar';
 
 /** The tone map a pattern reads, loaded when its picture changes. */
 export function useToneMap(spec: PatternSpec): ToneMap | null {
@@ -571,22 +572,28 @@ export function PatternTool() {
 export function PatternActions() {
   const forPost = usePattern(s => s.forPost);
   const spec = usePattern(s => s.spec);
+  const selected = useThread(s => s.selectedId);
+  const editing = useThread(s => !!s.planEdit);
+  const target = forPost ?? (editing ? selected : null);
   return (
     <div className="tp-actions-top">
+      <SwapHint postId={target} what="pattern" />
       <button
         className="btn primary"
         onClick={() => {
           const th = useThread.getState();
           const id = forPost && th.thread.posts.some(p => p.id === forPost) ? forPost : th.selectedId;
-          /* a pattern goes behind words alone */
+          /* a pattern goes behind words alone: a picture on the card makes way (and can come back) */
+          const was = th.thread.posts.find(p => p.id === id)?.visual ?? 'none';
           th.updatePost(id, { pattern: { ...spec }, visual: 'none' });
+          noteSwap(was !== 'none' && th.planEdit ? { postId: id, took: 'picture', undo: { visual: was } } : null);
           usePattern.setState({ forPost: null });
           th.setMode('thread');
         }}
         data-testid="pattern-use"
         title="Put this pattern behind the post you're working on"
       >
-        {forPost || useThread.getState().planEdit ? 'Use on the post' : 'Use on a post'}
+        {forPost || editing ? 'Use on the post' : 'Use on a post'}
       </button>
     </div>
   );

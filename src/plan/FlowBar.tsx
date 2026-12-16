@@ -13,7 +13,7 @@ import { openInPro } from '../pro/open';
 import { hasFigure } from '../social/figure';
 import { SIZE_ORDER } from '../social/layout';
 import { type Mode, useThread } from '../social/store';
-import { type FigureRef, sizeOfPost } from '../social/types';
+import { type FigureRef, type Post, sizeOfPost } from '../social/types';
 import { Seg } from '../ui/controls';
 import { shortDay, showTime } from './dates';
 import { backToCalendar, backToPost, chooseAnother, stopFlow } from './designs';
@@ -36,8 +36,40 @@ export function useFlow(): Flow | null {
   return null;
 }
 
-/* the card Figures was opened for, so Use on the post goes back to it */
-const useFlowState = create<{ figureFor: string | null }>(() => ({ figureFor: null }));
+/* A pattern goes behind words alone, so a figure on the card takes its place, and a pattern takes a picture's.
+   What was replaced stays with the post: the bar says so, with the way back. */
+interface Swap {
+  postId: string;
+  /** the figure took the pattern's place, or the pattern took the picture's */
+  took: 'pattern' | 'picture';
+  undo: Partial<Post>;
+}
+
+/* the card Figures was opened for, so Use on the post goes back to it; and the last swap */
+const useFlowState = create<{ figureFor: string | null; swap: Swap | null }>(() => ({ figureFor: null, swap: null }));
+
+/** Says what Use on the post just replaced on the card (null: nothing). */
+export function noteSwap(swap: Swap | null) {
+  useFlowState.setState({ swap });
+}
+
+/** Next to Use on the post: what it will replace on the card, before it does. */
+export function SwapHint({ postId, what }: { postId: string | null; what: 'figure' | 'pattern' }) {
+  const post = useThread(s => s.thread.posts.find(p => p.id === postId) ?? null);
+  if (!post) return null;
+  const replaces = what === 'figure' ? !!post.pattern && post.visual === 'none' : post.visual !== 'none';
+  if (!replaces) return null;
+  return (
+    <span className="flow-hint" title="A pattern goes behind words alone. What it replaces stays with the post, and the bar has a button to bring it back." data-testid="swap-hint">
+      {what === 'figure' ? 'In place of the card’s pattern' : 'In place of the card’s picture'}
+    </span>
+  );
+}
+
+/* the note is about the editor: it goes once you leave it */
+useThread.subscribe((st, prev) => {
+  if (prev.mode === 'thread' && st.mode !== 'thread' && useFlowState.getState().swap) useFlowState.setState({ swap: null });
+});
 
 function current() {
   const st = useThread.getState();
@@ -82,8 +114,9 @@ export function figureOnPost() {
   const sc = fs.scene();
   /* a library figure left as it is stays a library figure; anything changed goes as your own, with a copy for the team */
   const ref: FigureRef = fs.preview && fs.previewId ? { kind: 'library', id: fs.previewId } : { kind: 'mine', id: sc.id, name: sc.name, snapshot: JSON.parse(JSON.stringify(sc)) };
+  const hadPattern = !!post.pattern && post.visual === 'none';
   st.updatePost(post.id, { figure: ref, ...(hasFigure(post) ? {} : { visual: 'panel' as const }) });
-  useFlowState.setState({ figureFor: null });
+  useFlowState.setState({ figureFor: null, swap: hadPattern ? { postId: post.id, took: 'pattern', undo: { visual: 'none' } } : null });
   st.select(post.id);
   st.setMode('thread');
 }
@@ -170,6 +203,7 @@ export function FlowBar() {
       </span>
       {design && <span className="flow-note">{saving > 0 ? 'Saving…' : 'Saved for the team'}</span>}
       <span className="flow-gap" />
+      {design && mode === 'thread' && <SwapNote />}
       {design && mode === 'thread' && (
         <button className="btn small soft" disabled={busy} onClick={() => void run(chooseAnother)} title="Back to the gallery to start from another design" data-testid="plan-another">
           Choose another
@@ -223,13 +257,40 @@ export function FlowBar() {
   );
 }
 
+/** After Use on the post replaced something on the card: what, and a button to bring it back. */
+function SwapNote() {
+  const swap = useFlowState(s => s.swap);
+  const post = useThread(s => (swap ? (s.thread.posts.find(p => p.id === swap.postId) ?? null) : null));
+  /* still as the swap left it (changed by hand since: nothing to bring back) */
+  if (!swap || !post || (swap.took === 'pattern' ? post.visual === 'none' || !post.pattern : post.visual !== 'none')) return null;
+  return (
+    <span className="flow-swap" role="status" data-testid="swap-note">
+      <span className="flow-swap-text">{swap.took === 'pattern' ? 'The figure took the pattern’s place.' : 'The pattern took the picture’s place.'}</span>
+      <button
+        className="btn small soft"
+        onClick={() => {
+          useThread.getState().updatePost(swap.postId, swap.undo);
+          noteSwap(null);
+        }}
+        data-testid="swap-undo"
+      >
+        {swap.took === 'pattern' ? 'Bring the pattern back' : 'Bring the picture back'}
+      </button>
+    </span>
+  );
+}
+
 /** Figures' main action while designing: the figure on the card. */
 export function FigureToPost() {
   const flow = useFlow();
+  const figureFor = useFlowState(s => s.figureFor);
   if (flow?.stage !== 'design') return null;
   return (
-    <button className="btn primary" onClick={figureOnPost} title="Put this figure on the card you’re designing" data-testid="figure-use">
+    <>
+      <SwapHint postId={figureFor} what="figure" />
+      <button className="btn primary" onClick={figureOnPost} title="Put this figure on the card you’re designing" data-testid="figure-use">
       Use on the post
-    </button>
+      </button>
+    </>
   );
 }

@@ -4,6 +4,7 @@ import { onMove, picturesOfDoc, proFor, proOf } from '../src/plan/designs';
 import { blankDoc } from '../src/pro/fromPost';
 import type { ProDoc } from '../src/pro/model';
 import { usePro } from '../src/pro/store';
+import { useRemind } from '../src/plan/remind';
 
 const doc = (id: string, postId: string | null): ProDoc => ({ ...blankDoc('portrait', 'dark'), id, from: postId ? { postId } : null });
 
@@ -84,5 +85,29 @@ describe('Pro designs of a calendar post', () => {
   it('keeps the post’s “finished in Pro” mark on the server only when it’s true', () => {
     expect(cleanChanges({ meta: { pro: true } }).changes.meta?.pro).toBe(true);
     expect(cleanChanges({ meta: { pro: 'yes' } }).changes.meta?.pro).toBeUndefined();
+  });
+});
+
+describe('the first-time reminders window', () => {
+  it('remembers it was asked today, so Later lasts past a reload', () => {
+    const box = new Map<string, string>();
+    const was = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+    Object.defineProperty(globalThis, 'localStorage', {
+      configurable: true,
+      value: { getItem: (k: string) => box.get(k) ?? null, setItem: (k: string, v: string) => void box.set(k, v), removeItem: (k: string) => void box.delete(k) },
+    });
+    try {
+      useRemind.getState().openPrefs('first');
+      expect(box.get('strike-figures:remind-asked')).toBe(new Date().toDateString());
+      expect(useRemind.getState().askedFirst).toBe(true);
+      /* the bell's settings don't count as the first-time ask */
+      box.clear();
+      useRemind.getState().openPrefs('settings');
+      expect(box.size).toBe(0);
+    } finally {
+      useRemind.setState({ open: null });
+      if (was) Object.defineProperty(globalThis, 'localStorage', was);
+      else delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
   });
 });
