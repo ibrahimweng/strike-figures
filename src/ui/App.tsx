@@ -21,6 +21,7 @@ import { fitCamera, VIEWS } from './view';
 import { HowItWorks, PageTour } from './tours';
 import { CalendarActions, CalendarPage } from '../plan/CalendarPage';
 import { BackToCalendar } from '../plan/PlanBits';
+import { Bell } from '../plan/RemindUI';
 import { resumePlanEdit } from '../plan/designs';
 
 const ADD: { kind: Kind; icon: () => ReactElement }[] = [
@@ -124,6 +125,7 @@ export function App() {
           <a className="top-link" href={GITHUB} target="_blank" rel="noreferrer" data-testid="github">
             <IconGitHub /> GitHub
           </a>
+          <Bell />
           <Account />
         </header>
         <SkillPage />
@@ -157,6 +159,7 @@ export function App() {
           <ModeSwitch />
           <BackToGallery />
           <span className="spacer" />
+          <Bell />
           <Account />
         </header>
         <TeamPage />
@@ -175,6 +178,7 @@ export function App() {
           <span className="spacer" />
           <HowItWorks page="calendar" />
           <CalendarActions />
+          <Bell />
           <Account />
         </header>
         <CalendarPage />
@@ -193,6 +197,7 @@ export function App() {
           <ModeSwitch />
           <span className="spacer" />
           <HowItWorks page="gallery" />
+          <Bell />
           <Account />
         </header>
         <Gallery />
@@ -234,6 +239,7 @@ export function App() {
           <span className="spacer" />
           <HowItWorks page="pro" />
           <ProActions />
+          <Bell />
           <Account />
         </header>
         <ProTool />
@@ -253,6 +259,7 @@ export function App() {
           {planEditing ? <BackToCalendar /> : <BackToGallery />}
           <span className="spacer" />
           <HowItWorks page="post" />
+          <Bell />
           <ThreadActions />
         </header>
         <ThreadTool />

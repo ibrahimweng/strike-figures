@@ -7,7 +7,21 @@ describe('server set-up', () => {
     const me = await routes['/api/me']!(new Request('https://x.example/api/me'));
     expect(me.status).toBe(503);
     const h = await routes['/api/health']!(new Request('https://x.example/api/health'));
-    expect(await h.json()).toEqual({ signIn: 'missing', teamList: false, database: 'missing', missing: ['VITE_WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_COOKIE_PASSWORD', 'ALLOWED_EMAILS'] });
+    expect(await h.json()).toEqual({
+      signIn: 'missing',
+      teamList: false,
+      database: 'missing',
+      missing: ['VITE_WORKOS_CLIENT_ID', 'WORKOS_API_KEY', 'WORKOS_COOKIE_PASSWORD', 'ALLOWED_EMAILS'],
+      reminders: { email: 'not set up (RESEND_API_KEY, REMIND_FROM)', timer: 'not set up (CRON_SECRET)', lastRun: null },
+    });
+  });
+
+  it('says when reminders are set up, never the values', async () => {
+    const { routes } = makeServer({ RESEND_API_KEY: 're_secret', REMIND_FROM: 'Strike <r@x.example>', CRON_SECRET: 'x'.repeat(32) });
+    const text = await (await routes['/api/health']!(new Request('https://x.example/api/health'))).text();
+    expect(JSON.parse(text).reminders).toEqual({ email: 'on', timer: 'on', lastRun: null });
+    expect(text).not.toContain('re_secret');
+    expect(text).not.toContain('xxxx');
   });
 
   it('is open only in local development', async () => {

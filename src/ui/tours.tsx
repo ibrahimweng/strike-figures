@@ -43,11 +43,11 @@ export const TOURS: Record<TourPage, TourStep[]> = {
     { target: '[data-testid="export"]', title: 'Export it', text: 'As an SVG or a PNG, or as a video, a GIF, an animated SVG or a Lottie file.' },
   ],
   calendar: [
-    { target: '.cal-main', title: 'The team’s calendar', text: 'Every post for X and LinkedIn, by day, shared with everyone on the team. Each post’s mark says how far along it is: the key is on the left.' },
+    { target: '.cal-main', title: 'The team’s calendar', text: 'Every post for X and LinkedIn, by day, shared with everyone on the team. Each post’s mark says how far along it is: the key folds at the bottom left.' },
     { target: '.cal-grid, .cal-week, .cal-list', title: 'Add and move', text: 'Click a day to start a post on it. Drag posts between days, or back to Ideas. Hold the pointer over a day to see everything on it. Week shows each post’s design; List shows everything coming up.' },
-    { target: '[data-testid="cal-ideas"]', title: 'Ideas', text: 'Posts with no day yet. Type one, or paste a whole list (or rows from a sheet) with Paste many at once.' },
-    { target: '[data-testid="cal-from-meeting"]', title: 'From a meeting', text: 'Drop Gemini’s notes from Google Meet (Word, PDF or copied text) anywhere on the calendar. Each point becomes a post idea, on the day the meeting named; tick the ones to add.' },
-    { target: '[data-testid="cal-new"]', title: 'A post, step by step', text: 'New post (or a click on a day) opens the steps on the right: what it’s about, when, design, text, then get it out. Each step opens the next; a finished one folds to one line you can click to change.' },
+    { target: '[data-testid="cal-bring"]', title: 'Bring ideas in', text: 'Drop Gemini’s notes from Google Meet (Word, PDF or text) here, or anywhere on the calendar. Each point becomes a post idea, on the day the meeting named; tick the ones to add. Paste a list adds many at once. Ideas, under it, have no day yet: drag one onto a day.' },
+    { target: '[data-testid="cal-new"]', title: 'A post, step by step', text: 'New post (or a click on a day) opens the steps on the right: the kind of post, what it’s about, when, where, the design, its text, then get it out. Next confirms each step; a finished one folds to one line you can click to change.' },
+    { target: '[data-testid="bell"]', title: 'Reminders', text: 'What’s coming up, and what each post still needs; late ones in red. Whoever posts it is reminded before it goes out: in the tool with a sound, by email, or on their computer or phone. Change, at the bottom, says when.' },
     { target: '[data-testid="cal-settings"]', title: 'Set once for the team', text: 'Your X and LinkedIn accounts, the kinds of post you make, where and when you usually post, the time zone and the first day of the week. New posts start from these.' },
   ],
   pro: [

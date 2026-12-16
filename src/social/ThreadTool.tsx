@@ -41,7 +41,7 @@ import { type FigureIcon, type FigurePlace, type FigureRef, groundOfPost, POSTER
 import { HELP } from '../ui/help';
 import { openInPro } from '../pro/open';
 import { usePro } from '../pro/store';
-import { PlanBanner, ScheduleButton } from '../plan/PlanBits';
+import { AddToCalendarButton, PlanBanner } from '../plan/PlanBits';
 
 /* ---------- the switch in the top bar ---------- */
 
@@ -1485,6 +1485,8 @@ function Inspector({
   onUploadBackdrop: () => void;
 }) {
   const { updatePost, setDefaults, reset } = useThread.getState();
+  /* a single card made for the calendar: what goes out with it is chosen in the post's Text step there */
+  const textOnCalendar = useThread(s => !!s.planEdit) && thread.kind === 'posts';
   const set = (patch: Partial<Post>) => updatePost(post.id, patch);
   const n = thread.posts.length;
   const single = isSingle(thread);
@@ -1831,7 +1833,7 @@ function Inspector({
       </Section>
       )}
 
-      {fmt === 'post' && (
+      {fmt === 'post' && !textOnCalendar && (
       <Section title="Text for X" help={HELP['post:Text for X']} {...sectionOf(openPart, 'xtext')} summary={post.text.trim() ? `${len} of ${X_LIMIT}` : 'Empty'}>
         <textarea className="tp-area" rows={4} value={post.text} placeholder="What the post says on X" onChange={e => set({ text: e.target.value })} data-testid="post-text" aria-label="Post text" />
         <div className="tp-count">
@@ -1941,11 +1943,13 @@ export function ThreadActions() {
   }, [note]);
   const posts = thread.kind === 'posts';
   const main = useMainAction();
+  /* designing for the calendar, Use this design is the one green action; downloading is for the day it goes out */
+  const planEdit = useThread(s => !!s.planEdit);
   return (
     <div className="tp-actions-top">
       {note && <span className="tp-top-note">{note}</span>}
       {posts && main.run && (
-        <button className="btn primary" onClick={main.run} disabled={main.disabled} title={main.title} data-testid="download">
+        <button className={`btn ${planEdit ? 'soft' : 'primary'}`} onClick={main.run} disabled={main.disabled} title={main.title} data-testid="download">
           <IconDownload /> {main.label}
         </button>
       )}
@@ -2262,7 +2266,7 @@ export function ThreadTool() {
             </button>
             <span className="tp-sep" />
             {/* a calendar post's design saves to the calendar; Pro designs stay in this browser, so they are made from your own posts */}
-            {planEdit ? null : <ScheduleButton disabled={busy} />}
+            {planEdit ? null : <AddToCalendarButton disabled={busy} />}
             {!planEdit && (
             <button
               className="btn soft pro-open"

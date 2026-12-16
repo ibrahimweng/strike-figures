@@ -5591,6 +5591,143 @@ a.sk-code {
   color: var(--muted);
 }
 
+/* bringing ideas in: the drop area leads the left side */
+.cal-bring {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cal-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 14px 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 12px;
+  background: radial-gradient(120% 80% at 50% 0%, rgba(16, 185, 129, 0.07), transparent 70%), var(--field);
+  text-align: center;
+  transition: border-color var(--t-base) var(--ease-ui), background var(--t-base) var(--ease-ui);
+}
+.cal-drop:hover,
+.cal-bring.over .cal-drop {
+  border-color: rgba(16, 185, 129, 0.7);
+}
+.cal-bring.over .cal-drop {
+  background: radial-gradient(120% 80% at 50% 0%, rgba(16, 185, 129, 0.16), transparent 75%), var(--field);
+}
+.cal-drop b {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.cal-drop-sub {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.cal-drop-btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.cal-drop-note {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--faint);
+}
+.dot-page circle.off {
+  fill: rgba(255, 255, 255, 0.16);
+}
+.dot-page circle.on {
+  fill: var(--accent);
+}
+/* the page's lines write themselves in on hover, and keep writing while a file is held over it */
+.cal-drop:hover .dot-page circle.on,
+.cal-bring.over .dot-page circle.on {
+  animation: page-write 1400ms var(--ease-release) both;
+  animation-delay: calc(var(--i) * 18ms);
+}
+.cal-bring.over .dot-page circle.on {
+  animation-iteration-count: infinite;
+}
+@keyframes page-write {
+  0% {
+    opacity: 0.15;
+    transform: scale(0.4);
+  }
+  30%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.dot-page circle {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cal-drop:hover .dot-page circle.on,
+  .cal-bring.over .dot-page circle.on {
+    animation: none;
+  }
+}
+/* the filters and the key, folded at the bottom */
+.cal-side-more {
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.cal-side-more summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 4px;
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+}
+.cal-side-more summary::-webkit-details-marker {
+  display: none;
+}
+.cal-side-more summary::before {
+  content: '▸';
+  font-size: 10px;
+  color: var(--faint);
+  transition: transform var(--t-base) var(--ease-ui);
+}
+.cal-side-more[open] summary::before {
+  transform: rotate(90deg);
+}
+.cal-side-more summary:hover {
+  color: var(--text);
+  background: var(--field);
+}
+.cal-side-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 10px 4px 2px;
+}
+.cal-drop-btns .btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: var(--raised);
+  color: var(--text);
+}
+.cal-drop-btns .btn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: var(--hover);
+}
+.cal-check .net-logo {
+  fill: var(--text);
+}
+
 /* how far along a post is: shapes in the interface grays; only a missed day is red */
 .cal-mark {
   flex: none;
@@ -6218,6 +6355,9 @@ a.sk-code {
   gap: 8px;
   font-size: 13px;
 }
+.cal-out-head .net-logo {
+  fill: var(--text);
+}
 .cal-size {
   margin-left: auto;
   width: auto;
@@ -6342,7 +6482,7 @@ a.sk-code {
   gap: 10px;
   margin: 8px 8px 0;
   padding: 6px 6px 6px 12px;
-  border: 1px solid var(--line-2);
+  border: 1px solid rgba(16, 185, 129, 0.35);
   border-radius: var(--r-sm);
   background: rgba(12, 12, 12, 0.92);
   font-size: 13px;
@@ -6354,12 +6494,19 @@ a.sk-code {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.plan-banner-when {
+  color: var(--muted);
+}
 .plan-banner-dot {
   flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--text);
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
+}
+.plan-banner .btn {
+  flex: none;
 }
 .plan-banner-note {
   margin-left: auto;
@@ -6875,9 +7022,113 @@ a.sk-code {
     transform: translateY(-4px);
   }
 }
+/* the line between finished steps turns green */
+.cal-step.done:not(:last-child)::before {
+  background: rgba(16, 185, 129, 0.45);
+}
+/* moving on: the finished number gathers, fills green and releases with its check */
+.cal-step.just-done .cal-step-n {
+  animation: step-done 900ms linear;
+}
+@keyframes step-done {
+  0% {
+    transform: scale(1);
+    background: var(--panel);
+    animation-timing-function: var(--ease-gather);
+  }
+  22% {
+    transform: scale(0.78);
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #04140d;
+    animation-timing-function: var(--ease-release);
+  }
+  45% {
+    transform: scale(1.18);
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #04140d;
+    box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.18);
+  }
+  70% {
+    transform: scale(1);
+    background: var(--accent);
+    color: #04140d;
+    box-shadow: 0 0 0 10px rgba(16, 185, 129, 0);
+  }
+}
+/* a green line draws down from it to the next step */
+.cal-step.just-done::after,
+.cal-step.passed::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  top: 36px;
+  bottom: -10px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+  transform-origin: top;
+  animation: step-line 900ms var(--ease-release) both;
+  pointer-events: none;
+}
+.cal-step.passed::after {
+  top: 0;
+  animation-delay: 120ms;
+}
+@keyframes step-line {
+  0% {
+    transform: scaleY(0);
+    opacity: 1;
+  }
+  45% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 0;
+  }
+}
+/* the next step arrives: its number rings, its body rises into place */
+.cal-step.arrive .cal-step-n {
+  animation: step-ring 700ms var(--ease-release) 160ms both;
+}
+@keyframes step-ring {
+  from {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  }
+  to {
+    box-shadow: 0 0 0 12px rgba(16, 185, 129, 0);
+  }
+}
+.cal-step.arrive .cal-step-body {
+  animation: step-arrive 460ms var(--ease-release) 120ms both;
+}
+.cal-step.arrive .cal-step-body > * {
+  animation: step-arrive 460ms var(--ease-release) both;
+}
+.cal-step.arrive .cal-step-body > :nth-child(1) { animation-delay: 160ms; }
+.cal-step.arrive .cal-step-body > :nth-child(2) { animation-delay: 200ms; }
+.cal-step.arrive .cal-step-body > :nth-child(3) { animation-delay: 240ms; }
+.cal-step.arrive .cal-step-body > :nth-child(n + 4) { animation-delay: 280ms; }
+@keyframes step-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  .cal-step-body {
+  .cal-step-body,
+  .cal-step.arrive .cal-step-body,
+  .cal-step.arrive .cal-step-body > *,
+  .cal-step.just-done .cal-step-n,
+  .cal-step.arrive .cal-step-n {
     animation: none;
+  }
+  .cal-step.just-done::after,
+  .cal-step.passed::after {
+    display: none;
   }
 }
 .cal-step-body .text:not(textarea),
@@ -6934,6 +7185,217 @@ a.sk-code {
   background: var(--accent-soft);
   color: var(--accent-hi);
   box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.5);
+}
+
+/* ---------- big choices: cards that fill when chosen ---------- */
+.pick-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.pick-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-height: 92px;
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--t-base) var(--ease-ui), border-color var(--t-base) var(--ease-ui), color var(--t-base) var(--ease-ui), transform var(--t-fast) var(--ease-ui);
+}
+.pick-card:hover {
+  border-color: rgba(255, 255, 255, 0.32);
+  background: var(--raised);
+}
+.pick-card:active {
+  transform: scale(0.98);
+}
+.pick-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.pick-card .dot-icon {
+  margin-bottom: 6px;
+}
+.pick-card-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.pick-card-line {
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.pick-card.on {
+  border-color: var(--text);
+  background: var(--text);
+  color: #0c0c0c;
+  animation: pick-on var(--t-release) var(--ease-release);
+}
+.pick-card.on .pick-card-line {
+  color: #4a4f57;
+}
+@keyframes pick-on {
+  from {
+    transform: scale(0.96);
+  }
+}
+.pick-check {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+.pick-check circle {
+  fill: #0c0c0c;
+}
+.pick-check path {
+  stroke: var(--text);
+}
+.dot-icon .on {
+  fill: var(--accent);
+}
+.dot-icon .off {
+  fill: rgba(255, 255, 255, 0.14);
+}
+.pick-card.on .dot-icon .off {
+  fill: rgba(0, 0, 0, 0.12);
+}
+.pick-card.net {
+  min-height: 104px;
+}
+.pick-card.net .net-logo {
+  margin-bottom: 8px;
+  fill: var(--text);
+}
+.pick-card.net.on .net-logo {
+  fill: #0c0c0c;
+}
+.pick-card.net .pick-card-name {
+  font-size: 14px;
+}
+.pick-cards.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.pick-card.small {
+  min-height: 0;
+  padding: 10px;
+  gap: 2px;
+}
+.pick-card.small .dot-icon {
+  margin-bottom: 4px;
+}
+.pick-card.small .pick-check {
+  top: 8px;
+  right: 8px;
+}
+.pick-cards.slim .pick-card {
+  min-height: 0;
+  padding: 10px 30px 10px 12px;
+  gap: 2px;
+}
+/* several can be on at once: a softer fill, so a row of them doesn't turn white */
+.pick-cards.three .pick-card.on {
+  border-color: rgba(16, 185, 129, 0.6);
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.pick-cards.three .pick-card.on .dot-icon .off {
+  fill: rgba(255, 255, 255, 0.14);
+}
+.pick-cards.three .pick-check circle {
+  fill: var(--accent);
+}
+.pick-cards.three .pick-check path {
+  stroke: var(--accent-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .pick-card.on {
+    animation: none;
+  }
+}
+
+/* the text that goes out with the post, network by network */
+.cal-caption {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 4px;
+}
+.cal-caption + .cal-caption {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.cal-caption-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.cal-caption-head .net-logo {
+  fill: var(--text);
+}
+.cal-caption-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: step-in var(--t-release) var(--ease-release);
+}
+.cal-caption-tools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.cal-caption-tools .cal-countline {
+  margin: 0;
+}
+.emoji {
+  position: relative;
+}
+.btn.emoji-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+}
+.emoji-btn svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.emoji-grid {
+  position: absolute;
+  z-index: 20;
+  left: 0;
+  bottom: calc(100% + 6px);
+  display: grid;
+  grid-template-columns: repeat(6, 32px);
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  background: #121212;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+  animation: drop-in var(--t-base) var(--ease-ui);
+}
+.emoji-grid button {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font-size: 17px;
+  cursor: pointer;
+}
+.emoji-grid button:hover {
+  background: var(--hover);
 }
 
 /* ---------- picking a day and a time ---------- */
@@ -7178,4 +7640,373 @@ a.sk-code {
   position: absolute;
   border-radius: 50%;
   opacity: 0;
+}
+
+/* ---------- reminders: the bell, what's coming up, the drop-down notes ---------- */
+.bell {
+  position: relative;
+}
+.bell-btn {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.bell-btn svg {
+  width: 16px;
+  height: 16px;
+}
+.bell-btn.on {
+  background: var(--raised);
+}
+.bell-count {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: 600 10px/16px var(--mono);
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--bg, #000);
+}
+.bell-count.late {
+  background: var(--danger);
+  color: #1a0505;
+}
+.bell-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 41;
+  display: flex;
+  flex-direction: column;
+  width: min(400px, calc(100vw - 24px));
+  max-height: min(620px, calc(100vh - 80px));
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: #121212;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+  animation: drop-in var(--t-base) var(--ease-ui);
+  overflow: hidden;
+}
+.bell-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 14px 10px;
+}
+.bell-head h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+.bell-head .seg {
+  margin-left: auto;
+  min-width: 170px;
+}
+.bell-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 8px 8px;
+}
+.bell-list .cal-empty {
+  padding: 18px 8px;
+}
+.bell-group h4 {
+  margin: 12px 8px 4px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--faint);
+}
+.bell-group.late h4 {
+  color: var(--danger);
+}
+.bell-row {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 8px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+.bell-row:hover {
+  background: var(--field);
+}
+.bell-time {
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+.bell-group.late .bell-time {
+  color: var(--danger);
+}
+.bell-what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.bell-what b {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.bell-left {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+.bell-left.ready {
+  color: var(--accent-hi);
+}
+.bell-nets {
+  display: flex;
+  gap: 6px;
+}
+.bell-nets .net-logo {
+  fill: var(--muted);
+}
+.bell-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+.bell-foot > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.bell-change {
+  color: var(--text);
+}
+.bell-foot:hover .bell-change {
+  text-decoration: underline;
+}
+
+/* a reminder while the tool is open: drops in under the top bar */
+.remind-toasts {
+  position: fixed;
+  top: 60px;
+  right: 16px;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(380px, calc(100vw - 32px));
+}
+.remind-toast {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 12px;
+  padding: 14px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  border-radius: 12px;
+  background: #121212;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+  animation: toast-in var(--t-release) var(--ease-release);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.98);
+  }
+}
+.remind-toast-dot {
+  width: 10px;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: toast-ring 1.6s var(--ease-release) 3;
+}
+@keyframes toast-ring {
+  from {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6);
+  }
+  to {
+    box-shadow: 0 0 0 12px rgba(16, 185, 129, 0);
+  }
+}
+.remind-toast-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.remind-toast-text b {
+  font-size: 14px;
+  font-weight: 500;
+}
+.remind-toast-text span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.remind-toast-btns {
+  grid-column: 2;
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .remind-toast,
+  .remind-toast-dot,
+  .bell-panel {
+    animation: none;
+  }
+}
+
+/* picking reminder times */
+.remind-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.remind-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.remind-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--text);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.remind-chip:hover {
+  border-color: rgba(255, 255, 255, 0.32);
+}
+.remind-chip.on {
+  border-color: rgba(16, 185, 129, 0.6);
+  background: var(--accent-soft);
+  color: var(--accent-hi);
+  animation: pick-on var(--t-release) var(--ease-release);
+}
+.remind-own {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.remind-own .text {
+  height: 32px;
+}
+.remind-n {
+  width: 64px;
+}
+.remind-unit {
+  width: 92px;
+}
+.remind-ways .pick-card.fixed {
+  cursor: default;
+}
+.remind-ways .pick-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.remind-tests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.remind-tests:empty {
+  display: none;
+}
+.remind-ok {
+  color: var(--accent-hi);
+}
+.sound-icon {
+  vertical-align: -2px;
+  margin-right: 4px;
+}
+/* who posts it, and when they're reminded, in a post's When step */
+.remind-post {
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.remind-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.remind-line > span {
+  flex: 1;
+}
+.remind-line svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--faint);
+}
+.remind-post-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border-radius: var(--r);
+  background: var(--field);
+}
+/* the ways to be reminded: two by two, with room for the check */
+.pick-cards.three.remind-ways {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.remind-ways .pick-card {
+  padding-right: 34px;
+}
+.remind-change {
+  flex: none;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+.remind-change:hover {
+  text-decoration: underline;
+}
+.remind-change:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+@media (max-width: 600px) {
+  .bell-panel {
+    position: fixed;
+    top: 60px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+  }
 }

@@ -122,18 +122,42 @@ A post's photo or screenshot, a listing's screen, or the picture under a campaig
 - **Ideas** (left) are posts with no day yet. Type one and press Enter, or **Paste many at once**: one idea per line, a day at the start of a line (`17 Dec: Launch post`), or rows copied from a sheet with Date, Time, Network (X, LinkedIn or Both), Title and Text columns.
 - **Month, Week, List.** Click a day to start a post on it. Drag posts between days, or back to Ideas. Hold the pointer over a day to see everything on it. Week shows each post's design; List shows everything coming up, and anything whose day passed before it was posted.
 - **Where each post is**, by its mark: idea (dashed), planned with no design yet (ring), designed (half), ready to post (full), posted (tick), day passed and not posted (red).
-- **A post, step by step.** **New post**, or a click on a day, opens the steps on the right, one at a time:
-  1. **What it's about**: a few words the team sees on the calendar, the kind of post, and notes for the team.
-  2. **When**: the day from a month drop-down (each day shows a dot for every post already on it; Today, Tomorrow and Next Monday are one click), and the time on two scroll wheels, like setting a clock, with the team's usual times one click away. Times are in the team's time zone, shown above the calendar.
-  3. **Where it goes**: X and/or LinkedIn. Skipped when the team setup already says, and shown done with the accounts.
-  4. **Design**: **Make the design**, or skip for now. A text-only tweet skips it.
-  5. **Text**: the words for each network, with the account it goes out from and the character count.
-  6. **Get it out**: copy the text, copy or download the image (a video if it moves), open X or LinkedIn with the text filled in, then mark it **Posted** and add its link.
+- **A post, step by step.** **New post**, or a click on a day, opens the steps on the right, one at a time. Each step waits for **Next**, so nothing is taken as done until you say so:
+  1. **What kind of post**: large cards for the team's kinds (single post, thread, new listing, options analytics, and so on). The chosen card fills white with a check.
+  2. **What it's about**: a few words the team sees on the calendar, and notes for the team.
+  3. **When**: the day from a month drop-down (each day shows a dot for every post already on it; Today, Tomorrow and Next Monday are one click), and the time on two scroll wheels, like setting a clock, with the team's usual times one click away. Times are in the team's time zone, shown above the calendar. Here too: **Who posts it** (anyone on the team; you, unless you change it) and when they're reminded.
+  4. **Where it goes**: two large cards, X and LinkedIn, with the accounts. Skipped when the team setup already says, and shown done.
+  5. **Design**: **Make the design**, or skip for now. A text-only tweet skips it.
+  6. **Text that goes with it**: for X and for LinkedIn, **Image only** or **With a caption**. The caption box starts empty (the words on the card are not copied in), with an emoji button and the character count.
+  7. **Get it out**: copy the text, copy or download the image (a video if it moves), open X or LinkedIn with the text filled in, then mark it **Posted** and add its link.
 
-  The steps still to come show faint; a finished one folds to one line you can click to change. An existing post opens on its first step not done yet. When a post has its day, design and text, green dots gather on it and release, and a line says when it goes out; marking it Posted does the same. A new post left empty is removed when you leave it.
-- **The design:** **Make the design** opens the gallery; pick any design, a ready-made thread, or one of your own posts (under Recent). It opens in the post editor with a line saying which calendar post it is, and saves to the calendar as you go, pictures included, so anyone on the team can open it and carry on. **Back to calendar** returns. Your own posts in this browser are kept apart and never change.
-- **From the editor:** **Schedule** (under the card) puts the design you're making on the calendar, on a day or as an idea.
+  The steps still to come show faint; a finished one folds to one line you can click to change, and the next opens with a short green line drawn down to it. An existing post opens on its first step not done yet. When a post has its day, design and text, green dots fly from the panel to its day on the calendar and burst there, and a line says when it goes out; marking it Posted does the same. A new post left empty is removed when you leave it.
+- **The design:** **Make the design** opens the gallery; pick any design, a ready-made thread, or one of your own posts (under Recent). It opens in the post editor with a bar saying which calendar post it is and its day, and saves to the calendar as you go, pictures included, so anyone on the team can open it and carry on. **Use this design** takes you back to the post's steps with the design done; **Choose another** goes back to the gallery. Your own posts in this browser are kept apart and never change.
+- **From the gallery or the editor:** **Add to calendar** (under the card) puts the design you're making on the calendar as a new post and opens its steps on the right, with the design already done; carry on from When.
 - Two people changing the same post: the later change goes on top, and an open calendar picks up others' changes within 15 seconds.
+
+### Reminders and the bell
+
+Every design is made to go out on a day, so the tool reminds whoever posts it.
+
+- **The first time** you open the calendar, a short window asks how you want to be reminded: **when** (2 h and 30 min before, unless you pick other times, or add your own), **how** (in the bell always; a pop-up and a sound while the tool is open in any tab; email; this computer or phone even with the tool closed) and **the sound** (Chime, Drops, Bell, or none; click one to hear it). **Later** skips it; the bell's **Change** opens it again. These are yours only.
+- **A post's own times.** In a post's When step, **Change** gives that post its own reminder times (say, 1 day before for a launch). **Use my usual times** goes back.
+- **The bell** (top bar) lists what's coming up, with what's still to do on each ("Needs the design and its text", "Ready to post"): late posts first (time passed, not posted), then today, tomorrow, this week and next week. **Yours** or **Everyone's**. The number on it counts posts that are late (red) and yours due today. Click a row to open the post.
+- **While the tool is open**, a reminder drops in under the top bar with **Open the post**, plays your sound, and shows as a computer notification if you're in another tab. It goes by itself after 20 seconds (it stays while the pointer is on it); opening the bell puts it away.
+- **With the tool closed**, reminders come by email and as a notification on the computer or phone (turn on **This computer or phone** in the window, then **Send a test here**). On an iPhone, first add the tool to the Home Screen (Share, then Add to Home Screen), open it from there, and turn it on.
+- Someone taken off the Team page isn't reminded any more. A reminder is sent once, even if the timer runs twice.
+
+**Setting up email and closed-tool reminders (owners, once).** The bell, the pop-up and the sound need nothing. Email and closed-tool notifications need a timer that runs every 5 minutes, and email needs Resend:
+
+1. **The secret for the timer.** In a terminal, run `openssl rand -hex 32` and copy what it prints. In Vercel (Project, Settings, Environment Variables), add `CRON_SECRET` with that value, for Production.
+2. **The timer.** Vercel's free plan runs its own timers only once a day, so use [cron-job.org](https://cron-job.org) (free). Make an account, then **Create cronjob**:
+   - URL: `https://<your domain>/api/remind`
+   - Schedule: every 5 minutes
+   - Advanced, Headers: key `Authorization`, value `Bearer ` followed by the same secret (one space after Bearer)
+   - Save, then **Test run**: it should answer `{"ok":true,…}`. `401` means the secret doesn't match; `503` means Vercel doesn't have `CRON_SECRET` yet (redeploy after adding it).
+3. **Email.** Make a [Resend](https://resend.com) account (free for 3,000 emails a month). Under **Domains**, add `strikelabs.app` and add the DNS records it shows where the domain is managed; wait for **Verified**. Under **API Keys**, make a key with **Sending access**. In Vercel, add `RESEND_API_KEY` (the key, secret) and `REMIND_FROM` (who the emails are from, like `Strike <reminders@strikelabs.app>`).
+4. **Redeploy** (Deployments, the latest one, **Redeploy**). Open `/api/health`: under `reminders`, `email` and `timer` say `on`, and `lastRun` shows the time of the timer's last call.
+5. In the tool, the bell's **Change**, then **How**: turn on **Email**, then **Send me a test email**.
 
 ### Plan from a meeting
 
@@ -202,12 +226,15 @@ Set these in Vercel (Project, Settings, Environment Variables), for Production a
 | `WORKOS_COOKIE_PASSWORD` | Any random text, at least 32 characters, used to lock the sign-in cookie. Secret. Make one with `openssl rand -base64 32`. |
 | `ALLOWED_EMAILS` | The owners: emails (or whole domains, like `@example.com`), split by commas. Owners are always in and manage the Team page. Empty means only people on the Team page get in, and nobody can manage it. |
 | `DATABASE_URL` | Added by Vercel's Neon integration (Storage tab). |
+| `CRON_SECRET` | For reminders with the tool closed: random text, at least 16 characters (`openssl rand -hex 32`), also given to cron-job.org. Secret. See **Reminders and the bell**. |
+| `RESEND_API_KEY` | For reminder emails: the Resend API key (`re_…`). Secret. |
+| `REMIND_FROM` | Who reminder emails come from, on a domain verified in Resend, like `Strike <reminders@strikelabs.app>`. |
 
 In WorkOS (Redirects), the redirect URIs are `https://<your domain>/callback` and `http://localhost:5173/callback`, and the sign-out redirect is the site's address.
 
 To see what a deployment has set up (never the values), open `/api/health`; `missing` names any setting it can't see.
 
-How it works: `/login` sends people to WorkOS; WorkOS sends them back to `/callback`, which puts a locked, script-proof cookie on the browser; `/api/me` says who is signed in and whether they are an owner or on the team list (checked on every request); `/api/team` is the Team page (owners only, changes only from the tool's own pages); the Sign out button posts to `/logout`. The code is in `server/` (shared by Vercel's `api/` functions and the local dev server) and `src/auth/`.
+How it works: `/login` sends people to WorkOS; WorkOS sends them back to `/callback`, which puts a locked, script-proof cookie on the browser; `/api/me` says who is signed in and whether they are an owner or on the team list (checked on every request); `/api/team` is the Team page (owners only, changes only from the tool's own pages); `/api/prefs` and `/api/push` keep each person's reminder choices and the browsers they allowed; `/api/remind` sends the reminders that fell due (only with the `CRON_SECRET`); the Sign out button posts to `/logout`. The code is in `server/` (shared by Vercel's `api/` functions and the local dev server) and `src/auth/`.
 
 ## The house rules
 

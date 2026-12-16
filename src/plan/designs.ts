@@ -42,9 +42,7 @@ export function startPlanDesign(posts: Post[], kind: Thread['kind'], size: CardS
   g.setTarget('posts');
   g.setPlanFor(null);
   if (!forItem) return;
-  const item = usePlan.getState().items[forItem.id];
   const fresh = posts.map(p => ({ ...clone(p), id: newPost().id }));
-  if (kind === 'posts' && item?.textX.trim()) fresh[0]!.text = item.textX;
   const design: Thread = {
     kind,
     ground: 'dark',
@@ -63,7 +61,7 @@ function openInEditor(itemId: string, title: string, day: string | null, design:
   const st = useThread.getState();
   st.openPlan({ itemId, title, day }, design);
   if (!st.guideSeen) st.setGuideSeen(true);
-  lastText = stored ? textOfDesign(design) : '';
+  lastText = stored && design.kind === 'thread' ? textOfDesign(design) : '';
   lastSaved = stored ? design : null;
   dirty = false;
   remember(itemId);
@@ -89,25 +87,59 @@ export async function editDesign(id: string): Promise<boolean> {
   }
 }
 
-/** Schedule the design in the editor: a new calendar entry with a copy of it, which the editor then works on. */
-export function scheduleCurrent(opts: { title: string; day: string | null; time: string | null; networks: PlanItem['networks'] }) {
+/** Add to calendar, from a design you made in the editor: a new post on the calendar with a copy of it,
+    opened in its steps on the calendar, its kind, name and design done, carrying on at When. */
+export async function addToCalendar(): Promise<boolean> {
+  if (usePlan.getState().status !== 'ready') await usePlan.getState().load();
+  const plan = usePlan.getState();
+  if (plan.status !== 'ready') return false;
   const st = useThread.getState();
   const t = st.thread;
   const posts = t.kind === 'thread' ? t.posts : t.posts.filter(p => p.id === st.selectedId);
   const design: Thread = clone({ ...t, posts: posts.length ? posts : t.posts.slice(0, 1) });
   design.posts = design.posts.map(p => ({ ...p, id: newPost().id }));
-  const [id] = usePlan.getState().add([{ ...opts, textX: textOfDesign(design), status: 'draft', meta: metaOf(design, {}) }]);
-  openInEditor(id!, opts.title, opts.day, design);
-  void saveDesign(true);
-  return id!;
+  const networks = plan.setup?.networks.length ? plan.setup.networks : (['x'] as PlanItem['networks']);
+  const title = plainOf(design.posts[0]?.headline ?? '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 120);
+  const [id] = plan.add([{ title, networks, status: 'draft', meta: { ...metaOf(design, {}), kind: design.kind === 'thread' ? 'thread' : 'single' } }]);
+  lastText = '';
+  lastSaved = null;
+  await saveSnapshot(id!, design, true);
+  returned = id!;
+  st.setMode('calendar');
+  usePlan.getState().open(id!);
+  return true;
 }
 
-/** Back to the calendar from the editor, with the design saved. */
-export async function backToCalendar() {
+/* the post whose design was just finished in the editor: its steps open with the design step shown done */
+let returned: string | null = null;
+/** The post that just came back from the editor with its design (its panel then calls settledBack). */
+export const cameBack = (id: string) => returned === id;
+export function settledBack() {
+  returned = null;
+}
+
+/** Back to the calendar from the editor, with the design saved. `used`: the design is done, and the post's steps carry on after it. */
+export async function backToCalendar(used = false) {
   const id = useThread.getState().planEdit?.itemId ?? null;
+  const title = id ? usePlan.getState().items[id]?.title.trim() : '';
   await leavePlan();
+  if (used && id) {
+    returned = id;
+    usePlan.getState().say(`The design is on “${title || 'Untitled'}”. Next: the text that goes with it.`);
+  }
   useThread.getState().setMode('calendar');
   if (id) usePlan.getState().open(id);
+}
+
+/** Another design for the post being designed: back to the gallery, on its shelf. */
+export async function chooseAnother() {
+  const id = useThread.getState().planEdit?.itemId ?? null;
+  await leavePlan();
+  const item = id ? usePlan.getState().items[id] : undefined;
+  if (item) pickDesignFor(item);
 }
 
 /** Done with the entry's design: the editor gets this browser's own posts back at once, and the design is saved. */
@@ -131,13 +163,13 @@ let lastText = '';
 let dirty = false;
 let saving: Promise<void> = Promise.resolve();
 
+/* the design's own facts, on top of everything else the post keeps (its kind, captions, who posts it, reminders) */
 const metaOf = (t: Thread, prev: PlanItem['meta']): PlanItem['meta'] => ({
+  ...prev,
   sizes: prev.sizes ?? {},
   posts: t.posts.length,
   headline: plainOf(t.posts[0]?.headline ?? '').slice(0, 300),
   moving: t.posts.some(isMoving),
-  ...(prev.shelf ? { shelf: prev.shelf } : {}),
-  ...(prev.kind ? { kind: prev.kind } : {}),
 });
 
 /** A small JPEG of the design's first card, for the calendar. */
@@ -180,11 +212,14 @@ function saveSnapshot(itemId: string, t: Thread, final: boolean): Promise<void> 
     try {
       if (changed) {
         await sharePictures(picturesOf(t));
-        const text = textOfDesign(t);
+        /* a single card's words stay in the card: what goes out with it is chosen in the post's Text step.
+           A thread's words are what goes out on X, so they follow the design. */
+        const text = t.kind === 'thread' ? textOfDesign(t) : '';
+        const follow = text !== lastText && (t.kind === 'thread' || item.textX === lastText);
         plan.change(itemId, {
           design: clone(t) as unknown as PlanDesign,
           meta: metaOf(t, item.meta),
-          ...(text !== lastText ? { textX: text } : {}),
+          ...(follow ? { textX: text } : {}),
           ...(item.status === 'idea' ? { status: 'draft' as const } : {}),
         });
         lastText = text;

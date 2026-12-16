@@ -863,8 +863,8 @@ function PickingForPlan() {
   const planFor = useGallery(s => s.planFor);
   return (
     <div className="gl-picking" role="status" data-testid="picking-plan">
-      Pick a design for <b>{planFor?.title.trim() || 'your post'}</b>
-      {planFor?.day ? ` · ${shortDay(planFor.day)}` : ''}. Your own posts are under Recent.
+      Pick a design for <b>“{planFor?.title.trim() || 'your post'}”</b>
+      {planFor?.day ? ` · ${shortDay(planFor.day)}` : ''}. It opens in the editor; Use this design brings you back to its steps. Your own posts are under Recent.
       <button
         className="btn soft small"
         onClick={() => {

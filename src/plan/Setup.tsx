@@ -7,7 +7,8 @@ import { useMemo, useState } from 'react';
 import type { Network, TeamSetup } from './api';
 import { celebrate } from './celebrate';
 import { showTime } from './dates';
-import { NET_LABEL, NetToggles } from './PlanBits';
+import { NET_LABEL } from './PlanBits';
+import { KindToggles, NetCards } from './StepParts';
 import { TimePick } from './Pickers';
 import { DEFAULT_SETUP, handleOf, kindOf, POST_KINDS } from './setup';
 import { usePlan } from './store';
@@ -93,23 +94,14 @@ function Setup({ how }: { how: 'first' | 'settings' }) {
     if (i === 1)
       return (
         <>
-          <div className="cal-kinds" role="group" aria-label="The kinds of post the team makes">
-            {[...POST_KINDS.map(k => k.id), ...custom].map(id => {
-              const on = draft.kinds.includes(id);
-              return (
-                <button key={id} type="button" className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => put({ kinds: on ? draft.kinds.filter(k => k !== id) : [...draft.kinds, id] })} data-testid={`setup-kind-${id}`}>
-                  {kindOf(id)!.name}
-                </button>
-              );
-            })}
-          </div>
+          <KindToggles kinds={[...POST_KINDS.map(k => k.id), ...custom].map(id => kindOf(id)!)} chosen={draft.kinds} onToggle={id => put({ kinds: draft.kinds.includes(id) ? draft.kinds.filter(k => k !== id) : [...draft.kinds, id] })} />
           <div className="setup-own">
             <input className="text" value={own} onChange={e => setOwn(e.target.value)} onKeyDown={e => e.key === 'Enter' && addOwn()} placeholder="Another kind, e.g. Weekly recap" data-testid="setup-own" />
             <button type="button" className="btn soft" onClick={addOwn} disabled={!own.trim()} data-testid="setup-own-add">
               Add
             </button>
           </div>
-          <p className="cal-help">Each post picks one in its first step. A listing starts on the Listings designs, analytics on Data; a text-only tweet skips the design.</p>
+          <p className="cal-help">Each post picks one of these in its first step. A listing starts on the Listings designs, analytics on Data; a text-only tweet skips the design.</p>
         </>
       );
     if (i === 2)
@@ -117,7 +109,7 @@ function Setup({ how }: { how: 'first' | 'settings' }) {
         <>
           <div className="cal-field">
             <span>Where new posts go</span>
-            <NetToggles value={draft.networks} onChange={networks => put({ networks })} />
+            <NetCards value={draft.networks} onChange={networks => put({ networks })} handle={n => handleOf(draft, n)} testid="setup-net" />
           </div>
           {draft.networks.map(n => (
             <div key={n} className="cal-field">

@@ -1,14 +1,13 @@
-/* The calendar's parts inside the post editor: the line saying a calendar
-   post is open (and Back to calendar), and Schedule, which puts the design
-   you're making on the calendar. */
-import { useEffect, useState } from 'react';
+/* The calendar's parts inside the post editor: the bar saying which calendar
+   post a design is for (with Use this design), and Add to calendar, which puts
+   the design you're making on the calendar. */
+import { useState } from 'react';
 import { canUse, useSession } from '../auth/session';
 import { useThread } from '../social/store';
-import { plainOf } from '../social/text';
 import type { Network } from './api';
-import { longDay, parseTime, shortDay } from './dates';
-import { backToCalendar, scheduleCurrent } from './designs';
-import { usePlan, usePlanToday } from './store';
+import { shortDay, showTime } from './dates';
+import { addToCalendar, backToCalendar, chooseAnother } from './designs';
+import { usePlan } from './store';
 
 export function BackToCalendar() {
   return (
@@ -21,112 +20,70 @@ export function BackToCalendar() {
   );
 }
 
-/** Over the card while a calendar post is open: which post, and that it saves for the team. */
+/** Over the card while a calendar post's design is open: which post it is for, and Use this design to carry on with its steps. */
 export function PlanBanner() {
   const edit = useThread(s => s.planEdit);
   const item = usePlan(s => (edit ? s.items[edit.itemId] : undefined));
   const saving = usePlan(s => s.saving);
+  const [busy, setBusy] = useState(false);
   if (!edit) return null;
   const day = item?.day ?? edit.day;
   return (
     <div className="plan-banner" role="status" data-testid="plan-banner">
       <span className="plan-banner-dot" aria-hidden />
-      <span>
-        On the calendar: <b>{(item?.title ?? edit.title).trim() || 'Untitled'}</b>
-        {day ? ` · ${shortDay(day)}` : ' · an idea'}
-        {item?.time ? ` at ${item.time}` : ''}
+      <span className="plan-banner-text">
+        Designing for <b>“{(item?.title ?? edit.title).trim() || 'Untitled'}”</b>
+        <span className="plan-banner-when">
+          {day ? ` · ${shortDay(day)}` : ' · no day yet'}
+          {item?.time ? `, ${showTime(item.time)}` : ''}
+        </span>
       </span>
       <span className="plan-banner-note">{saving > 0 ? 'Saving…' : 'Saved for the team'}</span>
-      <button className="btn small soft" onClick={() => void backToCalendar()} data-testid="plan-back">
-        Back to calendar
+      <button className="btn small soft" disabled={busy} onClick={() => void chooseAnother()} title="Back to the gallery to start from another design" data-testid="plan-another">
+        Choose another
+      </button>
+      <button
+        className="btn small primary"
+        disabled={busy}
+        onClick={() => {
+          setBusy(true);
+          void backToCalendar(true);
+        }}
+        title="This is the design: back to the post’s steps on the calendar"
+        data-testid="plan-use"
+      >
+        Use this design
       </button>
     </div>
   );
 }
 
-/** Schedule: this design on the calendar, on a day (or as an idea). */
-export function ScheduleButton({ disabled }: { disabled?: boolean }) {
-  const [open, setOpen] = useState(false);
+/** Add to calendar: this design becomes a post on the team’s calendar, opened in its steps there. */
+export function AddToCalendarButton({ disabled }: { disabled?: boolean }) {
   const session = useSession(s => s.session);
+  const [busy, setBusy] = useState(false);
   if (!canUse(session)) return null;
   return (
-    <>
-      <button className="btn soft" disabled={disabled} onClick={() => setOpen(true)} title="Put this design on the team’s calendar, on a day" data-testid="schedule">
-        Schedule
-      </button>
-      {open && <ScheduleDialog onClose={() => setOpen(false)} />}
-    </>
-  );
-}
-
-function ScheduleDialog({ onClose }: { onClose: () => void }) {
-  const status = usePlan(s => s.status);
-  const today = usePlanToday();
-  const post = useThread(s => s.thread.posts.find(p => p.id === s.selectedId) ?? s.thread.posts[0]!);
-  const isThread = useThread(s => s.thread.kind === 'thread');
-  const [title, setTitle] = useState(() => plainOf(post.headline).slice(0, 120));
-  const [day, setDay] = useState<string>('');
-  const [time, setTime] = useState('');
-  const [nets, setNets] = useState<Network[]>(['x']);
-  useEffect(() => {
-    if (status !== 'ready') void usePlan.getState().load();
-  }, [status]);
-  useEffect(() => {
-    if (!day) setDay(today);
-  }, [day, today]);
-  const go = () => {
-    scheduleCurrent({ title: title.trim(), day: day || null, time: day ? parseTime(time) : null, networks: nets });
-    onClose();
-  };
-  return (
-    <div className="cal-modal-back" onMouseDown={e => e.target === e.currentTarget && onClose()}>
-      <div className="cal-modal" role="dialog" aria-label="Schedule this design" data-testid="schedule-dialog">
-        <h3>Put it on the calendar</h3>
-        <p className="cal-help">
-          A copy of {isThread ? 'this thread' : 'this post'} goes on the team’s calendar, and the editor carries on with that copy, saving for the team. Your own {isThread ? 'thread' : 'post'} stays under Recent.
-        </p>
-        <label className="cal-field">
-          <span>What is it about?</span>
-          <input className="text" autoFocus value={title} onChange={e => setTitle(e.target.value)} onKeyDown={e => e.key === 'Enter' && status === 'ready' && go()} data-testid="schedule-title" />
-        </label>
-        <div className="cal-field-row">
-          <label className="cal-field">
-            <span>Day</span>
-            <input className="text" type="date" value={day} onChange={e => setDay(e.target.value)} data-testid="schedule-day" />
-          </label>
-          <label className="cal-field">
-            <span>Time (optional)</span>
-            <input className="text" type="time" value={time} disabled={!day} onChange={e => setTime(e.target.value)} data-testid="schedule-time" />
-          </label>
-        </div>
-        {day && <p className="cal-help">{longDay(day)}, in the team’s time zone ({usePlan.getState().zone.replace(/_/g, ' ')}).</p>}
-        <div className="cal-field">
-          <span>Goes out on</span>
-          <div className="cal-nettoggles">
-            {(['x', 'linkedin'] as Network[]).map(n => {
-              const on = nets.includes(n);
-              return (
-                <button key={n} className={`chip${on ? ' on' : ''}`} aria-pressed={on} onClick={() => (on ? nets.length > 1 && setNets(nets.filter(x => x !== n)) : setNets([...nets, n]))} data-testid={`schedule-net-${n}`}>
-                  {n === 'x' ? 'X' : 'LinkedIn'}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-        {status !== 'ready' && status !== 'loading' && <p className="cal-help cal-error">The calendar isn’t reachable right now. Try again in a moment.</p>}
-        <div className="cal-modal-actions">
-          <button className="btn soft" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn soft" onClick={() => setDay('')} disabled={!day} title="No day yet: it waits under Ideas">
-            As an idea
-          </button>
-          <button className="btn soft" disabled={status !== 'ready'} onClick={go} data-testid="schedule-go">
-            {day ? `Schedule for ${shortDay(day)}` : 'Add to ideas'}
-          </button>
-        </div>
-      </div>
-    </div>
+    <button
+      className="btn soft"
+      disabled={disabled || busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          if (!(await addToCalendar())) usePlan.getState().say('The calendar isn’t reachable right now. Try again in a moment.', 'error');
+        } finally {
+          setBusy(false);
+        }
+      }}
+      title="Put this design on the team’s calendar: pick its day, where it goes and its text there"
+      data-testid="add-to-calendar"
+    >
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.3">
+        <rect x="1.5" y="2.5" width="11" height="10" rx="2" />
+        <path d="M1.5 5.5h11M4.5 1v3M9.5 1v3M7 7.5v3M5.5 9h3" strokeLinecap="round" />
+      </svg>
+      {busy ? 'Adding…' : 'Add to calendar'}
+    </button>
   );
 }
 

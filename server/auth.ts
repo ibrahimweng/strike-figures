@@ -143,6 +143,8 @@ export interface AuthDeps {
   devOpen?: boolean;
   /** for the health check: the names of settings this server can't see (never their values), and where it runs */
   missing?: string[];
+  /** more of what's set up, for the health page (never values) */
+  extra?: () => Promise<Record<string, unknown>>;
   environment?: string;
 }
 
@@ -280,6 +282,7 @@ export function createAuth(deps: AuthDeps) {
         database,
         ...(deps.missing?.length ? { missing: deps.missing } : {}),
         ...(deps.environment ? { environment: deps.environment } : {}),
+        ...(deps.extra ? await deps.extra().catch(() => ({})) : {}),
       });
     },
   };

@@ -65,6 +65,29 @@ const SCHEMA = [
     key text primary key,
     value jsonb not null
   )`,
+  /* how each person is reminded about the posts they post (server/remind.ts) */
+  `create table if not exists member_prefs (
+    email text primary key,
+    prefs jsonb not null,
+    updated_at timestamptz not null default now()
+  )`,
+  /* the browsers each person allowed to notify them, even with the tool closed */
+  `create table if not exists push_subs (
+    endpoint text primary key,
+    email text not null,
+    p256dh text not null,
+    auth text not null,
+    created_at timestamptz not null default now()
+  )`,
+  /* each reminder sent, so it goes out once on each channel */
+  `create table if not exists reminders_sent (
+    item_id text not null,
+    email text not null,
+    due timestamptz not null,
+    channel text not null,
+    sent_at timestamptz not null default now(),
+    primary key (item_id, email, due, channel)
+  )`,
   /* pictures in the calendar's designs, so everyone on the team sees them */
   `create table if not exists images (
     id text primary key,

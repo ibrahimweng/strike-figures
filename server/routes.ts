@@ -4,6 +4,7 @@
 import { createAuth, parseAllowed, workosProvider } from './auth.js';
 import { ensureSchema, isOnTeam, neonSql, ping, upsertMember, type Sql } from './db.js';
 import { createPlan } from './plan.js';
+import { createRemind, remindLastRun } from './remind.js';
 import { createTeam } from './team.js';
 
 export type Env = Record<string, string | undefined>;
@@ -58,9 +59,18 @@ export function makeServer(raw0: Env, opts: { devOpen?: boolean; sql?: Sql } = {
     devOpen: !!opts.devOpen,
     missing: missingSettings(env),
     environment: env.VERCEL_ENV,
+    /* reminders: whether email and the 5-minute timer are set up, and when the timer last ran */
+    extra: async () => ({
+      reminders: {
+        email: env.RESEND_API_KEY && env.REMIND_FROM ? 'on' : 'not set up (RESEND_API_KEY, REMIND_FROM)',
+        timer: (env.CRON_SECRET?.length ?? 0) >= 16 ? 'on' : 'not set up (CRON_SECRET)',
+        lastRun: db ? await remindLastRun(await db()) : null,
+      },
+    }),
   });
   const team = createTeam({ auth, owners, db, provider });
   const plan = createPlan({ auth, db });
+  const remind = createRemind({ auth, db, env, owners });
   const routes: Record<string, Handler> = {
     '/login': auth.login,
     '/callback': auth.callback,
@@ -70,8 +80,11 @@ export function makeServer(raw0: Env, opts: { devOpen?: boolean; sql?: Sql } = {
     '/api/team': team.handle,
     '/api/plan': plan.handle,
     '/api/image': plan.image,
+    '/api/prefs': remind.prefs,
+    '/api/push': remind.push,
+    '/api/remind': remind.remind,
   };
-  return { auth, team, plan, db, routes };
+  return { auth, team, plan, remind, db, routes };
 }
 
 let server: ReturnType<typeof makeServer> | null = null;

@@ -57,6 +57,14 @@ export interface PlanMeta {
   shelf?: 'data' | 'images' | 'words' | 'listings';
   /** the kind of post (one of the team's kinds, from its setup) */
   kind?: string;
+  /** what goes out with the image on each network: no text, or a caption */
+  caption?: Partial<Record<Network, 'none' | 'text'>>;
+  /** the Text step was confirmed with Next */
+  textOk?: boolean;
+  /** who posts it (an email on the team), and so who is reminded */
+  owner?: string;
+  /** reminders for this post, in minutes before it goes out; none set: the owner's own defaults */
+  remind?: number[];
 }
 
 /** What the team sets once, the first time the calendar opens: new posts start from it. */
@@ -168,6 +176,10 @@ export function cleanChanges(raw: unknown): { changes: Partial<PlanItem> & { des
       ...(typeof m.moving === 'boolean' ? { moving: m.moving } : {}),
       ...(typeof m.shelf === 'string' && SHELVES.includes(m.shelf) ? { shelf: m.shelf as PlanMeta['shelf'] } : {}),
       ...(typeof m.kind === 'string' && m.kind.trim() ? { kind: m.kind.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40) } : {}),
+      ...cleanCaption(m.caption),
+      ...(m.textOk === true ? { textOk: true } : {}),
+      ...(typeof m.owner === 'string' && EMAIL.test(m.owner) ? { owner: m.owner.toLowerCase() } : {}),
+      ...(Array.isArray(m.remind) ? { remind: cleanRemind(m.remind) } : {}),
     };
   }
   if ('design' in r) {
@@ -180,6 +192,24 @@ export function cleanChanges(raw: unknown): { changes: Partial<PlanItem> & { des
     }
   }
   return { changes: c };
+}
+
+const EMAIL = /^[^\s@<>]{1,100}@[^\s@<>]{1,100}\.[^\s@<>]{1,40}$/;
+
+function cleanCaption(v: unknown): { caption?: PlanMeta['caption'] } {
+  if (!v || typeof v !== 'object') return {};
+  const caption: NonNullable<PlanMeta['caption']> = {};
+  for (const n of NETWORKS) {
+    const c = (v as Record<string, unknown>)[n];
+    if (c === 'none' || c === 'text') caption[n] = c;
+  }
+  return Object.keys(caption).length ? { caption } : {};
+}
+
+/** Reminder times: whole minutes before, up to a week, at most six, latest first. */
+export function cleanRemind(v: unknown[]): number[] {
+  const mins = v.filter((m): m is number => typeof m === 'number' && Number.isInteger(m) && m >= 0 && m <= 7 * 24 * 60);
+  return [...new Set(mins)].sort((a, b) => b - a).slice(0, 6);
 }
 
 const iso = (v: unknown) => new Date(v as string).toISOString();
