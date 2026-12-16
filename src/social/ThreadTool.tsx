@@ -41,7 +41,8 @@ import { type FigureIcon, type FigurePlace, type FigureRef, groundOfPost, POSTER
 import { HELP } from '../ui/help';
 import { openInPro } from '../pro/open';
 import { usePro } from '../pro/store';
-import { AddToCalendarButton, PlanBanner } from '../plan/PlanBits';
+import { AddToCalendarButton } from '../plan/PlanBits';
+import { FlowTabs, useFlow } from '../plan/FlowBar';
 
 /* ---------- the switch in the top bar ---------- */
 
@@ -49,6 +50,9 @@ export function ModeSwitch() {
   const mode = useThread(s => s.mode);
   const setMode = useThread(s => s.setMode);
   const planEdit = useThread(s => !!s.planEdit);
+  const flow = useFlow();
+  /* designing for a calendar post: only the pages that change it, until it's done or stopped */
+  if (flow) return flow.stage === 'design' ? <FlowTabs /> : null;
   /* the editors open from the gallery (or, for a calendar post, from the calendar), so they sit under it */
   return (
     <div className="tp-mode">
@@ -2237,7 +2241,6 @@ export function ThreadTool() {
       {/* the post list is for building a thread; a single post opens from the gallery and goes back to it */}
       {category === 'thread' && <PostList thread={thread} selectedId={post.id} onNew={() => openGallery('posts', 'thread')} />}
       <main className="tp-stage" style={{ ['--tp-ground' as string]: pal.ground }}>
-        <PlanBanner />
         <Stage thread={thread} post={post} index={index} layout={layout} onLayout={onLayout} onFile={f => void takeFile(f)} onNote={text => setStatus({ text, tone: 'warn' })}>
           <TipsBadge post={post} list={advice} onUpload={upload} />
         </Stage>
@@ -2265,9 +2268,9 @@ export function ThreadTool() {
               More
             </button>
             <span className="tp-sep" />
-            {/* a calendar post's design saves to the calendar; Pro designs stay in this browser, so they are made from your own posts */}
+            {/* a calendar post's design saves to the calendar, its cards finished in Pro too */}
             {planEdit ? null : <AddToCalendarButton disabled={busy} />}
-            {!planEdit && (
+            {(
             <button
               className="btn soft pro-open"
               disabled={busy || opening}

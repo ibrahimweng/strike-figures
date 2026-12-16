@@ -24,7 +24,6 @@ import { ProThumb } from '../pro/ProThumb';
 import { usePro } from '../pro/store';
 import { ago, type RecentItem, useRecent } from './recent';
 import { startPlanDesign } from '../plan/designs';
-import { shortDay } from '../plan/dates';
 
 /* ---------- where you are in the gallery (kept in this browser) ---------- */
 
@@ -90,6 +89,10 @@ export function openGallery(section: SectionId, target: GalleryTarget = 'posts')
 
 /** Back from an editor to the gallery, where you were. */
 export function BackToGallery() {
+  /* designing for a calendar post: the bar under the top bar has the way back */
+  const editing = useThread(s => !!s.planEdit);
+  const picking = useGallery(s => s.target === 'plan' && !!s.planFor);
+  if (editing || picking) return null;
   return (
     <button className="btn soft small gl-back" onClick={() => openGallery(useGallery.getState().section)} data-testid="back" title="Back to the gallery">
       <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden>
@@ -151,8 +154,12 @@ const MENU: MenuItem[] = [
   },
 ];
 
+/* picking a design for a post (a calendar post, or one more post for a thread): only the shelves that make one */
+const PICKING_MENU: SectionId[] = ['recent', 'posts', 'threads'];
+
 function Menu() {
   const section = useGallery(s => s.section);
+  const picking = useGallery(s => s.target !== 'posts');
   const go = useGallery.getState().go;
   /* a collection opens beside the menu while you point at it (or tab to it), and closes when you move away */
   const [hover, setHover] = useState<string | null>(null);
@@ -168,7 +175,7 @@ function Menu() {
   useEffect(() => () => void (timer.current && window.clearTimeout(timer.current)), []);
   return (
     <nav className="gl-menu" aria-label="Gallery" onKeyDown={e => e.key === 'Escape' && setHover(null)}>
-      {MENU.map(m => {
+      {MENU.filter(m => !picking || PICKING_MENU.includes(m.id)).map(m => {
         const on = section === m.id || section.startsWith(`${m.id}:`);
         const open = hover === m.id && !!m.children;
         return (
@@ -720,7 +727,7 @@ function RecentTile({ item }: { item: RecentItem }) {
   const scenes = useStore(s => s.scenes);
   const spec = usePattern(s => s.spec);
   const ground = usePattern(s => s.ground);
-  const docs = usePro(s => s.docs);
+  const docs = usePro(s => s.kept?.docs ?? s.docs);
   const when = ago(item.at);
   const posts = category === 'posts' ? current : lists.posts;
   const thread = category === 'thread' ? current : lists.thread;
@@ -858,28 +865,6 @@ function Head({ title, tools }: { title: string; tools?: React.ReactNode }) {
   );
 }
 
-/** Picking a design for a calendar entry: says which, and goes back to the calendar on Cancel. */
-function PickingForPlan() {
-  const planFor = useGallery(s => s.planFor);
-  return (
-    <div className="gl-picking" role="status" data-testid="picking-plan">
-      Pick a design for <b>“{planFor?.title.trim() || 'your post'}”</b>
-      {planFor?.day ? ` · ${shortDay(planFor.day)}` : ''}. It opens in the editor; Use this design brings you back to its steps. Your own posts are under Recent.
-      <button
-        className="btn soft small"
-        onClick={() => {
-          const g = useGallery.getState();
-          g.setTarget('posts');
-          g.setPlanFor(null);
-          useThread.getState().setMode('calendar');
-        }}
-      >
-        Cancel
-      </button>
-    </div>
-  );
-}
-
 export function Gallery() {
   const section = useGallery(s => s.section);
   const target = useGallery(s => s.target);
@@ -888,7 +873,6 @@ export function Gallery() {
     <div className="gl" data-testid="gallery">
       <Menu />
       <main className="gl-main">
-        {target === 'plan' && <PickingForPlan />}
         {target === 'thread' && (
           <div className="gl-picking" role="status">
             Pick a design to add to your thread.

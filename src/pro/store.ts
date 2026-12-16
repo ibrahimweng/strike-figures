@@ -15,7 +15,7 @@ interface Saved {
   current: string | null;
 }
 
-const isDoc = (d: unknown): d is ProDoc => {
+export const isDoc = (d: unknown): d is ProDoc => {
   const x = d as ProDoc;
   return !!x && typeof x.id === 'string' && Array.isArray(x.layers) && typeof x.w === 'number' && typeof x.h === 'number';
 };
@@ -33,15 +33,19 @@ function load(): Saved {
 }
 
 let timer: ReturnType<typeof setTimeout> | null = null;
+function write(s: Saved) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(s));
+  } catch {
+    /* full or blocked: the design lasts for this visit */
+  }
+}
+/* while a calendar post is being designed, Pro holds that post's designs; they're saved with the post (src/plan/designs.ts), never in your own list */
+let forPlan = false;
 function save(s: Saved) {
+  if (forPlan) return;
   if (timer) clearTimeout(timer);
-  timer = setTimeout(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(s));
-    } catch {
-      /* full or blocked: the design lasts for this visit */
-    }
-  }, 300);
+  timer = setTimeout(() => write(s), 300);
 }
 
 export interface ChangeOpts {
@@ -68,6 +72,12 @@ interface ProState extends Saved {
   checkpoint: () => void;
   undo: () => void;
   redo: () => void;
+  /** your own designs, kept aside while a calendar post's are open */
+  kept: Saved | null;
+  /** open a calendar post's Pro designs in place of your own */
+  holdPlan: (docs: ProDoc[]) => void;
+  /** your own designs back */
+  releasePlan: () => void;
 }
 
 const first = load();
@@ -79,6 +89,22 @@ export const usePro = create<ProState>((set, get) => ({
   future: [],
   lastKey: null,
   lastAt: 0,
+  kept: null,
+  holdPlan: docs =>
+    set(s => {
+      /* your own last change, still waiting to be kept, is kept now */
+      if (timer && !s.kept) write({ docs: s.docs, current: s.current });
+      if (timer) clearTimeout(timer);
+      timer = null;
+      forPlan = true;
+      return { kept: s.kept ?? { docs: s.docs, current: s.current }, docs, current: docs[0]?.id ?? null, selected: [], past: [], future: [], lastKey: null };
+    }),
+  releasePlan: () =>
+    set(s => {
+      if (!s.kept) return {};
+      forPlan = false;
+      return { ...s.kept, kept: null, selected: [], past: [], future: [], lastKey: null };
+    }),
   add: doc =>
     set(s => {
       const docs = [doc, ...s.docs.filter(d => d.id !== doc.id)].slice(0, MAX_DOCS);
@@ -150,6 +176,9 @@ export const usePro = create<ProState>((set, get) => ({
 
 /** The open design. */
 export const useDoc = () => usePro(s => s.docs.find(d => d.id === s.current) ?? null);
+
+/** Your own designs, even while a calendar post's are open. */
+export const ownProDocs = () => usePro.getState().kept?.docs ?? usePro.getState().docs;
 
 /** The Pro design made from a post, if there is one. */
 export const docOfPost = (postId: string): ProDoc | null => usePro.getState().docs.find(d => d.from?.postId === postId) ?? null;

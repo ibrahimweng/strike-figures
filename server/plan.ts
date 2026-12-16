@@ -53,6 +53,8 @@ export interface PlanMeta {
   posts?: number;
   headline?: string;
   moving?: boolean;
+  /** the first card was finished in Pro: its picture comes from the Pro design */
+  pro?: boolean;
   /** the gallery shelf to make its design from (an idea from a meeting suggests one) */
   shelf?: 'data' | 'images' | 'words' | 'listings';
   /** the kind of post (one of the team's kinds, from its setup) */
@@ -174,6 +176,7 @@ export function cleanChanges(raw: unknown): { changes: Partial<PlanItem> & { des
       ...(typeof m.posts === 'number' && m.posts >= 0 && m.posts < 100 ? { posts: Math.round(m.posts) } : {}),
       ...(typeof m.headline === 'string' ? { headline: m.headline.slice(0, 300) } : {}),
       ...(typeof m.moving === 'boolean' ? { moving: m.moving } : {}),
+      ...(m.pro === true ? { pro: true } : {}),
       ...(typeof m.shelf === 'string' && SHELVES.includes(m.shelf) ? { shelf: m.shelf as PlanMeta['shelf'] } : {}),
       ...(typeof m.kind === 'string' && m.kind.trim() ? { kind: m.kind.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40) } : {}),
       ...cleanCaption(m.caption),

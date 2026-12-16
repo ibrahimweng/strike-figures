@@ -1,8 +1,9 @@
 /* The page in front of the tool for anyone not signed in, and the account
    chip in the top bar. The Skill page never needs either. */
 import { useState } from 'react';
-import { DOT_CORNER } from '../engine/square';
+import { useGallery } from '../gallery/Gallery';
 import { useThread } from '../social/store';
+import { FigureIcon } from '../ui/FigureIcon';
 import { signInHref, useSession, type Member, type Session } from './session';
 
 export function SignInPage({ session }: { session: Exclude<Session, { status: 'in' } | { status: 'local' }> }) {
@@ -82,24 +83,11 @@ export function SignInPage({ session }: { session: Exclude<Session, { status: 'i
   return (
     <main className="si" data-testid={`signin-${session.status}`}>
       <section className="si-card">
-        <Dots />
+        {/* the library's vault: the brand's only pictures are its figures */}
+        <FigureIcon id="vault" size={76} className="si-art" />
         {body}
       </section>
     </main>
-  );
-}
-
-/** A padlock drawn in soft square dots, the tool's dot style. */
-function Dots() {
-  const rows = ['..XXXXX..', '.X.....X.', '.X.....X.', '.X.....X.', 'XXXXXXXXX', 'XXXXXXXXX', 'XXXX.XXXX', 'XXXX.XXXX', 'XXXXXXXXX'];
-  const s = 7;
-  const side = s - 1.5;
-  return (
-    <svg className="si-art" width={rows[0]!.length * s} height={rows.length * s} viewBox={`0 0 ${rows[0]!.length * s} ${rows.length * s}`} aria-hidden>
-      {rows.flatMap((r, y) =>
-        [...r].map((c, x) => (c === 'X' ? <rect key={`${x}-${y}`} x={x * s + 0.75} y={y * s + 0.75} width={side} height={side} rx={side * DOT_CORNER} /> : null)),
-      )}
-    </svg>
   );
 }
 
@@ -118,15 +106,21 @@ export function Account() {
   const session = useSession(s => s.session);
   const setMode = useThread(s => s.setMode);
   const [open, setOpen] = useState(false);
+  /* designing for a calendar post: other pages stay out of the way until it's done or stopped */
+  const editing = useThread(s => !!s.planEdit);
+  const picking = useGallery(s => s.target === 'plan' && !!s.planFor);
+  const team = !editing && !picking;
   if (session.status === 'local')
     return (
       <>
         <span className="acct-local" title="No WorkOS keys on this computer, so sign-in is off here. It is always on at the live address.">
           Sign-in off (local)
         </span>
-        <button className="btn soft small" onClick={() => setMode('team')} data-testid="open-team">
-          Team
-        </button>
+        {team && (
+          <button className="btn soft small" onClick={() => setMode('team')} data-testid="open-team">
+            Team
+          </button>
+        )}
       </>
     );
   if (session.status !== 'in') return null;
@@ -145,7 +139,7 @@ export function Account() {
               <span className="acct-name">{u.name}</span>
               <span className="acct-email">{u.email}</span>
             </div>
-            {session.owner && (
+            {session.owner && team && (
               <button
                 className="btn soft small acct-team"
                 onClick={() => {

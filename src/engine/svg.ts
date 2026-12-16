@@ -49,7 +49,7 @@ function dotPath(dots: Dot[], shape: 'circle' | 'square'): string {
   return d;
 }
 
-function occluders(layers: Layer[], i: number) {
+export function occluders(layers: Layer[], i: number) {
   const me = layers[i]!.bbox;
   const out: Layer['hull'][] = [];
   for (let j = i + 1; j < layers.length; j++) {
@@ -60,7 +60,7 @@ function occluders(layers: Layer[], i: number) {
   return out;
 }
 
-function clipCurves(curves: Curve[], polys: Layer['hull'][]): Curve[] {
+export function clipCurves(curves: Curve[], polys: Layer['hull'][]): Curve[] {
   let cur = curves;
   for (const poly of polys) cur = cur.flatMap(c => clipOutside(c, poly));
   return cur;

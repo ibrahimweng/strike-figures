@@ -1,37 +1,33 @@
 /* The larger choices in a post's steps: the kind of post, where it goes,
    and the text that goes out with it. Each is a card that fills when it's
    chosen, so a choice reads as made; moving on is always Next's job. */
-import { type CSSProperties, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { FigureIcon } from '../ui/FigureIcon';
 import type { Network } from './api';
 import { NET_LABEL } from './PlanBits';
 import type { PostKind } from './setup';
 
-/* ---------- icons in Strike dots ---------- */
+/* ---------- the kinds' pictures: figures from the library, drawn small ---------- */
 
-/** 7×7 dot drawings for the kinds of post: # is a lit dot. */
-const KIND_ICON: Record<string, string[]> = {
-  single: ['.......', '.#####.', '.#...#.', '.#.#.#.', '.#...#.', '.#####.', '.......'],
-  thread: ['.#####.', '.......', '.#####.', '...#...', '.#####.', '.......', '.#####.'],
-  listing: ['###.###', '#.#.#.#', '###.###', '.......', '###.###', '#.#.#.#', '###.###'],
-  analytics: ['.....#.', '.....#.', '...#.#.', '...#.#.', '.#.#.#.', '.#.#.#.', '#######'],
-  update: ['...#...', '..###..', '.#.#.#.', '...#...', '...#...', '...#...', '...#...'],
-  meme: ['.#####.', '#.....#', '#.#.#.#', '#.....#', '#.###.#', '#.....#', '.#####.'],
-  article: ['#######', '.......', '#####..', '.......', '######.', '.......', '####...'],
-  text: ['#######', '#.....#', '#.###.#', '#.....#', '#######', '.#.....', '#......'],
-  own: ['.......', '..#.#..', '.#.#.#.', '..#.#..', '.#.#.#.', '..#.#..', '.......'],
+/** Which library figure stands for each kind of post. */
+const KIND_FIGURE: Record<string, string> = {
+  single: 'phone',
+  thread: 'stacked-frames',
+  listing: 'coin',
+  analytics: 'vol-smile',
+  update: 'rising-blocks',
+  meme: 'bubbles',
+  article: 'tiles',
+  text: 'terminal',
 };
+/** A kind the team named themselves. */
+const OWN_FIGURE = 'blocks';
+/** The meeting-notes drop area: the expiry calendar, notes landing on days. */
+export const NOTES_FIGURE = 'expiry';
 
-export function DotIcon({ name, size = 28 }: { name: string; size?: number }) {
-  const rows = KIND_ICON[name] ?? KIND_ICON.own!;
-  const cell = 10;
-  return (
-    <svg className="dot-icon" width={size} height={size} viewBox={`0 0 ${cell * 7} ${cell * 7}`} aria-hidden="true">
-      {rows.flatMap((row, y) =>
-        [...row].map((c, x) => <circle key={`${x}-${y}`} cx={x * cell + cell / 2} cy={y * cell + cell / 2} r={c === '#' ? 3.6 : 1.6} className={c === '#' ? 'on' : 'off'} />),
-      )}
-    </svg>
-  );
-}
+export const kindFigure = (kind: string) => KIND_FIGURE[kind] ?? OWN_FIGURE;
+/** Every figure the steps and the drop area use, to draw ahead of time. */
+export const STEP_FIGURES = [...Object.values(KIND_FIGURE), OWN_FIGURE, NOTES_FIGURE];
 
 /** What a kind's design starts from, in a few words. */
 const KIND_LINE: Record<string, string> = {
@@ -60,7 +56,7 @@ export function KindCards({ kinds, value, onChange }: { kinds: PostKind[]; value
         const on = value === k.id;
         return (
           <button key={k.id} type="button" role="radio" aria-checked={on} className={`pick-card${on ? ' on' : ''}`} onClick={() => onChange(k)} data-testid={`cal-kind-${k.id}`}>
-            <DotIcon name={KIND_ICON[k.id] ? k.id : 'own'} />
+            <FigureIcon id={kindFigure(k.id)} size={44} />
             <span className="pick-card-name">{k.name}</span>
             <span className="pick-card-line">{KIND_LINE[k.id] ?? 'Your own kind'}</span>
             {on && <Check />}
@@ -79,7 +75,7 @@ export function KindToggles({ kinds, chosen, onToggle }: { kinds: PostKind[]; ch
         const on = chosen.includes(k.id);
         return (
           <button key={k.id} type="button" aria-pressed={on} className={`pick-card small${on ? ' on' : ''}`} onClick={() => onToggle(k.id)} data-testid={`setup-kind-${k.id}`}>
-            <DotIcon name={KIND_ICON[k.id] ? k.id : 'own'} size={22} />
+            <FigureIcon id={kindFigure(k.id)} size={34} />
             <span className="pick-card-name">{k.name}</span>
             {on && <Check />}
           </button>
@@ -208,37 +204,5 @@ export function EmojiButton({ target, onPick }: { target: () => HTMLTextAreaElem
         </div>
       )}
     </div>
-  );
-}
-
-/** A page of meeting notes in Strike dots: a faint sheet with a folded corner, its lines of writing in green. */
-const PAGE_W = 13;
-const PAGE_H = 15;
-const PAGE_LINES: Record<number, number> = { 3: 7, 5: 9, 7: 6, 9: 9, 11: 8, 13: 4 };
-export function DotPage({ size = 78 }: { size?: number }) {
-  const dots: { x: number; y: number; on: boolean; k: number }[] = [];
-  let k = 0;
-  for (let y = 0; y < PAGE_H; y++)
-    for (let x = 0; x < PAGE_W; x++) {
-      /* the folded corner, top right */
-      if (x - (PAGE_W - 4) > y) continue;
-      const len = PAGE_LINES[y];
-      const on = len !== undefined && x >= 2 && x < 2 + len;
-      dots.push({ x, y, on, k: on ? k++ : -1 });
-    }
-  const cell = 6;
-  return (
-    <svg className="dot-page" width={size} height={(size * PAGE_H) / PAGE_W} viewBox={`0 0 ${PAGE_W * cell} ${PAGE_H * cell}`} aria-hidden="true">
-      {dots.map(d => (
-        <circle
-          key={`${d.x}-${d.y}`}
-          cx={d.x * cell + cell / 2}
-          cy={d.y * cell + cell / 2}
-          r={d.on ? 1.9 : 1.2}
-          className={d.on ? 'on' : 'off'}
-          style={d.on ? ({ '--i': d.k } as CSSProperties) : undefined}
-        />
-      ))}
-    </svg>
   );
 }

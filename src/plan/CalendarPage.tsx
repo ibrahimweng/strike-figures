@@ -14,12 +14,16 @@ import { CARD_SIZES, type CardSize } from '../social/layout';
 import type { Thread } from '../social/types';
 import { type Network, type PlanItem, planApi, type TeamSetup } from './api';
 import { addDays, addMonths, type Day, longDay, monthGrid, monthName, shortDay, showTime, weekOf, weekdayName, whenLabel } from './dates';
-import { cameBack, designAt, designOf, editDesign, NETWORK_SIZES, pickDesignFor, settledBack, sizeOn } from './designs';
+import { cameBack, designAt, designOf, editDesign, NETWORK_SIZES, pickDesignFor, proFor, proOf, settledBack, sizeOn } from './designs';
+import { docPng } from '../pro/draw';
+import type { ProDoc } from '../pro/model';
 import { dragsFiles, MeetingDialog, pasteMeeting, useMeeting } from './MeetingImport';
 import { parsePasted } from './paste';
 import { NET_LABEL } from './PlanBits';
 import { PostReminders } from './RemindUI';
-import { CaptionChoice, DotPage, EmojiButton, KindCards, NetCards, NetLogo } from './StepParts';
+import { CaptionChoice, EmojiButton, KindCards, NOTES_FIGURE, NetCards, NetLogo, STEP_FIGURES } from './StepParts';
+import { FigureIcon } from '../ui/FigureIcon';
+import { warmFigureIcons } from '../ui/figureIcon';
 import { MEETING_ACCEPT } from './meetingRead';
 import { flyTo } from './celebrate';
 import { DayPick, TimePick } from './Pickers';
@@ -111,6 +115,8 @@ export function CalendarPage() {
     if (usePlan.getState().status !== 'ready') void usePlan.getState().load();
     else void usePlan.getState().refresh();
     watchPlan(true);
+    /* the steps' pictures, drawn while the page settles */
+    warmFigureIcons(STEP_FIGURES);
     return () => watchPlan(false);
   }, []);
   /* Meeting notes pasted anywhere on the page (not into a box) open the meeting window. */
@@ -309,7 +315,7 @@ function Side({ fileOver }: { fileOver: boolean }) {
       <section className={`cal-bring${fileOver ? ' over' : ''}`} data-testid="cal-bring">
         <h3>Bring ideas in</h3>
         <div className="cal-drop" data-testid="cal-dropzone">
-          <DotPage />
+          <FigureIcon id={NOTES_FIGURE} size={96} className="cal-drop-fig" />
           <b>Drop meeting notes here</b>
           <span className="cal-drop-sub">The Gemini notes from Meet, as Word, PDF or text. Each point becomes a post idea.</span>
           <div className="cal-drop-btns">
@@ -1373,9 +1379,12 @@ function DesignBox({ item }: { item: PlanItem }) {
 }
 
 /** The design, loaded when a button needs it. */
-async function loadDesign(id: string): Promise<Thread | null> {
+/** A post's design, with its cards finished in Pro. */
+async function loadDesign(id: string): Promise<{ t: Thread; pro: ProDoc[] } | null> {
   await usePlan.getState().settle(id);
-  return designOf((await planApi.get(id)).design);
+  const raw = (await planApi.get(id)).design;
+  const t = designOf(raw);
+  return t ? { t, pro: proOf(raw) } : null;
 }
 
 const fileBase = (item: PlanItem, n: Network) => `${(item.day ?? 'idea').replace(/-/g, '')}-${(item.title || 'post').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'post'}-${n}`;
@@ -1406,22 +1415,27 @@ function GetItOut({ item }: { item: PlanItem }) {
   };
   const copyPic = (n: Network) => {
     /* the picture is made inside the click, so the browser allows the copy */
-    const png = loadDesign(item.id).then(t => {
-      if (!t) throw new Error('no design');
-      const at = designAt(t, sizeOn(t, item, n));
+    const png = loadDesign(item.id).then(d => {
+      if (!d) throw new Error('no design');
+      /* a card finished in Pro goes out as Pro made it, at its own size */
+      const doc = proFor(d.pro, d.t.posts[0]?.id);
+      if (doc) return docPng(doc);
+      const at = designAt(d.t, sizeOn(d.t, item, n));
       return cardPng(at, at.posts[0]!, 0);
     });
     void copyImage(png).then(ok => say(ok ? `Copied the image${(item.meta.posts ?? 1) > 1 ? ' of the first post' : ''}. Paste it into the post on ${NET_LABEL[n]}.` : "Your browser won't copy images. Use Download, then attach the file.", ok ? 'info' : 'error'));
   };
   const save = (n: Network) =>
     run(`download-${n}`, async () => {
-      const t = await loadDesign(item.id);
-      if (!t) throw new Error('This post has no design yet.');
-      const at = designAt(t, sizeOn(t, item, n));
+      const d = await loadDesign(item.id);
+      if (!d) throw new Error('This post has no design yet.');
+      const at = designAt(d.t, sizeOn(d.t, item, n));
       const video = at.posts.some(isMoving) ? await videoSupport(1600, 900) : null;
       for (const [i, p] of at.posts.entries()) {
         const suffix = at.posts.length > 1 ? `-${i + 1}` : '';
-        if (isMoving(p) && video) {
+        const doc = proFor(d.pro, p.id);
+        if (doc) download(await docPng(doc), `${fileBase(item, n)}${suffix}.png`);
+        else if (isMoving(p) && video) {
           const v = await cardVideo(at, p, i, {});
           download(v.blob, `${fileBase(item, n)}${suffix}.${v.ext}`);
         } else download(await cardPng(at, p, i), `${fileBase(item, n)}${suffix}.png`);
@@ -1442,7 +1456,8 @@ function GetItOut({ item }: { item: PlanItem }) {
           <div className="cal-out-head">
             <NetLogo n={n} size={16} /> <b>{NET_LABEL[n]}</b>
             {captionOn(item, n) === 'none' && <span className="cal-faint">image only</span>}
-            {item.hasDesign && <SizePick item={item} n={n} />}
+            {/* a card finished in Pro keeps the size it was made at */}
+            {item.hasDesign && !item.meta.pro && <SizePick item={item} n={n} />}
           </div>
           <div className="cal-out-actions">
             {captionOn(item, n) !== 'none' && (

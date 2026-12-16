@@ -4675,8 +4675,7 @@ a.sk-code {
   justify-items: start;
 }
 .si-art {
-  fill: var(--accent);
-  margin-bottom: 28px;
+  margin: -6px 0 22px -6px;
 }
 .si-card h1 {
   margin: 0 0 10px;
@@ -5638,39 +5637,21 @@ a.sk-code {
   font-size: 11px;
   color: var(--faint);
 }
-.dot-page circle.off {
-  fill: rgba(255, 255, 255, 0.16);
+/* the drop area's figure: its lines draw themselves in on hover, and keep drawing while a file is held over it */
+.cal-drop-fig .line {
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 0;
 }
-.dot-page circle.on {
-  fill: var(--accent);
+.cal-drop:hover .cal-drop-fig .line,
+.cal-bring.over .cal-drop-fig .line {
+  animation: fig-draw 1200ms var(--ease-release) both;
 }
-/* the page's lines write themselves in on hover, and keep writing while a file is held over it */
-.cal-drop:hover .dot-page circle.on,
-.cal-bring.over .dot-page circle.on {
-  animation: page-write 1400ms var(--ease-release) both;
-  animation-delay: calc(var(--i) * 18ms);
-}
-.cal-bring.over .dot-page circle.on {
+.cal-bring.over .cal-drop-fig .line {
   animation-iteration-count: infinite;
 }
-@keyframes page-write {
-  0% {
-    opacity: 0.15;
-    transform: scale(0.4);
-  }
-  30%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-.dot-page circle {
-  transform-box: fill-box;
-  transform-origin: center;
-}
 @media (prefers-reduced-motion: reduce) {
-  .cal-drop:hover .dot-page circle.on,
-  .cal-bring.over .dot-page circle.on {
+  .cal-drop:hover .cal-drop-fig .line,
+  .cal-bring.over .cal-drop-fig .line {
     animation: none;
   }
 }
@@ -6473,31 +6454,56 @@ a.sk-code {
 }
 
 /* the post editor, on a calendar post */
-.tp-stage:has(> .plan-banner) {
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+/* ---------- one flow while a calendar post is designed (src/plan/FlowBar.tsx) ---------- */
+/* a row for the bar under the top bar, on every page that changes the design */
+.app.has-flow {
+  grid-template-rows: 52px auto minmax(0, 1fr);
+  grid-template-areas: 'top top top' 'flow flow flow' 'left stage right';
 }
-.plan-banner {
+.app.app-pro.has-flow {
+  grid-template-rows: 52px auto minmax(0, 1fr);
+  grid-template-areas: 'top top top' 'flow flow flow' 'left stage right';
+}
+.app.app-page.has-flow {
+  grid-template-rows: 52px auto minmax(0, 1fr);
+  grid-template-areas: 'top' 'flow' 'main';
+}
+.app.has-flow .tp {
+  grid-row: 3 / -1;
+}
+.app.has-flow .pro-empty {
+  grid-row: 3;
+}
+@media (max-width: 1000px) {
+  .app.has-flow,
+  .app.app-pro.has-flow {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 52px auto 60vh auto auto;
+    grid-template-areas: 'top' 'flow' 'stage' 'right' 'left';
+  }
+}
+.flow-bar {
+  grid-area: flow;
+  position: relative;
+  z-index: 30;
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 8px 8px 0;
-  padding: 6px 6px 6px 12px;
+  min-width: 0;
+  padding: 6px 6px 6px 14px;
   border: 1px solid rgba(16, 185, 129, 0.35);
   border-radius: var(--r-sm);
-  background: rgba(12, 12, 12, 0.92);
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.1), transparent 46%), var(--panel);
   font-size: 13px;
-  min-width: 0;
+  animation: flow-in var(--t-release) var(--ease-release) both;
 }
-.plan-banner > span:nth-child(2) {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+@keyframes flow-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }
-.plan-banner-when {
-  color: var(--muted);
-}
-.plan-banner-dot {
+.flow-dot {
   flex: none;
   width: 8px;
   height: 8px;
@@ -6505,14 +6511,91 @@ a.sk-code {
   background: var(--accent);
   box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.18);
 }
-.plan-banner .btn {
-  flex: none;
+.flow-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.plan-banner-note {
-  margin-left: auto;
+.flow-when {
+  color: var(--muted);
+}
+.flow-where {
+  flex: none;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
   color: var(--muted);
   font-size: 12px;
   white-space: nowrap;
+}
+.flow-note {
+  flex: none;
+  color: var(--faint);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.flow-gap {
+  flex: 1;
+}
+.flow-bar .btn {
+  flex: none;
+}
+.flow-stop-wrap {
+  position: relative;
+  flex: none;
+}
+.flow-stop {
+  width: 30px;
+  height: 30px;
+  color: var(--muted);
+}
+.flow-stop:hover,
+.flow-stop[aria-expanded='true'] {
+  color: var(--text);
+}
+/* ✕ asks once before you leave the flow */
+.flow-ask {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+  line-height: 1.4;
+  animation: flow-in var(--t-release) var(--ease-release) both;
+}
+.flow-ask span {
+  color: var(--muted);
+  font-size: 12px;
+}
+.flow-ask-btns {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+.flow-tabs .seg {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+@media (max-width: 900px) {
+  .flow-where,
+  .flow-note {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-bar,
+  .flow-ask {
+    animation: none;
+  }
 }
 
 @media (max-width: 1100px) {
@@ -7187,6 +7270,41 @@ a.sk-code {
   box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.5);
 }
 
+/* ---------- figures drawn small: the library's figures as the tool's only pictures ---------- */
+.fig-icon {
+  flex: none;
+  color: #d0d6e0;
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease-ui);
+}
+.fig-icon.ready {
+  opacity: 1;
+}
+.fig-icon .line {
+  stroke: currentColor;
+}
+.fig-icon .dim {
+  stroke-opacity: 0.38;
+}
+.fig-icon .green.line {
+  stroke: var(--accent);
+}
+.fig-icon .green.fill {
+  fill: var(--accent);
+}
+.fig-icon .green.soft {
+  fill-opacity: 0.22;
+  stroke: var(--accent);
+}
+@keyframes fig-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 /* ---------- big choices: cards that fill when chosen ---------- */
 .pick-cards {
   display: grid;
@@ -7220,8 +7338,8 @@ a.sk-code {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
-.pick-card .dot-icon {
-  margin-bottom: 6px;
+.pick-card .fig-icon {
+  margin: -2px 0 6px -2px;
 }
 .pick-card-name {
   font-size: 13px;
@@ -7258,14 +7376,25 @@ a.sk-code {
 .pick-check path {
   stroke: var(--text);
 }
-.dot-icon .on {
-  fill: var(--accent);
+.pick-card.on .fig-icon {
+  color: #0c0c0c;
 }
-.dot-icon .off {
-  fill: rgba(255, 255, 255, 0.14);
+.pick-card.on .fig-icon .green {
+  stroke: #059669;
 }
-.pick-card.on .dot-icon .off {
-  fill: rgba(0, 0, 0, 0.12);
+.pick-card.on .fig-icon .green.soft {
+  fill: #10b981;
+  fill-opacity: 0.35;
+}
+/* chosen: the figure draws itself in once */
+.pick-card.on .fig-icon .line {
+  stroke-dasharray: 1 1;
+  animation: fig-draw 520ms var(--ease-release) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pick-card.on .fig-icon .line {
+    animation: none;
+  }
 }
 .pick-card.net {
   min-height: 104px;
@@ -7288,8 +7417,8 @@ a.sk-code {
   padding: 10px;
   gap: 2px;
 }
-.pick-card.small .dot-icon {
-  margin-bottom: 4px;
+.pick-card.small .fig-icon {
+  margin-bottom: 2px;
 }
 .pick-card.small .pick-check {
   top: 8px;
@@ -7306,8 +7435,11 @@ a.sk-code {
   background: var(--accent-soft);
   color: var(--text);
 }
-.pick-cards.three .pick-card.on .dot-icon .off {
-  fill: rgba(255, 255, 255, 0.14);
+.pick-cards.three .pick-card.on .fig-icon {
+  color: #d0d6e0;
+}
+.pick-cards.three .pick-card.on .fig-icon .green {
+  stroke: var(--accent);
 }
 .pick-cards.three .pick-check circle {
   fill: var(--accent);

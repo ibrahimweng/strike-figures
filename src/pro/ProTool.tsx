@@ -7,6 +7,7 @@ import { useThread } from '../social/store';
 import { IconDownload, IconImage, IconRedo, IconUndo } from '../ui/icons';
 import { docPng } from './draw';
 import { blankDoc } from './fromPost';
+import { openInPro } from './open';
 import { copies, type Layer, type ProDoc } from './model';
 import { readPaste } from '../social/dropPaste';
 import { AddBar, addLayer, addPicture, backToPost, duplicateLayers, LayerList, newText, nudge, PropsPanel, removeLayers, sayPro, stackLayers } from './ProPanels';
@@ -39,6 +40,8 @@ export function ProActions() {
   const doc = useDoc();
   const canUndo = usePro(s => s.past.length > 0);
   const canRedo = usePro(s => s.future.length > 0);
+  /* a calendar post's card: Use this design (in the bar below) is the green action */
+  const forPlan = usePro(s => !!s.kept);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
@@ -66,7 +69,8 @@ export function ProActions() {
       <button className="btn icon" onClick={() => usePro.getState().redo()} disabled={!canRedo} title="Redo (⇧⌘Z)" aria-label="Redo" data-testid="pro-redo">
         <IconRedo />
       </button>
-      {doc.from && (
+      {/* designing for a calendar post, the Post tab and the bar below go back to it */}
+      {doc.from && !forPlan && (
         <button className="btn soft" onClick={() => backToPost(doc.from!.postId) || setNote('That post was deleted. This design stays here.')} title="The quick editor, for this post as it was" data-testid="pro-back-post">
           Back to the quick editor
         </button>
@@ -75,7 +79,7 @@ export function ProActions() {
         <IconImage /> Copy image
       </button>
       <button
-        className="btn primary"
+        className={`btn ${forPlan ? 'soft' : 'primary'}`}
         disabled={busy}
         onClick={() =>
           run(async () => {
@@ -144,6 +148,15 @@ function Empty() {
 
 export function ProTool() {
   const doc = useDoc();
+  /* designing for a calendar post with no Pro design for its card yet (a reload): make it from the card */
+  const forPlan = usePro(s => !!s.kept);
+  useEffect(() => {
+    if (doc || !forPlan) return;
+    const st = useThread.getState();
+    const i = Math.max(0, st.thread.posts.findIndex(p => p.id === st.selectedId));
+    const post = st.thread.posts[i];
+    if (st.planEdit && post) void openInPro(st.thread, post, i);
+  }, [doc, forPlan]);
   const [zoom, setZoom] = useState<number | 'fit'>('fit');
   const [fitK, setFitK] = useState(0.5);
 
@@ -236,7 +249,7 @@ export function ProTool() {
     };
   }, [fitK]);
 
-  if (!doc) return <Empty />;
+  if (!doc) return forPlan ? <div className="pro-empty" aria-busy="true" /> : <Empty />;
   const k = zoom === 'fit' ? fitK : zoom;
   return (
     <div className="pro" data-testid="pro">

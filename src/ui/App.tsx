@@ -20,9 +20,9 @@ import { LeftPanel } from './Panels';
 import { fitCamera, VIEWS } from './view';
 import { HowItWorks, PageTour } from './tours';
 import { CalendarActions, CalendarPage } from '../plan/CalendarPage';
-import { BackToCalendar } from '../plan/PlanBits';
 import { Bell } from '../plan/RemindUI';
 import { resumePlanEdit } from '../plan/designs';
+import { FigureToPost, FlowBar, useFlow } from '../plan/FlowBar';
 
 const ADD: { kind: Kind; icon: () => ReactElement }[] = [
   { kind: 'box', icon: IconBox },
@@ -43,7 +43,9 @@ export function App() {
   const [exporting, setExporting] = useState(false);
   const mode = useThread(s => s.mode);
   const threadMode = mode === 'thread';
-  const planEditing = useThread(s => !!s.planEdit);
+  /* designing for a calendar post: a bar under the top bar on every page that changes it */
+  const flow = useFlow();
+  const withFlow = flow ? ' has-flow' : '';
   const session = useSession(s => s.session);
   const signedIn = canUse(session);
   /* a reload while working on a calendar post opens it again */
@@ -189,7 +191,7 @@ export function App() {
   /* Gallery: start from a design, or pick up what you were working on (src/gallery) */
   if (mode === 'gallery')
     return (
-      <div className="app app-page">
+      <div className={`app app-page${withFlow}`}>
         <header className="top">
           <div className="brand">
             <StrikeLockup height={18} />
@@ -200,6 +202,7 @@ export function App() {
           <Bell />
           <Account />
         </header>
+        <FlowBar />
         <Gallery />
         <PageTour page="gallery" />
       </div>
@@ -208,7 +211,7 @@ export function App() {
   /* Patterns: halftone dot patterns (src/pattern) */
   if (mode === 'patterns')
     return (
-      <div className="app">
+      <div className={`app${withFlow}`}>
         <header className="top">
           <div className="brand">
             <StrikeLockup height={18} />
@@ -219,6 +222,7 @@ export function App() {
           <HowItWorks page="patterns" />
           <PatternActions />
         </header>
+        <FlowBar />
         <PatternTool />
         <PageTour page="patterns" />
       </div>
@@ -227,7 +231,7 @@ export function App() {
   /* Pro: a design as layers on a free canvas (src/pro) */
   if (mode === 'pro')
     return (
-      <div className="app app-pro">
+      <div className={`app app-pro${withFlow}`}>
         <header className="top">
           <div className="brand">
             <StrikeLockup height={18} />
@@ -242,6 +246,7 @@ export function App() {
           <Bell />
           <Account />
         </header>
+        <FlowBar />
         <ProTool />
         <PageTour page="pro" />
       </div>
@@ -250,24 +255,26 @@ export function App() {
   /* Thread mode: the X thread maker (src/social) in place of the editor */
   if (threadMode)
     return (
-      <div className="app">
+      <div className={`app${withFlow}`}>
         <header className="top">
           <div className="brand">
             <StrikeLockup height={18} />
           </div>
           <ModeSwitch />
-          {planEditing ? <BackToCalendar /> : <BackToGallery />}
+          {/* designing for a calendar post: the bar under this one has the ways back */}
+          <BackToGallery />
           <span className="spacer" />
           <HowItWorks page="post" />
           <Bell />
           <ThreadActions />
         </header>
+        <FlowBar />
         <ThreadTool />
       </div>
     );
 
   return (
-    <div className="app">
+    <div className={`app${withFlow}`}>
       <header className="top">
         <div className="brand">
           <StrikeLockup height={18} />
@@ -308,10 +315,13 @@ export function App() {
             Save file
           </button>
         )}
-        <button className="btn primary" onClick={() => setExporting(true)} data-testid="export" title="Download as SVG or PNG (⌘E)">
+        {/* designing for a calendar post: the figure goes on the card, and that's the one green action */}
+        <button className={`btn ${flow?.stage === 'design' ? 'soft' : 'primary'}`} onClick={() => setExporting(true)} data-testid="export" title="Download as SVG or PNG (⌘E)">
           <IconDownload /> Export
         </button>
+        <FigureToPost />
       </header>
+      <FlowBar />
       <LeftPanel />
       <Canvas />
       <Inspector />

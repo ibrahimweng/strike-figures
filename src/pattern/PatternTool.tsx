@@ -586,7 +586,7 @@ export function PatternActions() {
         data-testid="pattern-use"
         title="Put this pattern behind the post you're working on"
       >
-        {forPost ? 'Use on the post' : 'Use on a post'}
+        {forPost || useThread.getState().planEdit ? 'Use on the post' : 'Use on a post'}
       </button>
     </div>
   );
