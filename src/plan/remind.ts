@@ -7,6 +7,7 @@ import { create } from 'zustand';
 import { useSession } from '../auth/session';
 import { DEFAULT_PREFS, type Prefs, type Reminder, reminderTitle, remindersDue, type Sound } from '../../server/remindRules';
 import { useThread } from '../social/store';
+import { showPost } from './liveStore';
 import { usePlan } from './store';
 
 export type { Prefs, Sound };
@@ -279,10 +280,10 @@ function tick() {
   }
 }
 
-/** Opens a post on the calendar, from a reminder or the bell. */
+/** Opens a post on the calendar, from a reminder or the bell: a finished one as it looks live, on its day. */
 export function openPost(id: string) {
   useThread.getState().setMode('calendar');
-  usePlan.getState().open(id);
+  showPost(id, true);
 }
 
 /** Starts the reminders clock while someone is signed in. */

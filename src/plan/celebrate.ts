@@ -139,3 +139,150 @@ export function flyTo(from: Element | null | undefined, to: Element | null | und
   );
   void Promise.all([...anims, ...(glow ? [glow] : [])].map(an => an.finished.catch(() => undefined))).then(() => layer.remove());
 }
+
+/** Dots that only release: from one point outward, as something lands there. */
+export function burst(x: number, y: number, reach = 64) {
+  if (typeof document === 'undefined' || calm() || !('animate' in Element.prototype)) return;
+  const layer = document.createElement('div');
+  layer.className = 'cheer';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.dataset.testid = 'cheer';
+  document.body.appendChild(layer);
+  const n = 16;
+  const anims: Animation[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + (i % 2 ? 0.2 : 0);
+    const r = reach * (0.7 + (i % 3) * 0.2);
+    const size = i % 3 === 0 ? 7 : i % 3 === 1 ? 5 : 4;
+    const dot = document.createElement('span');
+    dot.className = 'cheer-dot';
+    dot.style.cssText = `left:${x}px;top:${y}px;width:${size}px;height:${size}px;margin:${-size / 2}px 0 0 ${-size / 2}px;background:${GREENS[i % GREENS.length]}`;
+    layer.appendChild(dot);
+    anims.push(
+      dot.animate(
+        [
+          { transform: `translate(${Math.cos(a) * 6}px, ${Math.sin(a) * 6}px) scale(0.9)`, opacity: 1 },
+          { transform: `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r}px) scale(0.4)`, opacity: 0 },
+        ],
+        { duration: 420, delay: (i % 4) * 14, easing: RELEASE, fill: 'forwards' },
+      ),
+    );
+  }
+  void Promise.all(anims.map(an => an.finished.catch(() => undefined))).then(() => layer.remove());
+}
+
+/* the calendar's places a post can land in: a month day, a week day, a row of the list */
+const CELLS = '[data-testid^="cal-day-"], [data-testid^="cal-wday-"], .cal-row';
+
+const inView = (r: DOMRect) => r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth;
+const frame = () => new Promise<void>(go => requestAnimationFrame(() => go()));
+
+/** A post goes back onto the calendar: a copy of `card` shrinks along a curve into its place (what `find` gives:
+    its chip, else its day), the day presses in, the days around it are pushed out a few pixels and settle,
+    and green dots release from where it landed. Resolves as it lands. With less motion asked for, nothing moves. */
+export async function landCard(card: HTMLElement | null, find: () => Element | null): Promise<void> {
+  if (!card || typeof document === 'undefined' || calm() || !('animate' in Element.prototype)) return;
+  const a = card.getBoundingClientRect();
+  if (!a.width || !a.height) return;
+  const layer = document.createElement('div');
+  layer.className = 'cheer';
+  layer.setAttribute('aria-hidden', 'true');
+  layer.dataset.testid = 'land';
+  const ghost = card.cloneNode(true) as HTMLElement;
+  ghost.removeAttribute('data-testid');
+  ghost.querySelectorAll('[data-testid]').forEach(el => el.removeAttribute('data-testid'));
+  ghost.classList.add('land-ghost');
+  ghost.style.cssText = `position:fixed;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;max-height:none;margin:0;transform-origin:0 0;`;
+  layer.appendChild(ghost);
+  document.body.appendChild(layer);
+  ghost.scrollTop = card.scrollTop;
+  card.style.visibility = 'hidden';
+  /* the calendar may have moved to the post's day: let it draw first */
+  await frame();
+  await frame();
+  let to = find();
+  let cell = (to?.closest(CELLS) ?? to) as HTMLElement | null;
+  if (cell && !inView(cell.getBoundingClientRect())) cell.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  to = find();
+  cell = (to?.closest(CELLS) ?? to) as HTMLElement | null;
+  const b = to?.getBoundingClientRect();
+  const c = cell?.getBoundingClientRect();
+  if (!to || !cell || !b || !c || !inView(b)) {
+    /* nowhere to land in sight: it settles where it is, and the dots release there */
+    await ghost
+      .animate([{ transform: 'scale(1)', opacity: 1 }, { transform: `translate(${a.width * 0.04}px, ${a.height * 0.04}px) scale(0.92)`, opacity: 0 }], {
+        duration: 240,
+        easing: 'cubic-bezier(0.2, 0, 0, 1)',
+        fill: 'forwards',
+      })
+      .finished.catch(() => undefined);
+    layer.remove();
+    burst(a.left + a.width / 2, a.top + Math.min(a.height / 2, 200));
+    return;
+  }
+  /* along a curve that rises above both ends, ending the size of the day it lands in */
+  const k = Math.max(0.04, Math.min(c.width / a.width, c.height / a.height) * 0.9);
+  const ax = a.left + a.width / 2;
+  const ay = a.top + a.height / 2;
+  /* a wide target (a row of the list) is landed on at its start, where its picture and name are */
+  const bx = b.left + Math.min(b.width / 2, 200);
+  const by = b.top + b.height / 2;
+  const mx = (ax + bx) / 2;
+  const my = Math.min(ay, by) - Math.max(60, Math.min(200, Math.hypot(bx - ax, by - ay) * 0.25));
+  const steps = 16;
+  const frames: Keyframe[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const x = (1 - u) ** 2 * ax + 2 * (1 - u) * u * mx + u * u * bx;
+    const y = (1 - u) ** 2 * ay + 2 * (1 - u) * u * my + u * u * by;
+    const s = 1 + (k - 1) * u;
+    frames.push({ transform: `translate(${x - a.left - (a.width * s) / 2}px, ${y - a.top - (a.height * s) / 2}px) scale(${s})`, opacity: u <= 0.8 ? 1 : 1 - (u - 0.8) / 0.2 });
+  }
+  /* gathering speed as it goes, so it arrives with weight */
+  await ghost.animate(frames, { duration: 600, easing: GATHER, fill: 'forwards' }).finished.catch(() => undefined);
+  layer.remove();
+  /* the landing: the post and its day press in, the days around are pushed out and settle, and the dots release */
+  const press = (el: Element, depth: number) =>
+    (el as HTMLElement).animate(
+      [
+        { transform: 'scale(1)', easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+        { transform: `scale(${depth})`, offset: 0.25, easing: RELEASE },
+        { transform: 'scale(1)' },
+      ],
+      { duration: 460 },
+    );
+  /* pressed in by a few pixels whatever its size, so a wide row isn't squeezed */
+  const depth = (r: DOMRect, most: number) => 1 - Math.min(most, 12 / Math.max(r.width, r.height, 1));
+  if (to !== cell) press(to, depth(b, 0.08));
+  press(cell, depth(c, 0.03));
+  cell.animate(
+    [
+      { boxShadow: 'inset 0 0 0 0 rgba(16, 185, 129, 0)', backgroundColor: 'rgba(16, 185, 129, 0)' },
+      { boxShadow: 'inset 0 0 0 2px rgba(16, 185, 129, 0.9)', backgroundColor: 'rgba(16, 185, 129, 0.16)', offset: 0.2, easing: RELEASE },
+      { boxShadow: 'inset 0 0 0 0 rgba(16, 185, 129, 0)', backgroundColor: 'rgba(16, 185, 129, 0)' },
+    ],
+    { duration: 1200 },
+  );
+  const size = Math.max(c.width, c.height);
+  const reach = size * 2.2;
+  const cx = c.left + c.width / 2;
+  const cy = c.top + c.height / 2;
+  document.querySelectorAll<HTMLElement>(CELLS).forEach(n => {
+    if (n === cell || n.contains(cell) || cell!.contains(n)) return;
+    const r = n.getBoundingClientRect();
+    const dx = r.left + r.width / 2 - cx;
+    const dy = r.top + r.height / 2 - cy;
+    const d = Math.hypot(dx, dy);
+    if (!d || d > reach || !inView(r)) return;
+    const m = 7 * (1 - d / reach) ** 1.2;
+    n.animate(
+      [
+        { transform: 'translate(0, 0)', easing: RELEASE },
+        { transform: `translate(${(dx / d) * m}px, ${(dy / d) * m}px)`, offset: 0.22, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+        { transform: 'translate(0, 0)' },
+      ],
+      { duration: 560, delay: (d / reach) * 60 },
+    );
+  });
+  burst(bx, by, Math.max(48, Math.min(90, size * 0.6)));
+}

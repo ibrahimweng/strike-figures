@@ -8483,12 +8483,134 @@ body:has(.cal-modal-back) .cal-note {
    The window is the tool's. Inside the stage, each feed keeps its own dark colours
    and system type, so the post is seen as people will see it. */
 .cal-modal.live-modal {
-  width: min(600px, calc(100vw - 32px));
+  width: min(900px, calc(100vw - 32px));
   gap: 14px;
   animation: live-in 320ms var(--ease-release) both;
 }
 .live-back {
   animation: live-fade var(--t-base) var(--ease-ui) both;
+}
+/* flying back onto the calendar: the window fades as the post leaves it */
+.live-back.leaving {
+  pointer-events: none;
+  animation: live-out 220ms var(--ease-ui) forwards;
+}
+@keyframes live-out {
+  to {
+    opacity: 0;
+  }
+}
+/* the post on its way to its day */
+.land-ghost {
+  overflow: hidden !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  will-change: transform, opacity;
+}
+.live-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 272px;
+  gap: 16px;
+  align-items: start;
+}
+.live-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.live-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.live-side .live-tabs {
+  align-self: stretch;
+}
+.live-side .live-tab {
+  flex: 1;
+  justify-content: center;
+}
+.live-part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.live-part + .live-part {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.live-part h4 {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+.live-part h4 .net-logo {
+  fill: currentColor;
+}
+.live-part .live-faint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.live-acts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.live-acts .btn {
+  width: 100%;
+}
+.live-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 38px;
+}
+.live-posted {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 500;
+}
+.live-undo {
+  margin-left: auto;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.live-undo:hover {
+  color: var(--text);
+}
+@media (max-width: 820px) {
+  .live-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* on a phone the window scrolls: Edit and Looks good stay in reach */
+  .live-foot {
+    position: sticky;
+    bottom: -18px;
+    z-index: 2;
+    margin: 0 -18px -18px;
+    padding: 12px 18px 18px;
+    border-top: 1px solid var(--line);
+    background: #121212;
+  }
 }
 @keyframes live-in {
   from {
@@ -8570,7 +8692,8 @@ body:has(.cal-modal-back) .cal-note {
 }
 .live-stage {
   position: relative;
-  max-height: max(280px, calc(100vh - 290px));
+  /* the window's height less its title, notes (one line more per warning) and buttons */
+  max-height: max(280px, calc(100vh - 290px - var(--warns, 0) * 24px));
   overflow: auto;
   border: 1px solid var(--line);
   border-radius: 12px;
@@ -8980,6 +9103,7 @@ body:has(.cal-modal-back) .cal-note {
 @media (prefers-reduced-motion: reduce) {
   .cal-modal.live-modal,
   .live-back,
+  .live-back.leaving,
   .live-feed,
   .live-img,
   .live-wait {

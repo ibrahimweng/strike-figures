@@ -19,3 +19,5 @@ export const captionSet = (it: PlanItem, n: Network) => {
 };
 /** The words to copy and post on a network ('' for image only). */
 export const textToPost = (it: PlanItem, n: Network) => (captionOn(it, n) === 'none' ? '' : textOf(it, n));
+/** Finished: a day, its card (or words only), and its text settled for every network. Such a post opens as it looks live. */
+export const isFinished = (it: PlanItem) => !!it.day && (it.hasDesign || wordsOnly(it)) && !!it.meta.textOk && it.networks.every(n => captionSet(it, n));

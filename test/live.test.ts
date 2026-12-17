@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { bitsOf, clipLength, fitOf, liStats, shortLink, warningsOf, xCount, xDate, xStats } from '../src/plan/live';
 import type { PlanItem } from '../src/plan/api';
-import { captionOn, captionSet, textToPost } from '../src/plan/words';
+import { captionOn, captionSet, isFinished, textToPost } from '../src/plan/words';
 
 describe('the live preview of a finished post', () => {
   it('makes up the same numbers for the same post, each reply of a thread seen less', () => {
@@ -82,5 +82,28 @@ describe('the live preview of a finished post', () => {
     expect(captionOn(thread, 'x')).toBe('thread');
     const words = { ...base, meta: { kind: 'text' } } as unknown as PlanItem;
     expect(captionOn(words, 'linkedin')).toBe('text');
+  });
+
+  it('knows a finished post: a day, its design (or words only), and its text settled everywhere', () => {
+    const done = {
+      day: '2026-12-17',
+      hasDesign: true,
+      networks: ['x', 'linkedin'],
+      textX: 'On X',
+      textLi: '',
+      meta: { kind: 'listing', textOk: true, caption: { x: 'text', linkedin: 'none' } },
+    } as unknown as PlanItem;
+    expect(isFinished(done)).toBe(true);
+    expect(isFinished({ ...done, day: null })).toBe(false);
+    expect(isFinished({ ...done, hasDesign: false })).toBe(false);
+    expect(isFinished({ ...done, meta: { ...done.meta, textOk: false } })).toBe(false);
+    /* a caption chosen but left empty isn't settled */
+    expect(isFinished({ ...done, textX: '  ' })).toBe(false);
+    /* LinkedIn's way not chosen yet */
+    expect(isFinished({ ...done, meta: { ...done.meta, caption: { x: 'text' } } })).toBe(false);
+    /* words only needs no design, only its words */
+    const words = { ...done, hasDesign: false, textLi: 'On LinkedIn', meta: { kind: 'text', textOk: true } } as unknown as PlanItem;
+    expect(isFinished(words)).toBe(true);
+    expect(isFinished({ ...words, textLi: '' })).toBe(false);
   });
 });

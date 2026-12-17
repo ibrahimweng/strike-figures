@@ -7,17 +7,14 @@
    buttons to get it out. */
 import { type DragEvent, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { LogoWait } from '../ui/Loader';
-import { copyImage, download, videoSupport } from '../anim/encode';
 import { useSession } from '../auth/session';
 import { Seg } from '../ui/controls';
-import { cardPng, cardVideo, isMoving } from '../social/render';
 import { CARD_SIZES, type CardSize } from '../social/layout';
 import { type Network, type PlanItem, type TeamSetup } from './api';
 import { addDays, addMonths, type Day, longDay, monthGrid, monthName, shortDay, showTime, weekOf, weekdayName, whenLabel } from './dates';
-import { cameBack, designAt, editDesign, loadDesign, NETWORK_SIZES, pickDesignFor, proFor, settledBack, sizeOn, startFromLook } from './designs';
+import { cameBack, editDesign, NETWORK_SIZES, pickDesignFor, settledBack, startFromLook } from './designs';
 import { cleanLook, lookName } from './look';
 import { LookCard } from './LookCard';
-import { docPng } from '../pro/draw';
 import { dragsFiles, MeetingDialog, pasteMeeting, useMeeting } from './MeetingImport';
 import { parsePasted } from './paste';
 import { NET_LABEL } from './PlanBits';
@@ -27,8 +24,10 @@ import { FigureIcon } from '../ui/FigureIcon';
 import { warmFigureIcons } from '../ui/figureIcon';
 import { MEETING_ACCEPT } from './meetingRead';
 import { flyTo } from './celebrate';
-import { LivePreview, useLive } from './LivePreview';
-import { captionOn, captionSet, isThreadPost, textOf, textToPost } from './words';
+import { copyImageFor, copyTextFor, downloadFor, openOn } from './outActions';
+import { LivePreview, showPost, useLive } from './LivePreview';
+import { unfinished } from './liveStore';
+import { captionOn, captionSet, isFinished, isThreadPost, textOf, textToPost } from './words';
 import { DayPick, TimePick } from './Pickers';
 import { SetupDialog } from './Setup';
 import { handleOf, kindOf, POST_KINDS, usualTime, wordsOnly } from './setup';
@@ -616,7 +615,7 @@ function Chip({ item, today }: { item: PlanItem; today: Day }) {
       onDragStart={e => startDrag(e, item.id)}
       onClick={e => {
         e.stopPropagation();
-        usePlan.getState().open(item.id);
+        showPost(item.id);
       }}
       title={`${item.title || 'Untitled'} · ${STAGE_LABEL[stage]}`}
       data-chip={item.id}
@@ -641,7 +640,7 @@ function DayCard({ day, items, today, onAdd }: { day: Day; items: PlanItem[]; to
       {items.map(i => {
         const stage = stageOf(i, today);
         return (
-          <button key={i.id} className="cal-dayrow" onClick={() => usePlan.getState().open(i.id)} draggable onDragStart={e => startDrag(e, i.id)}>
+          <button key={i.id} className="cal-dayrow" onClick={() => showPost(i.id)} draggable onDragStart={e => startDrag(e, i.id)}>
             <Thumb item={i} />
             <span className="cal-dayrow-text">
               <span className="cal-dayrow-title">{i.title || 'Untitled'}</span>
@@ -733,7 +732,7 @@ function PostCard({ item, today, wide }: { item: PlanItem; today: Day; wide?: bo
   const open = usePlan(s => s.openId === item.id);
   const stage = stageOf(item, today);
   return (
-    <button className={`cal-card ${stage}${open ? ' on' : ''}${wide ? ' wide' : ''}`} draggable onDragStart={e => startDrag(e, item.id)} onClick={() => usePlan.getState().open(item.id)} data-testid="cal-card">
+    <button className={`cal-card ${stage}${open ? ' on' : ''}${wide ? ' wide' : ''}`} draggable onDragStart={e => startDrag(e, item.id)} onClick={() => showPost(item.id)} data-chip={item.id} data-testid="cal-card">
       <Thumb item={item} />
       <span className="cal-card-text">
         <span className="cal-card-top">
@@ -787,8 +786,8 @@ function ListRow({ item, today, showDay }: { item: PlanItem; today: Day; showDay
   const stage = stageOf(item, today);
   const open = usePlan(s => s.openId === item.id);
   return (
-    <div className={`cal-row${open ? ' on' : ''}`} data-testid="cal-row">
-      <button className="cal-row-main" onClick={() => usePlan.getState().open(item.id)}>
+    <div className={`cal-row${open ? ' on' : ''}`} data-chip={item.id} data-testid="cal-row">
+      <button className="cal-row-main" onClick={() => showPost(item.id)}>
         <span className="cal-row-when">{showDay ? shortDay(item.day!) : item.time ? showTime(item.time) : 'Any time'}</span>
         <Thumb item={item} />
         <span className="cal-row-title">{item.title || 'Untitled'}</span>
@@ -881,28 +880,23 @@ function firstStep(it: PlanItem, setup: TeamSetup | null): number {
 }
 
 /** Ready to go out: a day, its card (or words only), and its words for every network. */
-const isComplete = (it: PlanItem) => !!it.day && stepDone('design', it) && stepDone('text', it);
+const isComplete = isFinished;
 
-/** Posts seen unfinished in this tab: the one that gets finished is celebrated. */
-const unfinished = new Set<string>();
 
-/** A finished post: first how it looks live, then, however that window closes, green dots carry it onto its day.
-    Posted: the dots and a line straight away. */
+/** A finished post: first how it looks live; Looks good (or closing it) flies it onto its day and pushes the days around.
+    Posted, from Get it out: green dots carry it from the steps to its day, and a line says so. */
 function cheerPost(it: PlanItem, how: 'ready' | 'posted') {
-  if (how === 'posted') return landPost(it, how, null);
-  useLive.getState().show(it.id, from => landPost(usePlan.getState().items[it.id] ?? it, how, from));
-}
-
-/** Green dots fly from `from` (the live preview, else the steps) to the post on its day, and a line says where it stands. */
-function landPost(it: PlanItem, how: 'ready' | 'posted', at: Element | null) {
+  if (how === 'ready') {
+    /* every step done: it reads Ready to post on the calendar from now on */
+    const now = usePlan.getState().items[it.id] ?? it;
+    if (now.status === 'idea' || now.status === 'draft') usePlan.getState().change(it.id, { status: 'ready' }, 0);
+    return useLive.getState().show(it.id, 'cheer');
+  }
   const nets = it.networks.map(n => NET_LABEL[n]).join(' and ');
   const to = document.querySelector(`[data-chip="${it.id}"]`) ?? document.querySelector(`[data-testid="cal-day-${it.day}"], [data-testid="cal-wday-${it.day}"]`);
-  const from = at ?? document.querySelector('[data-testid="cal-steps"] .cal-step.on') ?? document.querySelector('[data-testid="cal-steps"]');
+  const from = document.querySelector('[data-testid="cal-steps"] .cal-step.on') ?? document.querySelector('[data-testid="cal-steps"]');
   flyTo(from ?? to, from ? to : null);
-  const name = `“${it.title.trim() || 'Untitled'}”`;
-  usePlan
-    .getState()
-    .say(how === 'posted' ? `Posted: ${name} is out on ${nets}.` : `All set: ${name} goes out ${it.day ? longDay(it.day) : ''}${it.time ? ` at ${showTime(it.time)}` : ''} on ${nets}.`);
+  usePlan.getState().say(`Posted: “${it.title.trim() || 'Untitled'}” is out on ${nets}.`);
 }
 
 function stepSummary(key: StepKey, it: PlanItem, today: Day, setup: TeamSetup | null): string {
@@ -1398,8 +1392,6 @@ function DesignBox({ item }: { item: PlanItem }) {
   );
 }
 
-const fileBase = (item: PlanItem, n: Network) => `${(item.day ?? 'idea').replace(/-/g, '')}-${(item.title || 'post').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'post'}-${n}`;
-
 function GetItOut({ item }: { item: PlanItem }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [link, setLink] = useState(item.link ?? '');
@@ -1416,50 +1408,10 @@ function GetItOut({ item }: { item: PlanItem }) {
       setBusy(null);
     }
   };
-  const copyText = async (n: Network) => {
-    try {
-      await navigator.clipboard.writeText(text(n));
-      say(`Copied the text for ${NET_LABEL[n]}.`);
-    } catch {
-      say("Your browser didn't let the text be copied. Select it in the box and copy it.", 'error');
-    }
-  };
-  const copyPic = (n: Network) => {
-    /* the picture is made inside the click, so the browser allows the copy */
-    const png = loadDesign(item.id).then(d => {
-      if (!d) throw new Error('no design');
-      /* a card finished in Pro goes out as Pro made it, at its own size */
-      const doc = proFor(d.pro, d.t.posts[0]?.id);
-      if (doc) return docPng(doc);
-      const at = designAt(d.t, sizeOn(d.t, item, n));
-      return cardPng(at, at.posts[0]!, 0);
-    });
-    void copyImage(png).then(ok => say(ok ? `Copied the image${(item.meta.posts ?? 1) > 1 ? ' of the first post' : ''}. Paste it into the post on ${NET_LABEL[n]}.` : "Your browser won't copy images. Use Download, then attach the file.", ok ? 'info' : 'error'));
-  };
-  const save = (n: Network) =>
-    run(`download-${n}`, async () => {
-      const d = await loadDesign(item.id);
-      if (!d) throw new Error('This post has no design yet.');
-      const at = designAt(d.t, sizeOn(d.t, item, n));
-      const video = at.posts.some(isMoving) ? await videoSupport(1600, 900) : null;
-      for (const [i, p] of at.posts.entries()) {
-        const suffix = at.posts.length > 1 ? `-${i + 1}` : '';
-        const doc = proFor(d.pro, p.id);
-        if (doc) download(await docPng(doc), `${fileBase(item, n)}${suffix}.png`);
-        else if (isMoving(p) && video) {
-          const v = await cardVideo(at, p, i, {});
-          download(v.blob, `${fileBase(item, n)}${suffix}.${v.ext}`);
-        } else download(await cardPng(at, p, i), `${fileBase(item, n)}${suffix}.png`);
-      }
-      say(`Downloaded ${at.posts.length > 1 ? `${at.posts.length} files` : 'the file'} for ${NET_LABEL[n]}. Attach ${at.posts.length > 1 ? 'them' : 'it'} to the post.`);
-    });
-  const openOn = (n: Network) => {
-    const t = text(n);
-    /* a thread opens with its first post; the rest go in as replies */
-    const first = n === 'x' && (item.meta.posts ?? 1) > 1 ? t.split(/\n\n\n/)[0]! : t;
-    const url = n === 'x' ? `https://x.com/intent/post?text=${encodeURIComponent(first)}` : `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(t)}`;
-    window.open(url, '_blank', 'noopener');
-  };
+  const copyText = (n: Network) => copyTextFor(item, n);
+  const copyPic = (n: Network) => copyImageFor(item, n);
+  const save = (n: Network) => run(`download-${n}`, () => downloadFor(item, n));
+  const openNet = (n: Network) => openOn(item, n);
   return (
     <div className="cal-out">
       <button className="btn soft cal-see-live" onClick={() => useLive.getState().show(item.id)} data-testid="cal-see-live">
@@ -1495,7 +1447,7 @@ function GetItOut({ item }: { item: PlanItem }) {
             )}
             <button
               className="btn small soft"
-              onClick={() => openOn(n)}
+              onClick={() => openNet(n)}
               title={captionOn(item, n) === 'none' ? `Opens ${NET_LABEL[n]}: attach the image, then post` : `Opens ${NET_LABEL[n]} with the text filled in: paste or attach the image, then post`}
               data-testid={`cal-open-${n}`}
             >
